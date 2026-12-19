@@ -121,7 +121,9 @@ const createTaskTool = defineTool({
       milestoneId = m.item.id;
     }
     const t = createTask(ctx, { title: input.title, scheduledDate: date, milestoneId }, writer);
-    return { summary: copy.saved.taskCreated(t.title) };
+    if (date === ctx.today) return { summary: copy.saved.taskCreated(t.title) };
+    const when = date === addDays(ctx.today, 1) ? copy.tasks.tomorrowLower : formatDate(date);
+    return { summary: copy.saved.taskCreatedFor(t.title, when) };
   },
 });
 

@@ -175,6 +175,12 @@ export const copy = {
     delete: "Delete",
     deleted: "Task deleted",
     linkedTo: (goal: string) => goal,
+    upcoming: "Upcoming",
+    upcomingLink: (n: number) => (n > 0 ? `Upcoming ${n}` : "Upcoming"),
+    upcomingIntro: "Open tasks dated after today\nEach moves onto Home on its day",
+    noUpcoming: "Nothing scheduled after today",
+    tomorrow: "Tomorrow",
+    tomorrowLower: "tomorrow",
   },
   agent: {
     voice: "Record",
@@ -223,6 +229,7 @@ export const copy = {
     habitAmount: (name: string, amount: number, total: number, target: number, unit: string) =>
       `${name}: added ${trimNumber(amount)}, ${trimNumber(total)} of ${trimNumber(target)} ${unit}`,
     taskCreated: (title: string) => `Task added: ${title}`,
+    taskCreatedFor: (title: string, when: string) => `Task added for ${when}: ${title}`,
     taskDone: (title: string) => `Task done: ${title}`,
     taskMoved: (title: string, date: string) => `${title} moved to ${date}`,
     workout: (exercises: number, sets: number) => `Workout logged: ${plural(exercises, "exercise", "exercises")}, ${plural(sets, "set", "sets")}`,

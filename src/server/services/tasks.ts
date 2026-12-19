@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import { isDateStr } from "@/domain/dates";
 import { planRollover, rescheduleTask as planReschedule } from "@/domain/rollover";
@@ -79,6 +79,15 @@ export function tasksForMilestone(ctx: Ctx, milestoneId: number): TaskView[] {
 
 export function getTask(ctx: Ctx, id: number): TaskRow | null {
   return ctx.db.select().from(tasks).where(eq(tasks.id, id)).get() ?? null;
+}
+
+/** Open tasks dated after today, soonest first. */
+export function upcomingTasks(ctx: Ctx): TaskView[] {
+  return taskViewQuery(ctx)
+    .where(and(gt(tasks.scheduledDate, ctx.today), isNull(tasks.completedAt), isNull(tasks.deletedAt)))
+    .orderBy(asc(tasks.scheduledDate), asc(tasks.id))
+    .all()
+    .map(toView);
 }
 
 export function openTasks(ctx: Ctx): TaskView[] {

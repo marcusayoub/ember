@@ -94,11 +94,26 @@ test("log by text and undo it", async () => {
   await page.keyboard.press("Enter");
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await expect(undo).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/call the bank/i).first()).toBeVisible();
+  const todayTasks = page.locator("section", { has: page.locator("#tasks-heading") });
+  await expect(todayTasks.getByText(/call the bank/i)).toBeVisible();
   await undo.click();
   await expect(page.getByText("Undone")).toBeVisible();
-  await page.goto("/tasks");
-  await expect(page.getByText(/call the bank/i)).toHaveCount(0);
+  await page.goto("/");
+  await expect(todayTasks.getByText(/call the bank/i)).toHaveCount(0);
+});
+
+test("a task moved to a later day is listed as upcoming", async () => {
+  await page.goto("/");
+  await page.locator("section", { has: page.locator("#tasks-heading") }).getByRole("link", { name: "Buy groceries" }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  await page.fill("#scheduledDate", "2026-12-18");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.goto("/");
+  await expect(page.locator("section", { has: page.locator("#tasks-heading") }).getByText("Buy groceries")).toHaveCount(0);
+  await page.getByRole("link", { name: /^Upcoming/ }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(page.getByRole("heading", { name: "18 Dec 2026" })).toBeVisible();
+  await expect(page.getByText("Buy groceries")).toBeVisible();
 });
 
 test("log a workout", async () => {

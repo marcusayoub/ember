@@ -12,7 +12,7 @@ import { tick } from "@/server/jobs";
 import { createHabit, getHabit, logHabit } from "@/server/services/habits";
 import { createJournalEntry, setJournalShared } from "@/server/services/journal";
 import { createLibraryItem } from "@/server/services/library";
-import { createTask, getTask, renameTask, tasksForDate } from "@/server/services/tasks";
+import { createTask, getTask, renameTask, setTaskDone, tasksForDate, upcomingTasks } from "@/server/services/tasks";
 import { ctxAt, testDb } from "./helpers";
 
 const NOW = "2026-12-18T12:00:00Z";
@@ -98,6 +98,27 @@ describe("agent runner", () => {
     expect(res.batchId).toBeNull();
     expect(db.select().from(actionBatches).all()).toHaveLength(0);
     expect(tasksForDate(ctx, ctx.today).every((t) => !t.completedAt)).toBe(true);
+  });
+
+  it("says which day a task is for when it is not today, and the task is listed as upcoming", async () => {
+    const { ctx } = setup();
+    const llm = scripted([
+      [
+        { type: "tool_use", id: "t1", name: "create_task", input: { title: "Call mom", date: "tomorrow" } } as Anthropic.ContentBlock,
+        { type: "tool_use", id: "t2", name: "create_task", input: { title: "Renew passport", date: "2026-12-24" } } as Anthropic.ContentBlock,
+        { type: "tool_use", id: "t3", name: "create_task", input: { title: "Water plants" } } as Anthropic.ContentBlock,
+      ],
+    ]);
+    const res = await runUtterance(ctx, "call mom tomorrow, renew passport on the 24th and water plants", "text", llm);
+    expect(res.saved).toEqual(["Task added for tomorrow: Call mom", "Task added for 24 Dec 2026: Renew passport", "Task added: Water plants"]);
+    const upcoming = upcomingTasks(ctx);
+    expect(upcoming.map((t) => [t.title, t.scheduledDate])).toEqual([
+      ["Call mom", "2026-12-19"],
+      ["Renew passport", "2026-12-24"],
+    ]);
+    // Done and deleted tasks are not upcoming.
+    setTaskDone(ctx, upcoming[1]!.id, true);
+    expect(upcomingTasks(ctx).map((t) => t.title)).toEqual(["Call mom"]);
   });
 
   it("asks for a missing amount instead of inventing one", async () => {
