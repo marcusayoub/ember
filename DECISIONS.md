@@ -92,3 +92,13 @@ On a laptop, habits and tasks sit in two columns and the resurfaced item spans b
 7. The ready check in is shown as an icon in the header instead of a row on Home, to keep all habits and tasks visible at 390 by 844.
 8. The recording is kept in IndexedDB on the device until the upload succeeds, so a failed transcription can be retried. The server keeps audio in memory only.
 9. Push needs VAPID keys; without them Settings says notifications are not connected.
+
+## Phase 4
+
+1. The agent's `log_workout` adds to the day's existing workout when there is one, so several voice notes in one session build a single workout. Weights are converted from the named unit, or the user's setting, to kilograms.
+2. Adding an exercise in the editor prefills the first set from the last session's first working set; Add set copies the previous set, so a repeat is one tap.
+3. Editing a workout replaces its sets in one transaction. Workout edits and deletes by the user are not agent actions, so they are not in the undo log.
+4. The heatmap scrolls sideways on a phone (12 pixel squares, latest weeks shown first) so each day stays tappable; each square links to that day.
+5. Chart text equivalents are tables inside a "Show as table" disclosure under each chart.
+6. Journal recording uses its own route that only transcribes and returns the text for checking; it never reaches the agent. Typing in the same box is allowed.
+7. Health is a second tab inside Train; it shows "Not connected" until Phase 5.

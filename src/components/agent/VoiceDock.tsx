@@ -232,7 +232,7 @@ export function VoiceDock() {
           />
         </div>
       )}
-      <div className="pointer-events-auto flex h-20 items-center gap-3 bg-bg">
+      <div className="pointer-events-auto flex h-20 items-center gap-3">
         {typing ? (
           <form
             className="flex flex-1 items-center gap-2"
