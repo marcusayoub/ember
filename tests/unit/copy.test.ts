@@ -116,3 +116,11 @@ describe("component source", () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe("spec examples", () => {
+  it("shows a habit link as two averages and both day counts, with no dots", () => {
+    const text = copy.health.link("Sleep", formatMinutes(460), "Reading", formatMinutes(425), 24, 13);
+    expect(text).toBe("Sleep 7 h 40 min after reading, 7 h 5 min without\n24 days and 13 days");
+    expect(findBannedCharacters(text)).toEqual([]);
+  });
+});

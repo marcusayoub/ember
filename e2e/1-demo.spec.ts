@@ -33,6 +33,32 @@ test("first run asks for a passphrase and signs in", async () => {
   await expect(page).toHaveURL("http://localhost:3399/");
 });
 
+test("home at 390 by 844 shows every habit and the first three tasks without scrolling", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const inView = async (name: RegExp | string) => {
+    const box = await page.getByRole("button", { name }).first().boundingBox();
+    expect(box, String(name)).not.toBeNull();
+    expect(box!.y + box!.height, String(name)).toBeLessThanOrEqual(844);
+  };
+  for (const h of ["Run", "Reading", "Morning prayer", "Deep work", "Stretch"]) await inView(new RegExp(`(Mark|Clear today for|Log amount for) ${h}( done)?$`));
+  const tasks = page.locator("#tasks-heading").locator("xpath=ancestor::section[1]").getByRole("button", { name: /^Mark .* done$/ });
+  for (let i = 0; i < 3; i++) {
+    const box = await tasks.nth(i).boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  }
+});
+
+test("a failed save rolls back with an error message", async () => {
+  await page.goto("/");
+  // Fail the next server action request, as if the connection dropped.
+  await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  await page.getByRole("button", { name: "Mark Run done" }).click();
+  await expect(page.getByText("Could not save").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark Run done" })).toBeVisible();
+  await page.unrouteAll();
+});
+
 test("complete a habit", async () => {
   await page.goto("/");
   const tick = page.getByRole("button", { name: "Mark Stretch done" });
