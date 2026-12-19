@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["better-sqlite3", "@node-rs/argon2", "unpdf", "linkedom", "web-push"],
   poweredByHeader: false,
+  // Never let user data, test output or secrets into the server bundle.
+  outputFileTracingExcludes: {
+    "/*": ["./data/**", "./test-data/**", "./test-results/**", "./playwright-report/**", "./screenshots/**", "./.env*", "./e2e/**", "./tests/**"],
+  },
   turbopack: {
     rules: {
       "*.css": {

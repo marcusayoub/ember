@@ -7,7 +7,7 @@ import { getGoogle } from "@/integrations/registry";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { calendarConnection, upcomingEvents } from "@/server/services/calendar";
-import { pendingProposals } from "@/server/services/proposals";
+import { pendingProposals, recentlyApproved } from "@/server/services/proposals";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function CalendarPage() {
   const tz = ctx.settings.timezone;
   const conn = calendarConnection(ctx);
   const { events, failed, lastUpdated } = await upcomingEvents(ctx);
-  const proposals = pendingProposals(ctx).filter((p) => new Date(p.endAt) > ctx.now);
+  const proposals = [...pendingProposals(ctx).filter((p) => new Date(p.endAt) > ctx.now), ...recentlyApproved(ctx)];
   const days = Array.from({ length: 8 }, (_, i) => addDays(ctx.today, i));
   const dayOf = (e: (typeof events)[number]) => (e.allDay ? e.start.toISOString().slice(0, 10) : localDate(e.start, tz));
   return (
@@ -46,7 +46,13 @@ export default async function CalendarPage() {
                     {formatDate(localDate(s, tz))} {copy.calendar.range(formatTime(s, tz), formatTime(new Date(p.endAt), tz))}
                   </p>
                 </div>
-                <ProposalActions id={p.id} />
+                {p.status === "approved" ? (
+                  <p role="status" className="text-small text-neon">
+                    {copy.calendar.approved}
+                  </p>
+                ) : (
+                  <ProposalActions id={p.id} />
+                )}
               </Panel>
             );
           })}

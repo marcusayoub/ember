@@ -25,7 +25,7 @@ export function Heatmap({ weeks, max }: { weeks: HeatCell[][]; max: number }) {
     <figure className="space-y-2">
       <figcaption className="text-small text-muted">{copy.train.heatmapCaption}</figcaption>
       <ScrollEnd className="overflow-x-auto pb-2">
-        <svg width={width} height={height} role="img" aria-label={copy.train.heatmapCaption} className="block">
+        <svg width={width} height={height} role="group" aria-label={copy.train.heatmapCaption} className="block">
           {weeks.map((col, x) =>
             col.map((c, y) =>
               c.future ? null : (

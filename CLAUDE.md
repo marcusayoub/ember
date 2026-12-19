@@ -11,6 +11,8 @@ Spec: `personal-platform-spec.md` (section 14 wins conflicts). Build brief: `BUI
     npm test             # vitest unit and integration
     npm run test:e2e     # playwright, demo mode, builds and starts its own server
     npm run build        # production build (standalone output)
+    npm start            # standalone server via scripts/start.mjs
+    docker compose up -d --build   # container, data in the app-data volume
     npm run db:generate  # drizzle-kit migration from src/server/db/schema.ts
     npm run db:seed      # demo data, needs DEMO_MODE=true
     npm run check        # typecheck, lint, test, build
@@ -29,7 +31,7 @@ A phase is done only when typecheck, lint, tests and build all pass.
     src/app/           routes, server actions, route handlers
     src/components/    UI primitives, feature components, SVG charts
 
-Services take a `Ctx` (db, now, settings, today) from `makeCtx`. Scheduled jobs run in process from `instrumentation.ts` and claim a unique `run_key` in `job_runs`. Run exactly one instance.
+Services take a `Ctx` (db, now, settings, today) from `makeCtx`. Scheduled jobs run in process from `instrumentation.ts` and claim a unique `run_key` in `job_runs`. Run exactly one instance. Data lives in DATA_DIR (app.db, files, backups); export and delete are in `src/server/services/data.ts`.
 
 ## Hard rules
 

@@ -1,13 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { copy } from "@/copy";
 import { Button, Field, Input, Notice, Select } from "@/components/ui";
 import { type AuthState, loginAction, setupAction } from "./actions";
 
 export function SetupForm({ zones }: { zones: string[] }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(setupAction, {});
-  const [tz] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  const zoneRef = useRef<HTMLSelectElement>(null);
+  // The browser's zone is only known on the client; the server render would give the server's.
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zoneRef.current && tz && zones.includes(tz)) zoneRef.current.value = tz;
+  }, [zones]);
   return (
     <form action={action} className="flex flex-col gap-4">
       <Field label={copy.auth.passphrase} htmlFor="passphrase" hint={copy.auth.tooShort(12)}>
@@ -17,7 +22,7 @@ export function SetupForm({ zones }: { zones: string[] }) {
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required minLength={12} />
       </Field>
       <Field label={copy.auth.timezone} htmlFor="timezone">
-        <Select id="timezone" name="timezone" defaultValue={zones.includes(tz) ? tz : "UTC"}>
+        <Select ref={zoneRef} id="timezone" name="timezone" defaultValue="UTC">
           {zones.map((z) => (
             <option key={z} value={z}>
               {z}

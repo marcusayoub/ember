@@ -7,6 +7,7 @@ import { getSettings } from "@/server/settings";
 import { logoutAction } from "../../(auth)/actions";
 import { SettingsForm } from "./SettingsForm";
 import { Connections } from "./Connections";
+import { DataPanel } from "./DataPanel";
 import { makeCtx } from "@/server/clock";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,9 @@ export default async function SettingsPage() {
       <Panel inner="p-4 space-y-3">
         <h2 className="heading text-h3">{copy.settings.notifications}</h2>
         <PushToggle publicKey={env().vapidPublicKey || null} />
+      </Panel>
+      <Panel inner="p-4">
+        <DataPanel />
       </Panel>
     </div>
   );

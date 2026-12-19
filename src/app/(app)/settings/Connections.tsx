@@ -63,7 +63,8 @@ export async function Connections({ ctx }: { ctx: Ctx }) {
         [
           [copy.settings.claude, reg.llm.mode],
           [copy.settings.transcription, reg.transcriber.mode],
-          [copy.settings.push, reg.push.mode],
+          // The demo push sender delivers nothing to a device, so without keys it is simply not connected.
+          [copy.settings.push, reg.push.mode === "fake" ? "off" : reg.push.mode],
         ] as const
       ).map(([name, mode]) => (
         <div key={name} className="flex items-center justify-between gap-3 border-b border-line py-3">

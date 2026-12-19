@@ -10,6 +10,7 @@ import { getDb, type Db } from "./db";
 import { jobRuns } from "./db/schema";
 import { env } from "./env";
 import { runRollover } from "./services/tasks";
+import { backupNow } from "./services/data";
 
 /** A job decides from the clock whether it is due and returns the run key to claim, or null. */
 export interface Job {
@@ -79,9 +80,21 @@ const whoopJob: Job = {
   },
 };
 
-const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), whoopJob];
+/** Nightly copy of the database from 03:00 local time; the newest seven are kept. */
+const backupJob: Job = {
+  name: "backup",
+  due(ctx) {
+    const hour = Number(localTime(ctx.now, ctx.settings.timezone).slice(0, 2));
+    return hour >= 3 ? `backup:${ctx.today}` : null;
+  },
+  async run(ctx) {
+    await backupNow(ctx.db, ctx.today);
+  },
+};
 
-/** Later phases add jobs such as Whoop sync and backups here. */
+const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), whoopJob, backupJob];
+
+/** Adds a job to the scheduler. */
 export function registerJob(job: Job): void {
   if (!registry.some((j) => j.name === job.name)) registry.push(job);
 }

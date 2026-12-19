@@ -126,3 +126,17 @@ On a laptop, habits and tasks sit in two columns and the resurfaced item spans b
 6. Relevant items beside a task or goal need at least two of the title's content words (or the only one) to appear in the item, so suggestions behave the same in a small or large library; otherwise nothing is shown.
 7. The agent's `save_learning` fetches links on the server the same way, so a link saved by voice also gets its readable text.
 8. The demo library includes a PDF generated at seed time by a small text PDF writer, so the extraction path is exercised for real.
+
+## Phase 7
+
+1. Export is a zip (written by a small deflate zip writer, no dependency) with `data.json` holding every table and `files/` holding uploads. The passphrase hash, sessions, OAuth tokens, integration status, push subscriptions and job runs are left out.
+2. Delete everything needs the word DELETE typed. It revokes Google and Whoop where possible, deletes every row, uploaded file and backup, clears in memory caches, restores the built in exercise catalog, signs out and returns to setup.
+3. The nightly backup runs once a day from 03:00 in the user's time zone (claimed by run key, so a late start still backs up once), uses SQLite's online backup into DATA_DIR/backups, and keeps the newest seven.
+4. `npm start` runs the standalone server (`scripts/start.mjs`) as Next recommends for standalone output. It copies static files, public and migrations next to the server and resolves DATA_DIR to an absolute path, because the server changes into its own folder.
+5. File tracing for the standalone build excludes data, test output, screenshots and env files, and dynamic paths are marked so the whole project is never traced into the server bundle.
+6. Docker uses a three stage Node 26 image, runs as the `node` user, keeps data in a `/data` volume and has a health check on `/api/health`.
+7. The setup page picks the browser's time zone after it loads; the server render would otherwise give the server's zone.
+8. A time block approved in the last half hour stays on the calendar page with "Added to Google Calendar", so the confirmation is not lost when the page refreshes.
+9. In demo mode push notifications show "Not connected" when VAPID keys are missing, since the demo sender reaches no device.
+10. End to end tests run in demo mode against a fresh seeded data folder with a fixed clock (`APP_NOW`) and London time zone, in order: the required flows, an axe scan of every main page (no serious or critical WCAG A or AA problems), then export and delete.
+11. Unit and integration tests write files to a throwaway temporary DATA_DIR.

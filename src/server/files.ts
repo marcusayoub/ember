@@ -12,14 +12,14 @@ export function filesDir(): string {
 
 export function saveFile(buf: Uint8Array, ext: string): string {
   const name = `${randomToken(16).replace(/[^a-zA-Z0-9]/g, "").slice(0, 24)}.${ext}`;
-  fs.writeFileSync(path.join(filesDir(), name), buf, { mode: 0o600 });
+  fs.writeFileSync(path.join(/*turbopackIgnore: true*/ filesDir(), name), buf, { mode: 0o600 });
   return name;
 }
 
 /** Resolves a stored name, refusing anything that would leave the files folder. */
 export function resolveFile(name: string): string | null {
   if (!/^[a-zA-Z0-9]+\.[a-z0-9]+$/.test(name)) return null;
-  const full = path.join(filesDir(), name);
+  const full = path.join(/*turbopackIgnore: true*/ filesDir(), name);
   return fs.existsSync(full) ? full : null;
 }
 
