@@ -9,6 +9,7 @@ const paths = {
   checkin: "M4 3h16v18H4z M8 9l2 2 4-4 M8 16h8",
   plus: "M12 4v16 M4 12h16",
   close: "M5 5l14 14 M19 5L5 19",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
   edit: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
   back: "M15 4l-8 8 8 8",
   forward: "M9 4l8 8-8 8",

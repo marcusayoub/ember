@@ -148,6 +148,12 @@ export function deleteTask(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db
   return w.update("tasks", id, { deletedAt: ctx.now.toISOString() }) as TaskRow;
 }
 
+/** Undo of a delete. Never offered to the agent. */
+export function restoreTask(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): TaskRow {
+  if (!getTask(ctx, id)) throw new ServiceError("task_not_found");
+  return w.update("tasks", id, { deletedAt: null }) as TaskRow;
+}
+
 export function allTasksForAlignment(ctx: Ctx) {
   return ctx.db.select({ scheduledDate: tasks.scheduledDate, milestoneId: tasks.milestoneId, deletedAt: tasks.deletedAt }).from(tasks).all();
 }

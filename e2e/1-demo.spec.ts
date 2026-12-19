@@ -116,6 +116,17 @@ test("a task moved to a later day is listed as upcoming", async () => {
   await expect(page.getByText("Buy groceries")).toBeVisible();
 });
 
+test("delete a task from the list, then undo", async () => {
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: "Delete Buy groceries" }).click();
+  await expect(page.getByRole("status")).toContainText("Deleted Buy groceries");
+  await expect(page.getByRole("link", { name: "Buy groceries" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("link", { name: "Buy groceries" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Buy groceries" })).toBeVisible();
+});
+
 test("log a workout", async () => {
   await page.goto("/train/new");
   await page.fill("#ex-search", "Bench");

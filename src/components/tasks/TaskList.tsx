@@ -5,7 +5,7 @@ import { useActionState, useEffect, useOptimistic, useRef, useState, useTransiti
 import { copy } from "@/copy";
 import { Button, Icon, Input, Notice, Tag } from "@/components/ui";
 import { TickButton } from "@/components/ui/TickButton";
-import { type ActionResult, createTaskAction, setTaskDoneAction } from "@/app/(app)/actions";
+import { type ActionResult, createTaskAction, removeTaskAction, restoreTaskAction, setTaskDoneAction } from "@/app/(app)/actions";
 
 export interface TaskItem {
   id: number;
@@ -14,20 +14,66 @@ export interface TaskItem {
   goalTitle: string | null;
   goalId: number | null;
   rolloverCount: number;
+  /** Key of the group the task is listed under, when the list is grouped. */
+  group?: string;
 }
 
-export function TaskList({ tasks, addDate, milestoneId, showAdd = true }: { tasks: TaskItem[]; addDate?: string; milestoneId?: number; showAdd?: boolean }) {
-  const [optimistic, toggle] = useOptimistic(tasks, (items: TaskItem[], change: { id: number; done: boolean }) =>
-    items.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
+export interface TaskGroup {
+  key: string;
+  heading: string;
+}
+
+export function TaskList({
+  tasks,
+  addDate,
+  milestoneId,
+  showAdd = true,
+  groups,
+  emptyText = copy.home.noTasks,
+}: {
+  tasks: TaskItem[];
+  addDate?: string;
+  milestoneId?: number;
+  showAdd?: boolean;
+  groups?: TaskGroup[];
+  emptyText?: string;
+}) {
+  const [optimistic, apply] = useOptimistic(tasks, (items: TaskItem[], change: { id: number; done?: boolean; removed?: boolean }) =>
+    change.removed ? items.filter((t) => t.id !== change.id) : items.map((t) => (t.id === change.id ? { ...t, done: change.done ?? t.done } : t)),
   );
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<TaskItem | null>(null);
 
   const setDone = (t: TaskItem, done: boolean) => {
     setError(null);
     startTransition(async () => {
-      toggle({ id: t.id, done });
-      const res = await setTaskDoneAction(t.id, done).catch(() => ({ error: copy.app.saveFailed }));
+      apply({ id: t.id, done });
+      const res = await setTaskDoneAction(t.id, done).catch(() => ({
+        error: copy.app.saveFailed,
+      }));
+      if (res.error) setError(res.error);
+    });
+  };
+
+  const remove = (t: TaskItem) => {
+    setError(null);
+    startTransition(async () => {
+      apply({ id: t.id, removed: true });
+      const res = await removeTaskAction(t.id).catch(() => ({
+        error: copy.app.saveFailed,
+      }));
+      if (res.error) setError(res.error);
+      else setRemoved(t);
+    });
+  };
+
+  const undoRemove = (t: TaskItem) => {
+    setRemoved(null);
+    startTransition(async () => {
+      const res = await restoreTaskAction(t.id).catch(() => ({
+        error: copy.app.saveFailed,
+      }));
       if (res.error) setError(res.error);
     });
   };
@@ -35,26 +81,61 @@ export function TaskList({ tasks, addDate, milestoneId, showAdd = true }: { task
   return (
     <div>
       {error && <Notice tone="alert">{error}</Notice>}
-      {optimistic.length === 0 && <p className="py-2 text-muted">{copy.home.noTasks}</p>}
-      <ul>
-        {optimistic.map((t) => (
-          <li key={t.id} className="flex h-12 items-center gap-2 border-b border-line">
-            <TickButton done={t.done} label={t.done ? copy.tasks.reopen(t.title) : copy.tasks.complete(t.title)} onClick={() => setDone(t, !t.done)} />
-            <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 flex-col justify-center leading-tight">
-              <span className={`clip-fade ${t.done ? "text-muted line-through decoration-muted" : ""}`}>{t.title}</span>
-              {t.goalTitle && <span className="clip-fade text-small text-muted">{copy.tasks.linkedTo(t.goalTitle)}</span>}
-            </Link>
-            {t.rolloverCount > 0 && (
-              <span title={copy.tasks.rolledLong(t.rolloverCount)}>
-                <Tag tone={t.rolloverCount >= 3 ? "alert" : "muted"}>{copy.tasks.rolled(t.rolloverCount)}</Tag>
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+      {removed && (
+        <div role="status" className="flex h-12 items-center justify-between gap-2 border-b border-line">
+          <span className="clip-fade min-w-0 text-muted">{copy.tasks.deletedNamed(removed.title)}</span>
+          <Button type="button" variant="ghost" onClick={() => undoRemove(removed)}>
+            <Icon name="undo" size={18} />
+            {copy.tasks.undo}
+          </Button>
+        </div>
+      )}
+      {optimistic.length === 0 && <p className="py-2 text-muted">{emptyText}</p>}
+      {groups ? (
+        groups.map((g) => {
+          const items = optimistic.filter((t) => t.group === g.key);
+          if (items.length === 0) return null;
+          return (
+            <section key={g.key} aria-labelledby={`group-${g.key}`}>
+              <h2 id={`group-${g.key}`} className="label py-2 text-muted">
+                {g.heading}
+              </h2>
+              <ul>{items.map(row)}</ul>
+            </section>
+          );
+        })
+      ) : (
+        <ul>{optimistic.map(row)}</ul>
+      )}
       {showAdd && <AddTaskForm date={addDate} milestoneId={milestoneId} />}
     </div>
   );
+
+  function row(t: TaskItem) {
+    return (
+      <li key={t.id} className="flex h-12 items-center gap-2 border-b border-line">
+        <TickButton done={t.done} label={t.done ? copy.tasks.reopen(t.title) : copy.tasks.complete(t.title)} onClick={() => setDone(t, !t.done)} />
+        <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 flex-col justify-center leading-tight">
+          <span className={`clip-fade ${t.done ? "text-muted line-through decoration-muted" : ""}`}>{t.title}</span>
+          {t.goalTitle && <span className="clip-fade text-small text-muted">{copy.tasks.linkedTo(t.goalTitle)}</span>}
+        </Link>
+        {t.rolloverCount > 0 && (
+          <span title={copy.tasks.rolledLong(t.rolloverCount)}>
+            <Tag tone={t.rolloverCount >= 3 ? "alert" : "muted"}>{copy.tasks.rolled(t.rolloverCount)}</Tag>
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => remove(t)}
+          aria-label={copy.tasks.deleteNamed(t.title)}
+          title={copy.tasks.deleteNamed(t.title)}
+          className="flex h-12 w-10 shrink-0 items-center justify-center text-muted hover:text-alert focus-visible:text-alert"
+        >
+          <Icon name="trash" size={18} />
+        </button>
+      </li>
+    );
+  }
 }
 
 function AddTaskForm({ date, milestoneId }: { date?: string; milestoneId?: number }) {

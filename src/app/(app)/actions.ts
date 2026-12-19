@@ -26,7 +26,7 @@ import {
   setHabitStatus,
   updateHabit,
 } from "@/server/services/habits";
-import { createTask, deleteTask, linkTask, renameTask, rescheduleTask, ServiceError, setTaskDone } from "@/server/services/tasks";
+import { createTask, deleteTask, linkTask, renameTask, rescheduleTask, restoreTask, ServiceError, setTaskDone } from "@/server/services/tasks";
 import { assertSession } from "@/server/session";
 
 export interface ActionResult {
@@ -161,6 +161,19 @@ export async function deleteTaskAction(taskId: number): Promise<ActionResult> {
   }, ["/", "/goals"]);
   if (res.ok) redirect("/");
   return res;
+}
+
+/** Delete from a list, staying on the page so Undo can follow. */
+export async function removeTaskAction(taskId: number): Promise<ActionResult> {
+  return run(() => {
+    deleteTask(ctx(), id.parse(taskId));
+  });
+}
+
+export async function restoreTaskAction(taskId: number): Promise<ActionResult> {
+  return run(() => {
+    restoreTask(ctx(), id.parse(taskId));
+  });
 }
 
 // Goals

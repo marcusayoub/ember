@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { linkedPercentage } from "@/domain/alignment";
 import { createGoal, createMilestone, findNextMilestone, getGoal, setMilestoneAchieved } from "@/server/services/goals";
 import { createHabit, getHabit, logHabit, pauseHabit, resumeHabit, updateHabit } from "@/server/services/habits";
-import { allTasksForAlignment, createTask, getTask, rescheduleTask, runRollover, setTaskDone, tasksForDate } from "@/server/services/tasks";
+import { allTasksForAlignment, createTask, deleteTask, getTask, rescheduleTask, restoreTask, runRollover, setTaskDone, tasksForDate, upcomingTasks } from "@/server/services/tasks";
 import { ctxAt, testDb } from "./helpers";
 
 describe("habit service", () => {
@@ -110,6 +110,22 @@ describe("task service", () => {
     createTask(ctx, { title: "B" });
     setTaskDone(ctx, a.id, true);
     expect(tasksForDate(ctx, "2026-12-18").map((t) => t.title)).toEqual(["B", "A"]);
+  });
+
+  it("deletes a task from today and upcoming, and restores it with undo", () => {
+    const db = testDb();
+    const ctx = ctxAt(db, "2026-12-18T09:00:00Z");
+    const today = createTask(ctx, { title: "Water plants" });
+    const later = createTask(ctx, { title: "Call mom", scheduledDate: "2026-12-19" });
+    deleteTask(ctx, today.id);
+    deleteTask(ctx, later.id);
+    expect(tasksForDate(ctx, "2026-12-18")).toHaveLength(0);
+    expect(upcomingTasks(ctx)).toHaveLength(0);
+    restoreTask(ctx, today.id);
+    restoreTask(ctx, later.id);
+    expect(tasksForDate(ctx, "2026-12-18").map((t) => t.title)).toEqual(["Water plants"]);
+    expect(upcomingTasks(ctx).map((t) => t.title)).toEqual(["Call mom"]);
+    expect(() => restoreTask(ctx, 999)).toThrow("task_not_found");
   });
 });
 

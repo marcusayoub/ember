@@ -18,15 +18,15 @@ export default function UpcomingTasksPage() {
     <div className="flex flex-col gap-4">
       <PageTitle>{copy.tasks.upcoming}</PageTitle>
       <p className="prewrap text-small text-muted">{copy.tasks.upcomingIntro}</p>
-      {dates.length === 0 && <p className="text-muted">{copy.tasks.noUpcoming}</p>}
-      {dates.map((d) => (
-        <section key={d} aria-labelledby={`day-${d}`}>
-          <h2 id={`day-${d}`} className="label py-2 text-muted">
-            {d === tomorrow ? `${copy.tasks.tomorrow}, ${formatDate(d)}` : formatDate(d)}
-          </h2>
-          <TaskList tasks={tasks.filter((t) => t.scheduledDate === d).map(taskItem)} showAdd={false} />
-        </section>
-      ))}
+      <TaskList
+        tasks={tasks.map((t) => ({ ...taskItem(t), group: t.scheduledDate }))}
+        groups={dates.map((d) => ({
+          key: d,
+          heading: d === tomorrow ? `${copy.tasks.tomorrow}, ${formatDate(d)}` : formatDate(d),
+        }))}
+        emptyText={copy.tasks.noUpcoming}
+        showAdd={false}
+      />
     </div>
   );
 }
