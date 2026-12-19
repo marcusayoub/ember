@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { getHome } from "@/server/services/home";
+import { pendingProposals } from "@/server/services/proposals";
 
 export default function HomePage() {
   const ctx = makeCtx(getDb());
@@ -15,6 +16,7 @@ export default function HomePage() {
   const tasks = home.tasks.map(taskItem);
   const habitsDone = habits.length > 0 && habits.every((h) => h.complete);
   const tasksDone = tasks.length > 0 && tasks.every((t) => t.done);
+  const pending = pendingProposals(ctx).filter((p) => new Date(p.endAt) > ctx.now).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -48,6 +50,11 @@ export default function HomePage() {
           <TaskList tasks={tasks} />
         </section>
       </div>
+
+      <Link href="/calendar" className="flex h-11 items-center justify-between border-b border-line text-small hover:text-text">
+        <span className={pending ? "text-text" : "text-muted"}>{pending ? copy.home.pendingBlocks(pending) : copy.calendar.title}</span>
+        <span className="label text-muted">{copy.calendar.open}</span>
+      </Link>
     </div>
   );
 }

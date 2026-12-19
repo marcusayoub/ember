@@ -7,7 +7,9 @@ import { createJournalEntry } from "@/server/services/journal";
 import type { LlmClient } from "@/integrations/claude";
 import "./toolset";
 import { systemPrompt } from "./prompt";
-import { agentTools, toolDefinitions } from "./tools";
+import { agentTools, toolDefinitions, type AgentTool, type ToolOutcome } from "./tools";
+
+const isAsync = (t: AgentTool) => t.async === true;
 
 export interface AgentResult {
   kind: "journal" | "agent" | "failed" | "not_connected" | "empty";
@@ -87,12 +89,16 @@ export async function runUtterance(ctx: Ctx, text: string, source: "voice" | "te
           continue;
         }
         try {
-          const outcome = tool.writes
-            ? inBatch(ctx.db, batch, (w) => {
-                w.setTool(tool.name);
-                return tool.run(parsed.data, { ctx, writer: w });
-              })
-            : tool.run(parsed.data, { ctx, writer: batch.writer });
+          let outcome: ToolOutcome;
+          if (tool.writes && !isAsync(tool)) {
+            outcome = inBatch(ctx.db, batch, (w) => {
+              w.setTool(tool.name);
+              return tool.run(parsed.data, { ctx, writer: w }) as ToolOutcome;
+            });
+          } else {
+            batch.writer.setTool(tool.name);
+            outcome = await tool.run(parsed.data, { ctx, writer: batch.writer });
+          }
           if (outcome.summary) {
             saved.push(outcome.summary);
             batch.addSummary(outcome.summary);

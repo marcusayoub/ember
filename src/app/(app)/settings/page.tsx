@@ -6,8 +6,12 @@ import { env } from "@/server/env";
 import { getSettings } from "@/server/settings";
 import { logoutAction } from "../../(auth)/actions";
 import { SettingsForm } from "./SettingsForm";
+import { Connections } from "./Connections";
+import { makeCtx } from "@/server/clock";
 
-export default function SettingsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
   const settings = getSettings(getDb());
   const zones = Intl.supportedValuesOf("timeZone");
   if (!zones.includes("UTC")) zones.unshift("UTC");
@@ -26,6 +30,9 @@ export default function SettingsPage() {
       </PageTitle>
       <Panel>
         <SettingsForm settings={settings} zones={zones} />
+      </Panel>
+      <Panel inner="p-4">
+        <Connections ctx={makeCtx(getDb())} />
       </Panel>
       <Panel inner="p-4 space-y-3">
         <h2 className="heading text-h3">{copy.settings.notifications}</h2>

@@ -32,7 +32,9 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
   schema: S;
   /** Whether this tool writes. Read tools never get a recording writer call. */
   writes: boolean;
-  run(input: z.infer<S>, t: ToolContext): ToolOutcome;
+  /** Async tools (ones that call another service first) set this and run outside the batch transaction. */
+  async?: boolean;
+  run(input: z.infer<S>, t: ToolContext): ToolOutcome | Promise<ToolOutcome>;
 }
 
 export function defineTool<S extends z.ZodType>(t: AgentTool<S>): AgentTool<S> {

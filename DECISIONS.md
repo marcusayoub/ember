@@ -102,3 +102,16 @@ On a laptop, habits and tasks sit in two columns and the resurfaced item spans b
 5. Chart text equivalents are tables inside a "Show as table" disclosure under each chart.
 6. Journal recording uses its own route that only transcribes and returns the text for checking; it never reaches the agent. Typing in the same box is allowed.
 7. Health is a second tab inside Train; it shows "Not connected" until Phase 5.
+
+## Phase 5
+
+1. The calendar has its own page, opened from a row under the tasks on Home (which also counts proposals waiting for approval) and from Settings. This keeps the Home budget at 390 by 844.
+2. Events are listed per selected calendar with `calendar.events.owned`; a calendar the user does not own returns nothing for the list but still counts as busy through free/busy.
+3. Pending proposals count as busy when finding a slot, so two proposals never overlap.
+4. Approval re-checks free/busy for the proposal's day. A busy interval that exactly matches the proposal is treated as our own event from an earlier interrupted attempt. If the slot is taken, the proposal moves to the next free slot (same rules, up to 7 days) and stays pending for another tap.
+5. Concurrent approvals of the same proposal in one process return "already"; across processes the fixed event id plus treating 409 as "exists" prevents a duplicate.
+6. The calendar event list is cached in memory; a failed fetch shows the last list with its time. Whoop data is stored, so a failed sync keeps the table.
+7. A token refresh failure with `invalid_grant` (Google) or 400/401 (Whoop) marks the integration as needing to be connected again.
+8. Whoop's token exchange uses a form body and its refresh uses a JSON body with `scope: offline`, as documented.
+9. In demo mode without keys, the seed stores placeholder tokens so the fake calendar and Whoop clients run; every place that shows their state labels them "Demo data", never "Connected".
+10. The check in includes only the number of calendar events, never their titles, so calendar text does not reach the model through check ins.

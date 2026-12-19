@@ -5,6 +5,7 @@ import { AVOIDANCE_THRESHOLD } from "@/domain/rollover";
 import { cleanAgentText, findBannedCharacters } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
 import { calendarProposals, checkins, type CheckinContent } from "@/server/db/schema";
+import { countTodayEvents } from "@/server/services/calendar";
 import { listHabits } from "@/server/services/habits";
 import { dailyItem } from "@/server/services/library";
 import { openTasks, tasksForDate } from "@/server/services/tasks";
@@ -12,12 +13,6 @@ import type { LlmClient } from "@/integrations/claude";
 
 export type CheckinKind = "morning" | "night";
 
-/** Optional source of today's calendar event count; set by the calendar integration. Null means not connected. */
-type EventCounter = (ctx: Ctx) => Promise<number | null>;
-const g = globalThis as unknown as { __ppEventCounter?: EventCounter };
-export function setEventCounter(fn: EventCounter | undefined): void {
-  g.__ppEventCounter = fn;
-}
 
 export interface CheckinFacts {
   lines: string[];
@@ -30,7 +25,8 @@ export async function gatherFacts(ctx: Ctx, kind: CheckinKind): Promise<CheckinF
   const tasks = tasksForDate(ctx, ctx.today);
   const lines: string[] = [];
   if (kind === "morning") {
-    const events = g.__ppEventCounter ? await g.__ppEventCounter(ctx).catch(() => null) : null;
+    // Calendar titles are not included, only the count; null means not connected.
+    const events = await countTodayEvents(ctx).catch(() => null);
     if (events !== null) lines.push(copy.checkin.eventsToday(events));
     lines.push(copy.checkin.habitsDue(habits.length));
     lines.push(copy.checkin.tasksToday(tasks.length));

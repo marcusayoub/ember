@@ -1,7 +1,11 @@
 // Registers tools that belong to later phases. Imported once by the runner.
 import { z } from "zod";
 import { copy } from "@/copy";
-import { addDays, isDateStr } from "@/domain/dates";
+import { formatTime } from "@/copy";
+import { addDays, formatDate, isDateStr, localDate } from "@/domain/dates";
+import { proposeTimeBlock } from "@/server/services/calendar";
+import { healthView } from "@/server/services/health";
+import { openTasks } from "@/server/services/tasks";
 import { toKg, displayWeight } from "@/domain/units";
 import { appendToWorkout, listExercises, listWorkouts } from "@/server/services/workouts";
 import { defineTool, registerTool, type AgentTool } from "./tools";
@@ -72,3 +76,53 @@ const getWorkouts = defineTool({
 
 registerTool(logWorkout as AgentTool);
 registerTool(getWorkouts as AgentTool);
+
+const proposeTimeBlockTool = defineTool({
+  name: "propose_time_block",
+  description:
+    "Suggest a calendar time block in free time. This only creates a proposal that the person must approve in the app; it never writes to their calendar. Optionally name a task to link it to.",
+  writes: true,
+  async: true,
+  schema: z.object({
+    title: z.string().min(1).max(200),
+    minutes: z.number().int().min(10).max(480),
+    date: z.string().max(20).optional().describe("YYYY-MM-DD, today or tomorrow. The first free slot from that day is used."),
+    task: z.string().max(300).optional().describe("Title of an open task this block is for"),
+  }),
+  async run(input, { ctx, writer }) {
+    const raw = input.date?.trim().toLowerCase();
+    const date = !raw || raw === "today" ? ctx.today : raw === "tomorrow" ? addDays(ctx.today, 1) : isDateStr(raw) ? raw : null;
+    if (!date || date < ctx.today) return { question: copy.ask.badDate };
+    let taskId: number | null = null;
+    if (input.task) {
+      const m = matchByName(input.task, openTasks(ctx).map((t) => ({ ...t, name: t.title })));
+      if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
+      if (m.kind === "match") taskId = m.item.id;
+    }
+    const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes, date, taskId }, writer);
+    if (res.kind === "not_connected") return { question: copy.calendar.notConnectedAgent };
+    if (res.kind === "no_slot") return { question: copy.calendar.noSlot };
+    const tz = ctx.settings.timezone;
+    return { summary: copy.saved.proposal(input.title, `${formatDate(localDate(res.start, tz))} ${copy.calendar.range(formatTime(res.start, tz), formatTime(res.end, tz))}`) };
+  },
+});
+
+const getHealth = defineTool({
+  name: "get_health",
+  description: "Read recent sleep, HRV, resting heart rate and strain, and habit patterns. Patterns are associations, never causes, and you give no medical advice.",
+  writes: false,
+  schema: z.object({ days: z.number().int().min(1).max(30).optional() }),
+  run(input, { ctx }) {
+    const view = healthView(ctx);
+    return {
+      data: {
+        days: view.days.slice(-(input.days ?? 14)).map((d) => ({ date: d.date, sleepMinutes: d.sleepMinutes, hrvMs: d.hrvMs, restingHr: d.restingHr, strain: d.strain, scored: d.scoreState === "scored" })),
+        averages30Days: view.averages,
+        patterns: view.links.slice(0, 6).map((l) => ({ habit: l.habitName, metric: l.metric, withHabit: l.doneAverage, without: l.notDoneAverage, daysWith: l.doneDays, daysWithout: l.notDoneDays })),
+      },
+    };
+  },
+});
+
+registerTool(proposeTimeBlockTool as AgentTool);
+registerTool(getHealth as AgentTool);

@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { getGoogle, getWhoop } from "@/integrations/registry";
+import { deleteTokens, loadTokens } from "@/integrations/tokens";
+import { integrationStatus } from "@/server/db/schema";
 import { copy } from "@/copy";
 import { getDb } from "@/server/db";
 import { assertSession } from "@/server/session";
@@ -30,4 +35,24 @@ export async function saveSettingsAction(_prev: SettingsState, form: FormData): 
   updateSettings(getDb(), parsed.data);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function disconnectAction(provider: "google" | "whoop"): Promise<void> {
+  await assertSession();
+  const p = z.enum(["google", "whoop"]).parse(provider);
+  const db = getDb();
+  const client = p === "google" ? getGoogle() : getWhoop();
+  const tokens = loadTokens(db, p);
+  // Revoke at the provider when possible, then forget the tokens either way.
+  if (client && tokens) await client.revoke(tokens.refreshToken ?? tokens.accessToken).catch(() => undefined);
+  deleteTokens(db, p);
+  db.delete(integrationStatus).where(eq(integrationStatus.provider, p)).run();
+  revalidatePath("/", "layout");
+}
+
+export async function saveCalendarsAction(form: FormData): Promise<void> {
+  await assertSession();
+  const ids = form.getAll("calendar").map(String).filter((s) => s.length > 0 && s.length < 300).slice(0, 20);
+  updateSettings(getDb(), { selectedCalendars: ids.length ? ids : ["primary"] });
+  revalidatePath("/", "layout");
 }

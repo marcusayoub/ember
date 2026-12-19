@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { copy } from "@/copy";
 import { localTime } from "@/domain/dates";
 import { createCheckin, type CheckinKind } from "@/agent/checkins";
-import { getLlm, getPush } from "@/integrations/registry";
+import { getLlm, getPush, getWhoop } from "@/integrations/registry";
+import { hasTokens } from "@/integrations/tokens";
+import { syncWhoop } from "./services/health";
 import { makeCtx, type Ctx } from "./clock";
 import { getDb, type Db } from "./db";
 import { jobRuns } from "./db/schema";
@@ -65,7 +67,19 @@ const rolloverJob: Job = {
   },
 };
 
-const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night")];
+/** Hourly Whoop sync. A failure keeps the last data; the health page shows when it last worked. */
+const whoopJob: Job = {
+  name: "whoop_sync",
+  due(ctx) {
+    if (!getWhoop() || !hasTokens(ctx.db, "whoop")) return null;
+    return `whoop:${ctx.now.toISOString().slice(0, 13)}`;
+  },
+  async run(ctx) {
+    await syncWhoop(ctx);
+  },
+};
+
+const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), whoopJob];
 
 /** Later phases add jobs such as Whoop sync and backups here. */
 export function registerJob(job: Job): void {

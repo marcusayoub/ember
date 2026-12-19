@@ -3,6 +3,10 @@ import { liveClaude, type LlmClient } from "./claude";
 import { fakeClaude } from "./fakeClaude";
 import { fakePush, livePush, type PushSender } from "./push";
 import { fakeTranscriber, liveTranscriber, type Transcriber } from "./transcription";
+import { fakeGoogle, liveGoogle, type GoogleCalendar } from "./google";
+import { fakeWhoop, liveWhoop, type WhoopClient } from "./whoop";
+import { getDb } from "@/server/db";
+import { getSettings } from "@/server/settings";
 
 export type IntegrationMode = "live" | "fake" | "off";
 
@@ -19,6 +23,8 @@ interface Overrides {
   llm: LlmClient | null;
   transcriber: Transcriber | null;
   push: PushSender | null;
+  google: GoogleCalendar | null;
+  whoop: WhoopClient | null;
 }
 
 function build() {
@@ -26,6 +32,12 @@ function build() {
   return {
     llm: pick<LlmClient>(Boolean(e.anthropicApiKey), () => liveClaude(e.anthropicApiKey, e.anthropicModel), fakeClaude),
     transcriber: pick<Transcriber>(Boolean(e.transcriptionBaseUrl), () => liveTranscriber(e.transcriptionBaseUrl, e.transcriptionApiKey, e.transcriptionModel), fakeTranscriber),
+    google: pick<GoogleCalendar>(
+      Boolean(e.googleClientId && e.googleClientSecret),
+      () => liveGoogle(e.googleClientId, e.googleClientSecret, `${e.appUrl}/api/oauth/google/callback`),
+      () => fakeGoogle(() => getSettings(getDb()).timezone),
+    ),
+    whoop: pick<WhoopClient>(Boolean(e.whoopClientId && e.whoopClientSecret), () => liveWhoop(e.whoopClientId, e.whoopClientSecret, `${e.appUrl}/api/oauth/whoop/callback`), fakeWhoop),
     push: pick<PushSender>(Boolean(e.vapidPublicKey && e.vapidPrivateKey && e.vapidSubject), () => livePush(e.vapidPublicKey, e.vapidPrivateKey, e.vapidSubject), fakePush),
   };
 }
@@ -45,6 +57,14 @@ export function getTranscriber(): Transcriber | null {
 
 export function getPush(): PushSender | null {
   return g.__ppTestOverrides?.push !== undefined ? g.__ppTestOverrides.push : integrations().push.client;
+}
+
+export function getGoogle(): GoogleCalendar | null {
+  return g.__ppTestOverrides?.google !== undefined ? g.__ppTestOverrides.google : integrations().google.client;
+}
+
+export function getWhoop(): WhoopClient | null {
+  return g.__ppTestOverrides?.whoop !== undefined ? g.__ppTestOverrides.whoop : integrations().whoop.client;
 }
 
 /** Tests replace clients here. */
