@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/server/db";
 import { pushSubscriptions } from "@/server/db/schema";
@@ -9,7 +9,7 @@ export interface PushSender {
 }
 
 export function livePush(publicKey: string, privateKey: string, subject: string): PushSender {
-  webpush.setVapidDetails(subject, publicKey, privateKey);
+  setVapidDetails(subject, publicKey, privateKey);
   return {
     kind: "live",
     async send(db, payload) {
@@ -17,7 +17,7 @@ export function livePush(publicKey: string, privateKey: string, subject: string)
       let delivered = 0;
       for (const s of subs) {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
+          await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
           delivered += 1;
         } catch (e) {
           const status = (e as { statusCode?: number }).statusCode;
