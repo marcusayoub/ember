@@ -13,7 +13,6 @@ export const TABLES = {
   journal_entries: s.journalEntries,
   library_items: s.libraryItems,
   calendar_proposals: s.calendarProposals,
-  library_item_tags: s.libraryItemTags,
   tags: s.tags,
 } as const;
 

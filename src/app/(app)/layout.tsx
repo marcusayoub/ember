@@ -7,6 +7,7 @@ import { getDb } from "@/server/db";
 import { env } from "@/server/env";
 import { requireSession } from "@/server/session";
 import { ensureStartup } from "@/server/startup";
+import { openCheckins } from "@/agent/checkins";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   await requireSession();
   ensureStartup();
   const ctx = makeCtx(getDb());
+  // The latest ready check in that is not done yet; night replaces morning.
+  const open = openCheckins(ctx);
+  const checkin = open.find((c) => c.kind === "night")?.kind ?? open[0]?.kind;
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-neon focus:px-3 focus:py-2 focus:text-bg">
         {copy.app.skipToContent}
       </a>
-      <Header today={ctx.today} demo={env().demoMode} />
+      <Header today={ctx.today} demo={env().demoMode} checkin={checkin} />
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-44">
         {children}
       </main>

@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import type { Db } from "../db";
 import { actionBatches, actions } from "../db/schema";
+import { syncLibraryFts } from "../services/libraryIndex";
 import { readRow, recordingWriter, TABLES, type TableName, type Writer } from "./writer";
 
 export const UNDO_WINDOW_MS = 24 * 60 * 60_000;
@@ -89,6 +90,8 @@ export function undoBatch(db: Db, batchId: number, now: Date): UndoResult {
       reversed += 1;
     }
     tx.update(actionBatches).set({ undoneAt: stamp }).where(eq(actionBatches.id, batchId)).run();
+    // Keep the search index in step with restored or removed library items.
+    for (const a of list) if (a.targetTable === "library_items") syncLibraryFts(db, a.targetId);
     return { ok: true, reversed, skipped };
   });
 }

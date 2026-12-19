@@ -1,0 +1,136 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import type { LlmClient, LlmRequest } from "./claude";
+
+/**
+ * A deterministic stand in for the language model, used in demo mode and tests.
+ * It understands a small set of phrasings and answers with tool calls like the real model would.
+ */
+let counter = 0;
+const nextId = () => `toolu_fake_${++counter}`;
+
+function message(content: Anthropic.ContentBlock[], stop: Anthropic.Message["stop_reason"]): Anthropic.Message {
+  return {
+    id: `msg_fake_${++counter}`,
+    type: "message",
+    role: "assistant",
+    model: "fake",
+    content,
+    stop_reason: stop,
+    stop_sequence: null,
+    usage: { input_tokens: 0, output_tokens: 0 } as Anthropic.Usage,
+  } as Anthropic.Message;
+}
+
+function toolUse(name: string, input: Record<string, unknown>): Anthropic.ContentBlock {
+  return { type: "tool_use", id: nextId(), name, input } as Anthropic.ContentBlock;
+}
+
+function text(t: string): Anthropic.ContentBlock {
+  return { type: "text", text: t, citations: null } as Anthropic.ContentBlock;
+}
+
+const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20, thirty: 30 };
+const num = (s: string | undefined) => (s === undefined ? undefined : (NUM[s.toLowerCase()] ?? Number(s)));
+
+/** Splits "I ran, finished my reading and benched 185 for 3 sets of 5" into clauses. */
+export function clauses(transcript: string): string[] {
+  return transcript
+    .replace(/[.!?]+/g, ",")
+    .split(/,|\band then\b|\band\b|\bthen\b/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+}
+
+export function planFromTranscript(transcript: string, toolNames: Set<string>): Anthropic.ContentBlock[] {
+  const out: Anthropic.ContentBlock[] = [];
+  const lower = transcript.toLowerCase();
+
+  if (/^\s*(what|how|show|tell)\b/.test(lower)) {
+    if (/\blibrary\b|\bsaved?\b|\babout\b/.test(lower) && toolNames.has("search_library")) {
+      const q = lower.replace(/^.*?\babout\b/, "").replace(/[?]/g, "").trim();
+      out.push(toolUse("search_library", { query: q || lower }));
+    } else if (/journal|feel|mood/.test(lower) && toolNames.has("read_shared_journal")) {
+      out.push(toolUse("read_shared_journal", {}));
+    } else if (toolNames.has("get_today")) {
+      out.push(toolUse("get_today", {}));
+    }
+    return out;
+  }
+
+  for (const c of clauses(transcript)) {
+    const l = c.toLowerCase();
+    let m: RegExpMatchArray | null;
+    if ((m = l.match(/(bench(?:ed| pressed)?|squat(?:ted)?|deadlift(?:ed)?|press(?:ed)?|row(?:ed)?)\s+(\d+(?:\.\d+)?)\s*(kg|kilos|lb|lbs|pounds)?\s+(?:for\s+)?(\w+)\s+sets?\s+of\s+(\w+)/))) {
+      const names: Record<string, string> = { bench: "Bench press", squat: "Back squat", deadlift: "Deadlift", press: "Overhead press", row: "Barbell row" };
+      const key = Object.keys(names).find((k) => (m?.[1] ?? "").startsWith(k)) ?? "bench";
+      const w = m;
+      const unit = w[3] && /kg|kilo/.test(w[3]) ? "kg" : w[3] ? "lb" : undefined;
+      if (toolNames.has("log_workout")) {
+        out.push(
+          toolUse("log_workout", {
+            exercises: [{ name: names[key], sets: Array.from({ length: num(w[4]) ?? 1 }, () => ({ reps: num(w[5]) ?? 1, weight: Number(w[2]) })), unit }],
+          }),
+        );
+      }
+    } else if ((m = l.match(/^(?:add|create|remind me to|new task:?)\s+(?:a\s+)?(?:task\s+)?(?:to\s+)?(.+)$/))) {
+      out.push(toolUse("create_task", { title: c.slice(c.length - (m[1] ?? "").length) }));
+    } else if ((m = l.match(/^(?:save|note)\s+(?:a\s+)?(?:note|learning)?:?\s*(?:that\s+)?(.+)$/)) && toolNames.has("save_learning")) {
+      out.push(toolUse("save_learning", { type: "note", title: (m[1] ?? "").slice(0, 60), body: c.slice(c.length - (m[1] ?? "").length) }));
+    } else if ((m = l.match(/(?:read|reading)\s+(\w+)\s+pages|(\w+)\s+pages/))) {
+      out.push(toolUse("log_habit", { habit: "reading", amount: num(m[1] ?? m[2]) }));
+    } else if ((m = l.match(/(\w+)\s+(?:minutes|mins)\s+of\s+(.+)/))) {
+      out.push(toolUse("log_habit", { habit: m[2] ?? "", amount: num(m[1]) }));
+    } else if (/\b(ran|run|running|jog(?:ged)?)\b/.test(l)) {
+      out.push(toolUse("log_habit", { habit: "run" }));
+    } else if ((m = l.match(/(?:finished|did|done with|completed)\s+(?:my\s+|the\s+)?(.+)/))) {
+      const what = (m[1] ?? "").trim();
+      const isHabit = /reading|prayer|stretch|meditat|deep work/.test(what);
+      out.push(isHabit ? toolUse("log_habit", { habit: what, complete: true }) : toolUse("complete_task", { task: what }));
+    } else if ((m = l.match(/(?:move|reschedule)\s+(.+?)\s+to\s+(\d{4}\s\d{2}\s\d{2}|tomorrow)/))) {
+      out.push(toolUse("reschedule_task", { task: m[1], date: m[2] }));
+    }
+  }
+  return out;
+}
+
+function lastUser(req: LlmRequest): Anthropic.MessageParam | undefined {
+  return [...req.messages].reverse().find((m) => m.role === "user");
+}
+
+export function fakeClaude(): LlmClient {
+  return {
+    kind: "fake",
+    async create(req) {
+      const user = lastUser(req);
+      const toolNames = new Set((req.tools ?? []).map((t) => t.name));
+      // After tool results, finish with a short reply built from what the tools said.
+      if (user && Array.isArray(user.content) && user.content.some((b) => b.type === "tool_result")) {
+        const results = user.content.filter((b) => b.type === "tool_result") as Anthropic.ToolResultBlockParam[];
+        const lines: string[] = [];
+        for (const r of results) {
+          const raw = typeof r.content === "string" ? r.content : "";
+          try {
+            const parsed = JSON.parse(raw) as { summary?: string; question?: string; results?: Array<{ id: number; title: string }> };
+            if (parsed.question) lines.push(parsed.question);
+            else if (parsed.results) {
+              lines.push(parsed.results.length ? parsed.results.slice(0, 3).map((x) => `[${x.title}](/library/${x.id})`).join(", ") : "Nothing in the library matches");
+            } else if (parsed.summary) lines.push(parsed.summary);
+          } catch {
+            /* ignore */
+          }
+        }
+        return message([text(lines.join("\n") || "Done")], "end_turn");
+      }
+      // The check in writer: echo the facts as lines.
+      if (!req.tools || req.tools.length === 0) {
+        const content = typeof user?.content === "string" ? user.content : "";
+        const facts = content.split("\n").filter((l) => l.startsWith("FACT:")).map((l) => l.slice(5).trim());
+        return message([text(facts.join("\n"))], "end_turn");
+      }
+      const transcript = typeof user?.content === "string" ? user.content : "";
+      const plan = planFromTranscript(transcript, toolNames);
+      if (plan.length === 0) return message([text("I could not tell what to save\nTry naming the habit, task or exercise")], "end_turn");
+      return message(plan, "tool_use");
+    },
+  };
+}

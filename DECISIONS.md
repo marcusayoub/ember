@@ -80,3 +80,15 @@ Home at 390 pixels wide, top to bottom:
 Budget at 390 by 844: 48 + 32 + 32 + 5 x 48 + 32 + 3 x 48 = 528 px, inside the roughly 650 px left after the dock and navigation.
 
 On a laptop, habits and tasks sit in two columns and the resurfaced item spans below.
+
+## Phase 3
+
+1. The agent runs a manual tool loop with at most 6 model turns per utterance. Every tool input is parsed with its Zod schema before it runs; a failed parse goes back to the model as an error result and nothing is saved.
+2. Write tools run in their own transaction inside the utterance's batch, so one failing action does not roll back the others, and Undo still reverses the whole batch.
+3. A measured habit said to be "finished" is filled up to its target with one log for the remainder. Without an amount and without "finished", the tool asks.
+4. When the model fails mid utterance, anything already saved stays in the batch (and can be undone); the card shows the transcript with Retry and Save as note.
+5. Save as note stores the words exactly, as a library note titled "Note from" plus the date.
+6. Check ins are created by the scheduler at their time (up to 3 hours late after downtime) and on demand when the check in page is opened. The model only rewrites the facts; if it fails or its text contains banned characters, the template (the facts themselves) is used.
+7. The ready check in is shown as an icon in the header instead of a row on Home, to keep all habits and tasks visible at 390 by 844.
+8. The recording is kept in IndexedDB on the device until the upload succeeds, so a failed transcription can be retried. The server keeps audio in memory only.
+9. Push needs VAPID keys; without them Settings says notifications are not connected.

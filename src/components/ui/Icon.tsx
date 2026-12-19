@@ -6,6 +6,7 @@ const paths = {
   keyboard: "M2 6h20v12H2z M6 10h2 M10 10h2 M14 10h4 M6 14h12",
   settings: "M4 6h10 M18 6h2 M14 4h4v4h-4z M4 12h2 M10 12h10 M6 10h4v4H6z M4 18h8 M16 18h4 M12 16h4v4h-4z",
   check: "M4 12l5 5L20 6",
+  checkin: "M4 3h16v18H4z M8 9l2 2 4-4 M8 16h8",
   plus: "M12 4v16 M4 12h16",
   close: "M5 5l14 14 M19 5L5 19",
   back: "M15 4l-8 8 8 8",

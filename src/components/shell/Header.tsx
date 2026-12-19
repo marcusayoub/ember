@@ -3,7 +3,7 @@ import { copy } from "@/copy";
 import { formatDate } from "@/domain/dates";
 import { Icon, Tag } from "@/components/ui";
 
-export function Header({ today, demo }: { today: string; demo: boolean }) {
+export function Header({ today, demo, checkin }: { today: string; demo: boolean; checkin?: "morning" | "night" }) {
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex h-12 max-w-5xl items-center justify-between gap-3 px-4">
@@ -13,6 +13,15 @@ export function Header({ today, demo }: { today: string; demo: boolean }) {
           {demo && <Tag tone="alert">{copy.app.demoLabel}</Tag>}
         </div>
         <div className="flex items-center">
+          {checkin && (
+            <Link
+              href={`/checkin/${checkin}`}
+              aria-label={copy.home.checkinReady(checkin === "morning" ? copy.checkin.morning : copy.checkin.night)}
+              className="flex h-11 w-11 items-center justify-center text-text hover:text-neon"
+            >
+              <Icon name="checkin" size={22} />
+            </Link>
+          )}
           <Link href="/activity" aria-label={copy.nav.activity} className="flex h-11 w-11 items-center justify-center text-muted hover:text-text">
             <Icon name="activity" size={22} />
           </Link>

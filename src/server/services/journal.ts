@@ -1,0 +1,54 @@
+import { and, desc, eq, like } from "drizzle-orm";
+import { z } from "zod";
+import { isDateStr } from "@/domain/dates";
+import type { Ctx } from "../clock";
+import { journalEntries } from "../db/schema";
+import { directWriter, type Writer } from "../actions/writer";
+
+export type JournalEntry = typeof journalEntries.$inferSelect;
+
+/**
+ * Journal service for the user's own pages. Agent code must not import this module:
+ * it reads the journal only through src/agent/journalAccess.ts.
+ */
+
+const entryText = z.string().trim().min(1).max(50_000);
+
+/** Every entry is private at creation. */
+export function createJournalEntry(ctx: Ctx, input: { text: string; date?: string }, w: Writer = directWriter(ctx.db)): JournalEntry {
+  const text = entryText.parse(input.text);
+  const date = input.date && isDateStr(input.date) ? input.date : ctx.today;
+  return w.insert("journal_entries", { date, text, sharedWithAgent: false }) as JournalEntry;
+}
+
+export function updateJournalText(ctx: Ctx, id: number, text: string): void {
+  ctx.db
+    .update(journalEntries)
+    .set({ text: entryText.parse(text), updatedAt: ctx.now.toISOString() })
+    .where(eq(journalEntries.id, id))
+    .run();
+}
+
+export function setJournalShared(ctx: Ctx, id: number, shared: boolean): void {
+  ctx.db.update(journalEntries).set({ sharedWithAgent: shared }).where(eq(journalEntries.id, id)).run();
+}
+
+export function deleteJournalEntry(ctx: Ctx, id: number): void {
+  ctx.db.delete(journalEntries).where(eq(journalEntries.id, id)).run();
+}
+
+export function getJournalEntry(ctx: Ctx, id: number): JournalEntry | null {
+  return ctx.db.select().from(journalEntries).where(eq(journalEntries.id, id)).get() ?? null;
+}
+
+/** The user's own search, from the journal page only. */
+export function listJournal(ctx: Ctx, q?: string): JournalEntry[] {
+  const term = q?.trim();
+  return ctx.db
+    .select()
+    .from(journalEntries)
+    .where(term ? and(like(journalEntries.text, `%${term.replace(/[%_]/g, "")}%`)) : undefined)
+    .orderBy(desc(journalEntries.date), desc(journalEntries.id))
+    .limit(200)
+    .all();
+}
