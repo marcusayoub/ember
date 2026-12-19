@@ -124,6 +124,12 @@ export function fakeClaude(): LlmClient {
       // The check in writer: echo the facts as lines.
       if (!req.tools || req.tools.length === 0) {
         const content = typeof user?.content === "string" ? user.content : "";
+        // Library questions: cite the first matching items, as the real model is asked to.
+        const lib = /<library_items>\n([\s\S]*?)\n<\/library_items>/.exec(content);
+        if (lib?.[1]) {
+          const items = JSON.parse(lib[1]) as Array<{ title: string; link: string }>;
+          return message([text(`These items in your library cover it\n${items.slice(0, 2).map((i) => `[${i.title}](${i.link})`).join(" and ")}`)], "end_turn");
+        }
         const facts = content.split("\n").filter((l) => l.startsWith("FACT:")).map((l) => l.slice(5).trim());
         return message([text(facts.join("\n"))], "end_turn");
       }

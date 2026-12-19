@@ -7,6 +7,9 @@ import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { linkableMilestones } from "@/server/services/goals";
 import { getTask } from "@/server/services/tasks";
+import { RelevantItems } from "@/components/library/RelevantItems";
+import { relevantItems } from "@/server/services/library";
+import { tasksForDate } from "@/server/services/tasks";
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,6 +31,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           milestones={milestones}
         />
       </Panel>
+      <RelevantItems hits={relevantItems(ctx, [task.title, tasksForDate(ctx, task.scheduledDate).find((t) => t.id === task.id)?.goalTitle ?? ""])} />
     </div>
   );
 }

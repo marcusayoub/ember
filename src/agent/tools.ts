@@ -7,6 +7,7 @@ import type { Writer } from "@/server/actions/writer";
 import { listGoals } from "@/server/services/goals";
 import { listHabits, logHabit } from "@/server/services/habits";
 import { createLibraryItem, searchLibrary } from "@/server/services/library";
+import { saveLink } from "@/server/services/libraryIngest";
 import { linkableMilestones } from "@/server/services/goals";
 import { createTask, openTasks, rescheduleTask, ServiceError, setTaskDone, tasksForDate } from "@/server/services/tasks";
 import { listSharedJournalForAgent } from "./journalAccess";
@@ -174,8 +175,14 @@ const saveLearningTool = defineTool({
     book: z.string().max(300).optional().describe("Only for a highlight"),
     comment: z.string().max(5000).optional().describe("Why it matters, or a comment"),
   }),
-  run(input, { ctx, writer }) {
+  async: true,
+  async run(input, { ctx, writer }) {
     if (input.type === "link" && !input.url) return { question: copy.ask.notFound("web address", input.title) };
+    if (input.type === "link" && input.url) {
+      // The page is fetched on the server with private address protection; an unreadable page is still saved.
+      const link = await saveLink(ctx, { url: input.url, reason: input.comment ?? input.body ?? undefined, title: input.title }, writer);
+      return { summary: link.status === "ok" ? copy.saved.learning(link.title) : copy.saved.learningUnreadable(link.title) };
+    }
     const item = createLibraryItem(
       ctx,
       {

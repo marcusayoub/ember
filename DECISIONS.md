@@ -115,3 +115,14 @@ On a laptop, habits and tasks sit in two columns and the resurfaced item spans b
 8. Whoop's token exchange uses a form body and its refresh uses a JSON body with `scope: offline`, as documented.
 9. In demo mode without keys, the seed stores placeholder tokens so the fake calendar and Whoop clients run; every place that shows their state labels them "Demo data", never "Connected".
 10. The check in includes only the number of calendar events, never their titles, so calendar text does not reach the model through check ins.
+
+## Phase 6
+
+1. Link fetching resolves the host once, refuses it if any address is private, loopback, link local, carrier grade NAT, multicast, documentation or reserved (IPv4 mapped IPv6 included), and pins the connection to the checked address with an undici Agent so a second DNS answer cannot redirect it. Redirects (up to 5) are checked the same way. Only http and https on ports 80, 443, 8080 and 8443, no credentials in the URL, 10 seconds overall, 5 MB streamed limit.
+2. A link that cannot be read is saved with status "unreadable" and a reason shown on the item; a PDF without a text layer is saved with status "no_text". Neither fails silently.
+3. Uploaded PDFs are stored in DATA_DIR/files under random names, served only through a session checked route. Text is extracted per page with unpdf. Search results for a PDF open the item at that page (`/library/ID#page=N`), and each page has an Open source link to the file at that page.
+4. Search drops question words ("what did I save about") unless nothing else is left, tries all words first, then any word.
+5. Ask searches first and sends only the matching items to the model, inside a `<library_items>` block marked as untrusted data, and asks for citations as links. No match means no model call and the answer "Nothing in the library matches". Without a model the matching items are listed instead.
+6. Relevant items beside a task or goal need at least two of the title's content words (or the only one) to appear in the item, so suggestions behave the same in a small or large library; otherwise nothing is shown.
+7. The agent's `save_learning` fetches links on the server the same way, so a link saved by voice also gets its readable text.
+8. The demo library includes a PDF generated at seed time by a small text PDF writer, so the extraction path is exercised for real.

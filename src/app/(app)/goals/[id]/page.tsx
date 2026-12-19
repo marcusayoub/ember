@@ -8,6 +8,8 @@ import { PageTitle, Panel, SectionHeading } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { getGoal } from "@/server/services/goals";
+import { RelevantItems } from "@/components/library/RelevantItems";
+import { relevantItems } from "@/server/services/library";
 import { tasksForMilestone } from "@/server/services/tasks";
 import { createMilestoneAction, updateGoalAction } from "../../actions";
 
@@ -65,6 +67,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           />
         </Panel>
       </details>
+      <RelevantItems hits={relevantItems(ctx, [goal.title, goal.why ?? ""])} />
     </div>
   );
 }

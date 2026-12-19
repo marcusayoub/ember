@@ -122,13 +122,28 @@ export interface SearchHit {
 }
 
 /** Turns free text into a safe FTS5 query: each word quoted, prefix matched. */
-export function ftsQuery(q: string, mode: "and" | "or" = "and"): string | null {
-  const words = q
+const STOP = new Set("a an and are about any anything as at be did do does for from have how i in is it me my of on or save saved show tell that the this to was what when where which who why with you".split(" "));
+
+/** Content words of a query, lower case, question words removed unless nothing else is left. */
+export function queryWords(q: string): string[] {
+  const all = q
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
-    .filter((w) => w.length > 1)
-    .slice(0, 12);
+    .filter((w) => w.length > 1);
+  const content = all.filter((w) => !STOP.has(w));
+  return (content.length ? content : all).slice(0, 12);
+}
+
+export function ftsQuery(q: string, mode: "and" | "or" = "and"): string | null {
+  const all = q
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1);
+  // Question words are dropped unless they are all there is.
+  const content = all.filter((w) => !STOP.has(w));
+  const words = (content.length ? content : all).slice(0, 12);
   if (words.length === 0) return null;
   return words.map((w) => `"${w}"*`).join(mode === "and" ? " " : " OR ");
 }
@@ -188,14 +203,28 @@ export function rateResurfaced(ctx: Ctx, id: number, rating: "useful" | "less"):
   ctx.db.update(libraryItems).set({ resurfacingWeight: weight }).where(eq(libraryItems.id, id)).run();
 }
 
-/** Up to 3 items relevant to a task or goal title. Empty when nothing matches well. */
+/**
+ * Up to 3 items relevant to a task or goal title. An item counts only when it contains at least two of the
+ * title's content words (or the only one), which works the same for a small or a large library.
+ */
 export function relevantItems(ctx: Ctx, texts: string[], max = 3): SearchHit[] {
   const query = texts.join(" ");
-  const q = ftsQuery(query, "or");
-  if (!q) return [];
-  const hits = searchLibrary(ctx, query, { limit: 10 });
-  // bm25 is negative; closer to zero is weaker. Keep clear matches only.
-  return hits.filter((h) => h.rank < -1.5).filter((h, i, all) => all.findIndex((x) => x.id === h.id) === i).slice(0, max);
+  const words = queryWords(query);
+  if (words.length === 0) return [];
+  const need = Math.min(2, words.length);
+  const hits = searchLibrary(ctx, query, { limit: 12 });
+  const out: SearchHit[] = [];
+  for (const h of hits) {
+    if (out.some((x) => x.id === h.id)) continue;
+    const item = getLibraryItem(ctx, h.id);
+    if (!item) continue;
+    const page = h.pageNumber ? (item.pages.find((p) => p.pageNumber === h.pageNumber)?.text ?? "") : "";
+    const hay = [item.title, item.body, item.comment, item.source, item.tags.join(" "), page].join(" ").toLowerCase();
+    const matched = words.filter((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w}`, "u").test(hay)).length;
+    if (matched >= need) out.push(h);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 export function itemsForGoal(ctx: Ctx, goalId: number) {

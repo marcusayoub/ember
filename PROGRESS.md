@@ -7,7 +7,7 @@ Resume from the first unchecked phase. Each phase ends with typecheck, lint, tes
 - [x] Phase 3. Agent and voice
 - [x] Phase 4. Workouts and journal
 - [x] Phase 5. Calendar and health
-- [ ] Phase 6. Library
+- [x] Phase 6. Library
 - [ ] Phase 7. Hardening
 - [ ] Finish. Clean install check, spec walk through, Docker restart check, report
 
