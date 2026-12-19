@@ -1,0 +1,49 @@
+"use client";
+
+import { useActionState, useTransition } from "react";
+import { copy } from "@/copy";
+import { Button, Field, Input, Notice, Select } from "@/components/ui";
+import { type ActionResult, deleteTaskAction, updateTaskAction } from "@/app/(app)/actions";
+
+export function TaskEditForm({
+  task,
+  milestones,
+}: {
+  task: { id: number; title: string; scheduledDate: string; milestoneId: number | null };
+  milestones: Array<{ id: number; title: string; goalTitle: string }>;
+}) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(updateTaskAction.bind(null, task.id), {});
+  const [deleting, start] = useTransition();
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <Field label={copy.tasks.title} htmlFor="title">
+        <Input id="title" name="title" defaultValue={task.title} required maxLength={300} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={copy.tasks.date} htmlFor="scheduledDate">
+          <Input id="scheduledDate" name="scheduledDate" type="date" defaultValue={task.scheduledDate} required />
+        </Field>
+        <Field label={copy.goals.linkTo} htmlFor="milestoneId" hint={milestones.length === 0 ? copy.goals.needsMilestone : undefined}>
+          <Select id="milestoneId" name="milestoneId" defaultValue={task.milestoneId ? String(task.milestoneId) : ""}>
+            <option value="">{copy.goals.noLink}</option>
+            {milestones.map((m) => (
+              <option key={m.id} value={m.id}>
+                {`${m.goalTitle}: ${m.title}`}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      {state.error && <Notice tone="alert">{state.error}</Notice>}
+      {state.ok && <Notice>{copy.app.saved}</Notice>}
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button type="submit" variant="primary" disabled={pending}>
+          {pending ? copy.app.saving : copy.app.save}
+        </Button>
+        <Button type="button" variant="danger" disabled={deleting} onClick={() => start(async () => void (await deleteTaskAction(task.id)))}>
+          {copy.tasks.delete}
+        </Button>
+      </div>
+    </form>
+  );
+}

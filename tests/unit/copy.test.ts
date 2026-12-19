@@ -108,7 +108,8 @@ describe("component source", () => {
     const problems: string[] = [];
     for (const file of uiFiles.filter((f) => f.endsWith(".tsx"))) {
       const src = fs.readFileSync(file, "utf8").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
-      const jsxText = src.match(/>\s*[A-Za-z][A-Za-z ,'!?]*\s*</g) ?? [];
+      // JSX text between tags, skipping arrow function types such as => Promise<T>
+      const jsxText = src.match(/(?<!=)>\s*[A-Za-z][A-Za-z ,'!?]*\s*</g) ?? [];
       const attrs = src.match(/\b(aria-label|placeholder|title|alt)="[^"]*[A-Za-z][^"]*"/g) ?? [];
       for (const m of [...jsxText, ...attrs]) problems.push(`${path.relative(ROOT, file)}: ${m.trim()}`);
     }
