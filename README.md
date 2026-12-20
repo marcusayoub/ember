@@ -39,6 +39,8 @@ For development, use `npm run dev` instead of build and start.
 
 Run exactly one instance: scheduled jobs (rollover, check ins, Whoop sync, the nightly backup) run inside the server process.
 
+`npm start` serves a private copy of the build from `.next-run/`, so rebuilding while the app runs is safe. Restart to pick up a new build; pages left open reload themselves onto it.
+
 ## Docker
 
 ```sh
