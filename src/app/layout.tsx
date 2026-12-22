@@ -1,8 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/nunito";
-import "@fontsource/barlow/400.css";
-import "@fontsource/barlow/500.css";
-import "@fontsource/barlow/600.css";
 import "./globals.css";
 import { copy } from "@/copy";
 import { SwRegister } from "@/components/shell/SwRegister";
@@ -26,7 +22,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
-      <body className="bg-bg font-body text-body text-text antialiased">
+      <body className="bg-bg font-sans text-body text-text antialiased">
         {children}
         <SwRegister />
       </body>

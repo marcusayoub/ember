@@ -120,7 +120,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
 
       <div className="grid grid-cols-3 gap-2">
         <Tile title={t.average(shown)}>
-          <p className="heading text-heading font-extrabold tabular-nums">{pctText(data.average)}</p>
+          <p className="text-heading font-extrabold tabular-nums">{pctText(data.average)}</p>
           <p className="text-small text-muted">{change}</p>
         </Tile>
         <HabitTile title={t.strongest} row={data.strongest} fallback={noRank} />

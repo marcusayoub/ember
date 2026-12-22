@@ -533,7 +533,7 @@ export function Marco() {
                 <span className="flex h-9 w-9 items-center justify-center rounded-pill molten" aria-hidden="true">
                   <Icon name="marco" size={20} />
                 </span>
-                <h2 className="heading flex-1 text-heading text-text">{copy.marco.name}</h2>
+                <h2 className="flex-1 text-heading text-text">{copy.marco.name}</h2>
                 <button type="button" onClick={() => setMessages([])} disabled={busy || messages.length === 0} className="h-11 rounded-pill px-3 label text-muted hover:text-text disabled:opacity-40">
                   {copy.marco.newChat}
                 </button>
@@ -638,7 +638,7 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
   return (
     <div className="mb-4 space-y-4">
       <div className="space-y-1">
-        <p className="heading text-heading text-text">{copy.marco.emptyTitle}</p>
+        <p className="text-heading text-text">{copy.marco.emptyTitle}</p>
         <p className="prewrap text-body text-muted">{copy.marco.emptyBody}</p>
       </div>
       <ul className="flex flex-wrap gap-2">

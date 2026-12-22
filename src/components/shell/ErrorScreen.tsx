@@ -29,13 +29,13 @@ export function ErrorScreen({ error, retry }: { error: unknown; retry: () => voi
 
   return (
     <div role="alert" className="mx-auto flex max-w-md flex-col gap-4 px-4 py-10">
-      <h1 className="heading text-display font-extrabold">{copy.app.errorTitle}</h1>
+      <h1 className="text-display">{copy.app.errorTitle}</h1>
       <p className="prewrap text-muted">{copy.app.errorBody}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => retry()} className="molten inline-flex min-h-11 items-center justify-center rounded-pill px-4 text-small font-bold uppercase tracking-wider hover:brightness-110">
+        <button type="button" onClick={() => retry()} className="molten inline-flex min-h-11 items-center justify-center rounded-pill px-4 text-small font-bold hover:brightness-110">
           {copy.app.tryAgain}
         </button>
-        <button type="button" onClick={() => window.location.reload()} className="inline-flex min-h-11 items-center justify-center rounded-pill border border-line bg-surface px-4 text-small uppercase tracking-wider text-text hover:border-muted">
+        <button type="button" onClick={() => window.location.reload()} className="inline-flex min-h-11 items-center justify-center rounded-pill border border-line bg-surface px-4 text-small text-text hover:border-muted">
           {copy.app.reload}
         </button>
       </div>

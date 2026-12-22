@@ -32,7 +32,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ kind: 
       <PageTitle back={{ href: "/habits", label: copy.nav.habits }} action={checkin.completedAt ? <span className="label text-accent">{copy.checkin.completed}</span> : undefined}>{copy.checkin.title(label)}</PageTitle>
       <Panel inner="p-4 space-y-2">
         {checkin.content.lines.map((l, i) => (
-          <p key={i} className={i === 0 ? "heading text-h3 text-text" : "text-body text-text"}>
+          <p key={i} className={i === 0 ? "heading text-heading text-text" : "text-body text-text"}>
             {l}
           </p>
         ))}

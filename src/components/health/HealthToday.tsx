@@ -53,12 +53,12 @@ export function HealthToday({ view }: { view: View }) {
 
       <div className="flex items-center gap-5 rounded-card border border-line bg-[var(--health-6)] p-4">
         <Ring value={perf} max={100} size={120} thickness={12} label={t.ringLabel(t.sleepPerformance, perf === null ? t.noValue : t.pct(perf))}>
-          <span className="font-display text-[2rem] font-bold leading-none">{perf === null ? t.noValue : t.pct(perf)}</span>
+          <span className="text-[2rem] font-bold leading-none">{perf === null ? t.noValue : t.pct(perf)}</span>
         </Ring>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="label text-muted">{t.sleepPerformance}</span>
           <span className="label mt-3 text-muted">{t.sleepTime}</span>
-          <span className="font-display text-display font-extrabold tracking-wide">{view.sleepMinutes === null ? t.noValue : t.hoursMinutes(view.sleepMinutes)}</span>
+          <span className="text-display font-extrabold">{view.sleepMinutes === null ? t.noValue : t.hoursMinutes(view.sleepMinutes)}</span>
         </div>
       </div>
 
@@ -101,11 +101,11 @@ export function HealthToday({ view }: { view: View }) {
 
       <div className="grid grid-cols-3 gap-2">
         <Tile title={t.hrv}>
-          <span className="font-display text-heading font-bold tracking-wide">{view.hrv === null ? t.noValue : copy.health.ms(String(Math.round(view.hrv)))}</span>
+          <span className="text-heading font-bold">{view.hrv === null ? t.noValue : copy.health.ms(String(Math.round(view.hrv)))}</span>
           <VsAverage metric="hrv" c={view.compare.hrv} average={view.averages.hrv} />
         </Tile>
         <Tile title={t.restingHr}>
-          <span className="font-display text-heading font-bold tracking-wide">{view.restingHr === null ? t.noValue : copy.health.bpm(String(Math.round(view.restingHr)))}</span>
+          <span className="text-heading font-bold">{view.restingHr === null ? t.noValue : copy.health.bpm(String(Math.round(view.restingHr)))}</span>
           <VsAverage metric="restingHr" c={view.compare.restingHr} average={view.averages.restingHr} />
         </Tile>
         <Tile title={t.strain}>

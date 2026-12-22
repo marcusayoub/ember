@@ -201,7 +201,7 @@ export function WorkoutForm({
         <Panel key={b.key} inner="p-3 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="heading text-h3">{b.exercise.name}</h2>
+              <h2 className="text-heading">{b.exercise.name}</h2>
               <p className="text-small text-muted">
                 {b.last ? `${copy.train.lastSession(formatDate(b.last.date))}: ${b.last.sets.filter((s) => !s.isWarmup).map((s) => (b.exercise.isBodyweight && s.weight === 0 ? copy.train.bodyweightSummary(s.reps) : copy.train.setsSummary(s.reps, String(s.weight), unit))).join(", ")}` : b.last === null ? copy.train.noLastSession : ""}
               </p>

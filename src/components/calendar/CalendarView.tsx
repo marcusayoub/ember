@@ -52,7 +52,7 @@ function UpNextCard({ events, tz, now, onOpen }: { events: ViewEvent[]; tz: stri
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-small text-[var(--cal-1)]">{next.when === "tomorrow" ? copy.calendar.tomorrowAt(start) : time}</span>
         {next.when === "today" && (
-          <span className="font-display text-heading text-[var(--cal-now)]">
+          <span className="text-heading text-[var(--cal-now)]">
             {until}
           </span>
         )}

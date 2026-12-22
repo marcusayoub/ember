@@ -36,7 +36,7 @@ export default async function SettingsPage() {
         <Connections ctx={makeCtx(getDb())} />
       </Panel>
       <Panel inner="p-4 space-y-3">
-        <h2 className="heading text-h3">{copy.settings.notifications}</h2>
+        <h2 className="text-heading">{copy.settings.notifications}</h2>
         <PushToggle publicKey={env().vapidPublicKey || null} />
       </Panel>
       <Panel inner="p-4">

@@ -30,11 +30,11 @@ export default async function HabitPage({ params }: { params: Promise<{ id: stri
       <dl className="grid grid-cols-2 gap-px bg-line">
         <div className="bg-bg p-3">
           <dt className="label text-muted">{copy.habits.current}</dt>
-          <dd className="heading text-display font-extrabold">{h.streak.current}</dd>
+          <dd className="text-display">{h.streak.current}</dd>
         </div>
         <div className="bg-bg p-3">
           <dt className="label text-muted">{copy.habits.best}</dt>
-          <dd className="heading text-display font-extrabold">{h.streak.best}</dd>
+          <dd className="text-display">{h.streak.best}</dd>
         </div>
       </dl>
 

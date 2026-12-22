@@ -69,7 +69,7 @@ export function EventDetails({ event, tz, otherZone }: { event: ViewEvent; tz: s
   return (
     <>
       {/* Event titles are calendar data. Only an all capitals title is shown in sentence case. */}
-      <h3 className="text-heading font-bold break-words text-text">{displayTitle(event.title) || copy.calendar.untitled}</h3>
+      <h3 className="text-heading break-words text-text">{displayTitle(event.title) || copy.calendar.untitled}</h3>
       <dl className="flex flex-col gap-3">
         <Row label={copy.calendar.when}>
           {event.allDay ? `${dayText} ${copy.calendar.allDay}` : `${dayText} ${copy.calendar.range(formatTime(new Date(event.start), tz), formatTime(new Date(event.end), tz))}`}

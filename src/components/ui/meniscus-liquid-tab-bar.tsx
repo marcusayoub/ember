@@ -501,7 +501,7 @@ export default function MeniscusTabBar({
                 {it.icon}
               </svg>
               <span
-                className="mn-label pointer-events-none absolute inset-x-0 bottom-[14%] whitespace-nowrap pl-[.06em] text-center text-[11px] font-semibold tracking-[.06em]"
+                className="mn-label pointer-events-none absolute inset-x-0 bottom-[14%] whitespace-nowrap text-center text-[11px] font-semibold"
                 style={{ color: theme === "dark" ? it.accent : pal.iconOn }}
               >
                 {it.label}

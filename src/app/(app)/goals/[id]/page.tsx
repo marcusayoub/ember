@@ -39,7 +39,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
               <div className="flex items-start gap-2">
                 <MilestoneAchieved milestoneId={m.id} goalId={goal.id} achieved={Boolean(m.achievedAt)} title={m.title} />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <h3 className="heading text-heading font-bold">{m.title}</h3>
+                  <h3 className="text-heading">{m.title}</h3>
                   <p className="text-small text-muted">
                     {[m.measure || null, m.targetDate ? copy.goals.due(formatDate(m.targetDate)) : copy.goals.noDate, copy.goals.milestoneProgress(m.progress.done, m.progress.total)]
                       .filter(Boolean)

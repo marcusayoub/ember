@@ -39,7 +39,7 @@ export default function GoalsPage() {
               <Link href={`/goals/${g.id}`} className="block">
                 <Panel inner="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="heading text-heading font-bold">{g.title}</h2>
+                    <h2 className="text-heading">{g.title}</h2>
                     {g.status !== "active" && <Tag tone={g.status === "achieved" ? "accent" : "muted"}>{copy.goals[g.status]}</Tag>}
                   </div>
                   <p className="text-small text-muted">

@@ -59,7 +59,7 @@ export function ZonePicker({ tz }: { tz: string }) {
         {copy.calendar.zoneButton(zoneCity(tz))}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label={copy.calendar.zoneTitle}>
-        <h3 className="text-heading font-bold">{copy.calendar.zoneTitle}</h3>
+        <h3 className="text-heading">{copy.calendar.zoneTitle}</h3>
         <p className="text-small text-muted">{copy.calendar.zoneIntro}</p>
         {phone && phone !== tz && (
           <Button variant="primary" disabled={pending} onClick={() => pick(phone)}>

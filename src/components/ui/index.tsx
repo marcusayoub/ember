@@ -21,7 +21,7 @@ export function Panel({ children, className, inner, as: Tag = "div" }: { childre
 export function SectionHeading({ children, done, action, id }: { children: ReactNode; done?: boolean; action?: ReactNode; id?: string }) {
   return (
     <div className="flex h-8 items-center justify-between gap-3">
-      <h2 id={id} className="heading flex items-center gap-3 text-heading font-bold">
+      <h2 id={id} className="flex items-center gap-3 text-heading">
         <span aria-hidden="true" className={cx("block h-6 w-[3px] rounded-pill", done ? "bg-accent" : "bg-line")} />
         {children}
       </h2>
@@ -41,7 +41,7 @@ export function PageTitle({ children, action, back }: { children: ReactNode; act
         </Link>
       )}
       <div className="flex items-end justify-between gap-3">
-        <h1 className="heading text-display font-extrabold">{children}</h1>
+        <h1 className="text-display">{children}</h1>
         {action}
       </div>
     </div>
@@ -63,7 +63,7 @@ export function Button({ variant = "secondary", className, children, ...rest }: 
   return (
     <button
       className={cx(
-        "inline-flex min-h-11 min-w-11 rounded-pill items-center justify-center gap-2 px-4 text-small uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-11 min-w-11 rounded-pill items-center justify-center gap-2 px-4 text-small transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         className,
       )}
@@ -78,7 +78,7 @@ export function LinkButton({ href, variant = "secondary", className, children, .
   return (
     <Link
       href={href}
-      className={cx("inline-flex min-h-11 min-w-11 rounded-pill items-center justify-center gap-2 px-4 text-small uppercase tracking-wider transition-colors", variants[variant], className)}
+      className={cx("inline-flex min-h-11 min-w-11 rounded-pill items-center justify-center gap-2 px-4 text-small transition-colors", variants[variant], className)}
       {...rest}
     >
       {children}
@@ -123,7 +123,7 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 
 export function Tag({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "alert" }) {
   const tones = { muted: "border-line text-muted", accent: "border-accent text-accent", alert: "border-alert text-alert" };
-  return <span className={cx("label inline-flex h-6 items-center rounded-pill border px-2.5", tones[tone])}>{children}</span>;
+  return <span className={cx("label inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-pill border px-2.5", tones[tone])}>{children}</span>;
 }
 
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "alert" }) {

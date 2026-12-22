@@ -15,7 +15,7 @@ export default async function LoginPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <div>
         <p className="label text-muted">{copy.app.name}</p>
-        <h1 className="heading text-display font-extrabold">{copy.auth.loginTitle}</h1>
+        <h1 className="text-display">{copy.auth.loginTitle}</h1>
       </div>
       <Panel>
         <LoginForm />

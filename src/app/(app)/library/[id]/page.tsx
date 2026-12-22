@@ -79,7 +79,7 @@ export default async function LibraryItemPage({ params, searchParams }: { params
           )}
           {item.body && (
             <Panel inner="p-4">
-              <p className={item.type === "highlight" ? "whitespace-pre-wrap text-h3 text-text" : "whitespace-pre-wrap break-words text-body text-text"}>{item.body}</p>
+              <p className={item.type === "highlight" ? "whitespace-pre-wrap text-heading text-text" : "whitespace-pre-wrap break-words text-body text-text"}>{item.body}</p>
             </Panel>
           )}
           {item.pages.length > 0 && (

@@ -1,6 +1,6 @@
 /*
  * The app's theme: every colour, corner and font lives here. Components use the names below
- * (bg-surface, text-accent, rounded-card, font-display and so on), never raw values.
+ * (bg-surface, text-accent, rounded-card, text-display and so on), never raw values.
  */
 
 @theme {
@@ -46,17 +46,20 @@
   --radius-pill: 9999px;
   --radius-shiny: 18px;
 
-  /* Fonts */
-  --font-display: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
-  --font-body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  /* Font: one system font everywhere (SF Pro on Apple devices). Tailwind applies font-sans to the whole page. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
 
-  /* Type sizes */
-  --text-display: 2.25rem;
-  --text-display--line-height: 2.5rem;
-  --text-heading: 1.375rem;
-  --text-heading--line-height: 1.75rem;
+  /* Type sizes. Page titles (display): 32px semibold, slightly tight. Section titles (heading): 20px semibold. Body: 16px regular. */
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 600;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--font-weight: 600;
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
   --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
   --text-label: 0.75rem;

@@ -98,7 +98,7 @@ export function HabitList({ habits, groups, date, hasHabits, onAdd }: { habits: 
       {due > 0 && (
         <>
           <div className="flex items-end justify-between gap-3">
-            <p className="heading text-display font-extrabold tabular-nums" aria-hidden="true">
+            <p className="text-display tabular-nums" aria-hidden="true">
               {copy.habits.count(done, due)}
             </p>
             {allDone && (

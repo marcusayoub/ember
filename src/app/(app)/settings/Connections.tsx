@@ -43,7 +43,7 @@ export async function Connections({ ctx }: { ctx: Ctx }) {
   const calendars = google.state === "connected" ? await listCalendars(ctx) : [];
   return (
     <div className="space-y-1">
-      <h2 className="heading text-h3">{copy.settings.integrations}</h2>
+      <h2 className="text-heading">{copy.settings.integrations}</h2>
       <OAuthRow name={copy.settings.google} provider="google" state={google.state} demo={reg.google.mode === "fake"} />
       {calendars.length > 0 && (
         <form action={saveCalendarsAction} className="space-y-2 border-b border-line py-3">
