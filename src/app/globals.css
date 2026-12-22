@@ -368,6 +368,215 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   animation: gill-pulse 1.8s ease-in-out 480ms infinite;
 }
 
+/*
+ * The shiny main action button (src/components/ui/shiny-button.tsx). An ember arc turns around its edge;
+ * a soft sheen turns inside it. Pressing it, or focusing it from the keyboard, widens and warms the arc, speeds
+ * the turn and wakes an inner glow. Colours and the corner come from theme.css; a button may override them
+ * through the --shiny-* properties. There is no dot speckle layer.
+ */
+@property --shiny-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --shiny-angle-offset {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --shiny-percent {
+  syntax: "<percentage>";
+  initial-value: 5%;
+  inherits: false;
+}
+
+@property --shiny-shine {
+  syntax: "<color>";
+  initial-value: white;
+  inherits: false;
+}
+
+.shiny {
+  --shiny-fill: var(--color-shiny-fill);
+  --shiny-inset: var(--color-shiny-inset);
+  --shiny-label: var(--color-shiny-label);
+  --shiny-accent: var(--color-shiny-accent);
+  --shiny-accent-soft: var(--color-shiny-accent-soft);
+  --shiny-radius: var(--radius-shiny);
+  --shiny-duration: 5s;
+  --shiny-ease: 0.8s;
+  --shiny-arc: 5%;
+  --shiny-sheen: 0.6;
+  --shiny-percent: var(--shiny-arc);
+  --shiny-shine: var(--color-shiny-shine);
+  --shiny-transition: var(--shiny-ease) cubic-bezier(0.25, 1, 0.5, 1);
+
+  isolation: isolate;
+  position: relative;
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0 1.5rem;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--shiny-radius);
+  color: var(--shiny-label);
+  background:
+    linear-gradient(var(--shiny-fill), var(--shiny-fill)) padding-box,
+    conic-gradient(
+        from calc(var(--shiny-angle) - var(--shiny-angle-offset)),
+        transparent,
+        var(--shiny-accent) var(--shiny-percent),
+        var(--shiny-shine) calc(var(--shiny-percent) * 2),
+        var(--shiny-accent) calc(var(--shiny-percent) * 3),
+        transparent calc(var(--shiny-percent) * 4)
+      )
+      border-box;
+  box-shadow: inset 0 0 0 1px var(--shiny-inset);
+  transition: var(--shiny-transition);
+  transition-property: --shiny-angle-offset, --shiny-percent, --shiny-shine, opacity;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* In a page title row: 44 px tall, the same text size. */
+.shiny-header {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+}
+
+.shiny > span {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shiny::after,
+.shiny > span::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  translate: -50% -50%;
+  z-index: -1;
+}
+
+/* The sheen: a soft band of the accent turning inside the button. */
+.shiny::after {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(-50deg, transparent, var(--shiny-accent), transparent);
+  mask-image: radial-gradient(circle at bottom, transparent 40%, black);
+  opacity: var(--shiny-sheen);
+}
+
+/* The inner glow, asleep until the button is pressed. */
+.shiny > span::before {
+  --size: calc(100% + 1rem);
+  width: var(--size);
+  height: var(--size);
+  box-shadow: inset 0 -1ex 2rem 4px var(--shiny-accent);
+  opacity: 0;
+  transition: opacity var(--shiny-transition);
+  animation: shiny-breathe calc(var(--shiny-duration) * 1.5) linear infinite;
+}
+
+/* Each turns at the sweep pace; a second, faster turn is added only while pressed. */
+.shiny {
+  animation:
+    shiny-angle var(--shiny-duration) linear infinite,
+    shiny-angle calc(var(--shiny-duration) / 0.4) linear infinite reverse paused;
+  animation-composition: add;
+}
+
+.shiny::after {
+  animation:
+    shiny-turn var(--shiny-duration) linear infinite,
+    shiny-turn calc(var(--shiny-duration) / 0.4) linear infinite reverse paused;
+  animation-composition: add;
+}
+
+.shiny:is([data-pressed="true"], :active, :focus-visible):not(:disabled) {
+  --shiny-percent: 20%;
+  --shiny-angle-offset: 95deg;
+  --shiny-shine: var(--shiny-accent-soft);
+}
+
+.shiny:is([data-pressed="true"], :active, :focus-visible):not(:disabled),
+.shiny:is([data-pressed="true"], :active, :focus-visible):not(:disabled)::after {
+  animation-play-state: running;
+}
+
+.shiny:is([data-pressed="true"], :active, :focus-visible):not(:disabled) > span::before {
+  opacity: 1;
+}
+
+.shiny:is([data-pressed="true"], :active):not(:disabled) {
+  translate: 0 1px;
+}
+
+.shiny:focus-visible {
+  outline-offset: 4px;
+}
+
+.shiny:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.shiny:disabled,
+.shiny:disabled::after {
+  animation-play-state: paused;
+}
+
+@keyframes shiny-angle {
+  to {
+    --shiny-angle: 360deg;
+  }
+}
+
+@keyframes shiny-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes shiny-breathe {
+  from,
+  to {
+    scale: 1;
+  }
+  50% {
+    scale: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiny,
+  .shiny::after,
+  .shiny > span::before {
+    animation: none !important;
+  }
+
+  .shiny:is([data-pressed="true"], :active, :focus-visible) > span::before {
+    opacity: 0;
+  }
+
+  .shiny {
+    transition: none;
+  }
+}
+
 /* Loading placeholders keep the shape of what is coming. */
 @keyframes hold {
   0%,

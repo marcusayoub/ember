@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { copy, formatWeekdays } from "@/copy";
 import type { ActionResult } from "@/app/(app)/actions";
-import { Button, Field, Input, Notice, Textarea } from "@/components/ui";
+import { Field, Input, Notice, Textarea } from "@/components/ui";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export interface RoutineFormValues {
   name: string;
@@ -44,9 +45,9 @@ export function RoutineForm({
       </Field>
       {state.error && <Notice tone="alert">{state.error}</Notice>}
       <div>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <ShinyButton type="submit" disabled={pending}>
           {pending ? copy.app.saving : submitLabel}
-        </Button>
+        </ShinyButton>
       </div>
     </form>
   );

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { copy } from "@/copy";
 import { avoidDeleteAction, avoidRescheduleAction, avoidTomorrowAction, completeCheckinAction } from "@/app/(app)/checkin/actions";
 import { Button, Input, Notice } from "@/components/ui";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export function AvoidanceChoices({ taskId, defaultDate }: { taskId: number; defaultDate: string }) {
   const [time, setTime] = useState("09:00");
@@ -47,9 +48,9 @@ export function CompleteCheckin({ id }: { id: number }) {
   const [pending, start] = useTransition();
   return (
     <div>
-      <Button variant="primary" disabled={pending} onClick={() => start(async () => void (await completeCheckinAction(id)))}>
+      <ShinyButton disabled={pending} onClick={() => start(async () => void (await completeCheckinAction(id)))}>
         {copy.checkin.done}
-      </Button>
+      </ShinyButton>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { dayOfWeek, formatDate } from "@/domain/dates";
 import { MUSCLE_GROUPS } from "@/domain/training";
 import { createExerciseAction, deleteWorkoutAction, lastSessionAction, saveWorkoutAction } from "@/app/(app)/train/actions";
 import { Button, cx, Field, Icon, Input, Notice, Panel, Select, Textarea } from "@/components/ui";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export interface ExerciseOption {
   id: number;
@@ -285,9 +286,9 @@ export function WorkoutForm({
 
       {error && <Notice tone="alert">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={pending} onClick={save}>
+        <ShinyButton disabled={pending} onClick={save}>
           {copy.train.saveWorkout}
-        </Button>
+        </ShinyButton>
         {workoutId && (
           <Button
             variant="danger"

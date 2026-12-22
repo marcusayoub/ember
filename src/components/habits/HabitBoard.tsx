@@ -11,6 +11,7 @@ import { archiveHabitAction } from "@/app/(app)/actions";
 import { arrangeHabitsAction, createGroupAction, deleteGroupAction, moveGroupAction, renameGroupAction } from "@/app/(app)/habits/actions";
 import { type GroupItem, type HabitItem, HabitList } from "./HabitList";
 import { HabitSheet } from "./HabitSheet";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 const g = copy.habits.groups;
 
@@ -63,10 +64,9 @@ export function HabitBoard({ habits, groups, date }: { habits: HabitItem[]; grou
               {editing ? copy.habits.doneEditing : copy.habits.edit}
             </Button>
             {!editing && (
-              <Button type="button" variant="primary" aria-label={copy.habits.addLabel} aria-haspopup="dialog" onClick={add}>
-                <Icon name="plus" size={18} />
+              <ShinyButton size="header" type="button" aria-label={copy.habits.addLabel} aria-haspopup="dialog" onClick={add} icon={<Icon name="plus" size={18} />}>
                 {copy.habits.add}
-              </Button>
+              </ShinyButton>
             )}
           </div>
         }

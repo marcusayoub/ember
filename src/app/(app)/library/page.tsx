@@ -3,12 +3,13 @@ import { copy } from "@/copy";
 import { AskBox } from "@/components/library/AskBox";
 import { DailyItem } from "@/components/library/DailyItem";
 import { Excerpt } from "@/components/library/Excerpt";
-import { cx, Icon, Input, LinkButton, PageTitle, SectionHeading, Tag } from "@/components/ui";
+import { cx, Icon, Input, PageTitle, SectionHeading, Tag } from "@/components/ui";
 import { formatDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { LIBRARY_TYPES } from "@/server/db/schema";
 import { dailyItem, listLibraryItems, searchLibrary } from "@/server/services/library";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     <div className="flex flex-col gap-4">
       <PageTitle back={{ href: "/more", label: copy.nav.more }}
         action={
-          <LinkButton href="/library/new" variant="primary">
-            <Icon name="plus" size={16} />
+          <ShinyButton size="header" href="/library/new" icon={<Icon name="plus" size={16} />}>
             {copy.library.add}
-          </LinkButton>
+          </ShinyButton>
         }
       >
         {copy.library.title}

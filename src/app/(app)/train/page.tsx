@@ -6,13 +6,14 @@ import { LiftPicker } from "@/components/train/LiftPicker";
 import { TodayWorkout } from "@/components/train/TodayWorkout";
 import { WeekCount, WeekView } from "@/components/train/WeekView";
 import { WorkoutSummary } from "@/components/train/WorkoutSummary";
-import { cx, LinkButton, PageTitle, SectionHeading } from "@/components/ui";
+import { cx, PageTitle, SectionHeading } from "@/components/ui";
 import type { StrengthRange } from "@/domain/training";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { listWorkouts, trainingCharts } from "@/server/services/workouts";
 import { listRoutines, loggedRoutineIds, routinesForDate, trainingConsistency } from "@/server/services/routines";
 import { TrainTabs } from "./TrainTabs";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +39,9 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
     <div className="flex flex-col gap-4">
       <PageTitle
         action={
-          <LinkButton href="/train/new" variant="primary">
+          <ShinyButton size="header" href="/train/new">
             {copy.train.logWorkout}
-          </LinkButton>
+          </ShinyButton>
         }
       >
         {copy.train.title}

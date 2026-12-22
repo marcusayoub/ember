@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { copy } from "@/copy";
 import { saveJournalAction } from "@/app/(app)/journal/actions";
 import { Button, cx, Icon, Notice, Textarea } from "@/components/ui";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 const MAX_SECONDS = 180;
 
@@ -75,10 +76,15 @@ export function JournalComposer() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant={phase === "recording" ? "danger" : "primary"} onClick={phase === "recording" ? stop : () => void record()} disabled={phase === "transcribing"} aria-pressed={phase === "recording"}>
-          <Icon name={phase === "recording" ? "stop" : "mic"} size={18} />
+        <ShinyButton
+          onClick={phase === "recording" ? stop : () => void record()}
+          disabled={phase === "transcribing"}
+          aria-pressed={phase === "recording"}
+          icon={<Icon name={phase === "recording" ? "stop" : "mic"} size={18} />}
+          accentColor={phase === "recording" ? "var(--color-alert)" : undefined}
+        >
           {phase === "recording" ? copy.journal.stop : copy.journal.record}
-        </Button>
+        </ShinyButton>
         <span aria-live="polite" className={cx("label", phase === "transcribing" ? "sweep text-muted" : "text-text")}>
           {phase === "recording" ? copy.agent.recording(seconds) : phase === "transcribing" ? copy.agent.transcribing : ""}
         </span>

@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import { copy } from "@/copy";
-import { Button, Field, Input, Notice, Select } from "@/components/ui";
+import { Field, Input, Notice, Select } from "@/components/ui";
 import type { Settings } from "@/server/settings";
 import { saveSettingsAction, type SettingsState } from "./actions";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 function Check({ name, label, defaultChecked }: { name: string; label: string; defaultChecked: boolean }) {
   return (
@@ -82,9 +83,9 @@ export function SettingsForm({ settings, zones }: { settings: Settings; zones: s
       {state.error && <Notice tone="alert">{state.error}</Notice>}
       {state.ok && <Notice>{copy.settings.saved}</Notice>}
       <div>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <ShinyButton type="submit" disabled={pending}>
           {pending ? copy.app.saving : copy.app.save}
-        </Button>
+        </ShinyButton>
       </div>
     </form>
   );

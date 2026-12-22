@@ -2,7 +2,7 @@ import { copy, formatMinutes, formatTime, trimNumber } from "@/copy";
 import { ConnectionTag } from "@/components/calendar/ConnectionTag";
 import { HealthToday } from "@/components/health/HealthToday";
 import { SyncButton } from "@/components/train/SyncButton";
-import { LinkButton, Notice, PageTitle, SectionHeading } from "@/components/ui";
+import { Notice, PageTitle, SectionHeading } from "@/components/ui";
 import { formatDate } from "@/domain/dates";
 import type { HabitLink, HealthMetric } from "@/domain/habitLinks";
 import { getWhoop } from "@/integrations/registry";
@@ -11,6 +11,7 @@ import { getDb } from "@/server/db";
 import { whoopStartHref } from "@/server/env";
 import { healthConnection, healthView } from "@/server/services/health";
 import { TrainTabs } from "../TrainTabs";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +43,9 @@ export default async function HealthPage() {
       {(conn.state === "disconnected" || conn.state === "reauth") && (
         <div className="space-y-2">
           {conn.state === "reauth" && <Notice tone="alert">{copy.health.reauthNeeded}</Notice>}
-          <LinkButton href={whoopStartHref()} variant="primary">
+          <ShinyButton href={whoopStartHref()}>
             {copy.health.connect}
-          </LinkButton>
+          </ShinyButton>
         </div>
       )}
       {(conn.state === "connected" || conn.state === "failing") && (

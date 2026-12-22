@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { copy } from "@/copy";
-import { Button, Field, Input, Notice, Select } from "@/components/ui";
+import { Field, Input, Notice, Select } from "@/components/ui";
 import type { ActionResult } from "@/app/(app)/actions";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export interface HabitFormValues {
   name: string;
@@ -90,9 +91,9 @@ export function HabitForm({
       {state.error && <Notice tone="alert">{state.error}</Notice>}
       {state.ok && <Notice>{copy.app.saved}</Notice>}
       <div>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <ShinyButton type="submit" disabled={pending}>
           {pending ? copy.app.saving : submitLabel}
-        </Button>
+        </ShinyButton>
       </div>
     </form>
   );

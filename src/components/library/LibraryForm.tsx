@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { copy } from "@/copy";
 import { saveItemAction, updateItemAction, type LibraryFormState } from "@/app/(app)/library/actions";
-import { Button, Field, Input, Notice, Select, Textarea } from "@/components/ui";
+import { Field, Input, Notice, Select, Textarea } from "@/components/ui";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 type ItemType = "note" | "link" | "highlight" | "pdf";
 
@@ -110,9 +111,9 @@ export function LibraryForm({
         </Field>
       </div>
       {state.error && <Notice tone="alert">{state.error}</Notice>}
-      <Button type="submit" variant="primary" disabled={pending}>
+      <ShinyButton type="submit" disabled={pending}>
         {pending ? copy.app.saving : copy.library.saveItem}
-      </Button>
+      </ShinyButton>
     </form>
   );
 }

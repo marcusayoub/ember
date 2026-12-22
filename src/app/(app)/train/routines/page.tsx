@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { copy, formatWeekdays } from "@/copy";
-import { LinkButton, PageTitle } from "@/components/ui";
+import { PageTitle } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { listRoutines } from "@/server/services/routines";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,9 @@ export default function RoutinesPage() {
     <div className="flex flex-col gap-4">
       <PageTitle back={{ href: "/train", label: copy.nav.train }}
         action={
-          <LinkButton href="/train/routines/new" variant="primary">
+          <ShinyButton size="header" href="/train/routines/new">
             {copy.train.newSaved}
-          </LinkButton>
+          </ShinyButton>
         }
       >
         {copy.train.savedWorkouts}

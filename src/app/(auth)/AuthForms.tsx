@@ -2,8 +2,9 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { copy } from "@/copy";
-import { Button, Field, Input, Notice, Select } from "@/components/ui";
+import { Field, Input, Notice, Select } from "@/components/ui";
 import { type AuthState, loginAction, setupAction } from "./actions";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export function SetupForm({ zones }: { zones: string[] }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(setupAction, {});
@@ -31,9 +32,9 @@ export function SetupForm({ zones }: { zones: string[] }) {
         </Select>
       </Field>
       {state.error && <Notice tone="alert">{state.error}</Notice>}
-      <Button type="submit" variant="primary" disabled={pending}>
+      <ShinyButton type="submit" disabled={pending}>
         {pending ? copy.app.saving : copy.auth.create}
-      </Button>
+      </ShinyButton>
     </form>
   );
 }
@@ -46,9 +47,9 @@ export function LoginForm() {
         <Input id="passphrase" name="passphrase" type="password" autoComplete="current-password" required autoFocus />
       </Field>
       {state.error && <Notice tone="alert">{state.error}</Notice>}
-      <Button type="submit" variant="primary" disabled={pending}>
+      <ShinyButton type="submit" disabled={pending}>
         {pending ? copy.app.loading : copy.auth.signIn}
-      </Button>
+      </ShinyButton>
     </form>
   );
 }

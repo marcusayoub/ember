@@ -22,6 +22,14 @@
   --color-molten-3: #ffb03a;
   --color-on-molten: #210800;
 
+  /* The shiny main action button (one per page): a dark fill with a turning ember edge. */
+  --color-shiny-fill: #0d0705;
+  --color-shiny-inset: #1a1818;
+  --color-shiny-label: #f3edea;
+  --color-shiny-accent: #e25c2a;
+  --color-shiny-accent-soft: #f0a030;
+  --color-shiny-shine: #ffffff;
+
   /* Corners */
   --radius-card: 20px;
   --radius-field: 16px;
@@ -29,6 +37,7 @@
   /* Tiny grid cells, such as the habit consistency strip. */
   --radius-cell: 3px;
   --radius-pill: 9999px;
+  --radius-shiny: 18px;
 
   /* Fonts */
   --font-display: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;

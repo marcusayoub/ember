@@ -4,6 +4,7 @@ import { useActionState, useTransition } from "react";
 import { copy } from "@/copy";
 import { Button, Field, Input, Notice, Select } from "@/components/ui";
 import { type ActionResult, deleteTaskAction, updateTaskAction } from "@/app/(app)/actions";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export function TaskEditForm({
   task,
@@ -49,9 +50,9 @@ export function TaskEditForm({
       {state.error && <Notice tone="alert">{state.error}</Notice>}
       {state.ok && <Notice>{copy.app.saved}</Notice>}
       <div className="flex flex-wrap justify-between gap-2">
-        <Button type="submit" variant="primary" disabled={pending}>
+        <ShinyButton type="submit" disabled={pending}>
           {pending ? copy.app.saving : copy.app.save}
-        </Button>
+        </ShinyButton>
         <Button type="button" variant="danger" disabled={deleting} onClick={() => start(async () => void (await deleteTaskAction(task.id)))}>
           {copy.tasks.delete}
         </Button>

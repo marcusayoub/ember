@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { copy } from "@/copy";
 import { formatDate } from "@/domain/dates";
-import { Icon, LinkButton, PageTitle, Panel, Tag } from "@/components/ui";
+import { Icon, PageTitle, Panel, Tag } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { linkedPercentage } from "@/domain/alignment";
 import { findNextMilestone, listGoals } from "@/server/services/goals";
 import { allTasksForAlignment } from "@/server/services/tasks";
+import { ShinyButton } from "@/components/ui/shiny-button";
 
 export default function GoalsPage() {
   const ctx = makeCtx(getDb());
@@ -17,10 +18,9 @@ export default function GoalsPage() {
     <div className="flex flex-col gap-4">
       <PageTitle
         action={
-          <LinkButton href="/goals/new" variant="primary">
-            <Icon name="plus" size={18} />
+          <ShinyButton size="header" href="/goals/new" icon={<Icon name="plus" size={18} />}>
             {copy.goals.newGoal}
-          </LinkButton>
+          </ShinyButton>
         }
       >
         {copy.goals.title}
