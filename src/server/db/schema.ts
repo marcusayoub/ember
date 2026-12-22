@@ -370,7 +370,7 @@ export const actions = sqliteTable(
 );
 
 /**
- * A delete or bulk change Marco asked for and the person has not confirmed yet.
+ * A delete or bulk change Ember asked for and the person has not confirmed yet.
  * Only the confirm route runs it; no agent tool can resolve one. Expires after 10 minutes.
  */
 export const pendingActions = sqliteTable("pending_actions", {

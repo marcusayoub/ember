@@ -3,7 +3,7 @@ import { copy } from "@/copy";
 import { parseUndoOffer, UNDO_COOKIE } from "@/domain/undoOffer";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { Header } from "@/components/shell/Header";
-import { Marco } from "@/components/agent/Marco";
+import { EmberChat } from "@/components/agent/EmberChat";
 import { ToastProvider } from "@/components/ui/Toast";
 import { UndoOffer } from "@/components/ui/UndoOffer";
 import { makeCtx } from "@/server/clock";
@@ -12,6 +12,7 @@ import { env } from "@/server/env";
 import { requireSession } from "@/server/session";
 import { ensureStartup } from "@/server/startup";
 import { openCheckins } from "@/agent/checkins";
+import { emberHeatFor } from "@/server/services/habits";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const open = openCheckins(ctx);
   const checkin = open.find((c) => c.kind === "night")?.kind ?? open[0]?.kind;
   // Set by the last change on this device, so its toast can offer Undo.
+  // Ember's heat from the last 7 days of habits. Ticking a habit refreshes the layout, so it stays current.
+  const heat = emberHeatFor(ctx);
   const offer = parseUndoOffer((await cookies()).get(UNDO_COOKIE)?.value);
   return (
     <ToastProvider>
@@ -32,12 +35,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {copy.app.skipToContent}
         </a>
         <Header today={ctx.today} demo={env().demoMode} checkin={checkin} />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-[calc(12rem+env(safe-area-inset-bottom))]">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-[calc(13.5rem+env(safe-area-inset-bottom))]">
           {children}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30">
           <div className="pointer-events-none mx-auto flex max-w-5xl justify-end px-4 pb-3">
-            <Marco />
+            <EmberChat heat={heat} />
           </div>
           <BottomNav />
         </div>

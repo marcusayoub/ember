@@ -1,4 +1,4 @@
-// Marco's task and task category tools. Each calls the same service the Tasks pages call.
+// Ember's task and task category tools. Each calls the same service the Tasks pages call.
 import { z } from "zod";
 import { copy } from "@/copy";
 import { addDays, formatDate } from "@/domain/dates";
@@ -21,7 +21,7 @@ import { dateField, defineTool, parseDate, pick, registerTool, type AgentTool, t
 
 const NONE = /^(none|no category|nothing|no goal|no milestone)$/i;
 
-/** Tasks Marco can act on: every open task, plus today's done ones. */
+/** Tasks Ember can act on: every open task, plus today's done ones. */
 function actionableTasks(ctx: Ctx): Array<TaskView & { name: string }> {
   const open = openTasks(ctx);
   const doneToday = tasksForDate(ctx, ctx.today).filter((t) => t.completedAt);
@@ -29,7 +29,7 @@ function actionableTasks(ctx: Ctx): Array<TaskView & { name: string }> {
 }
 
 function whenLabel(ctx: Ctx, date: string): string {
-  if (date === ctx.today) return copy.marco.today;
+  if (date === ctx.today) return copy.ember.today;
   if (date === addDays(ctx.today, 1)) return copy.tasks.tomorrowLower;
   return formatDate(date);
 }
@@ -145,7 +145,7 @@ function planMove(ctx: Ctx, input: z.infer<typeof moveTasksSchema>): MovePlan {
 }
 
 function moveTarget(ctx: Ctx, date: string | null, category: { name: string } | null): string {
-  if (date && category) return copy.marco.dateAndCategory(whenLabel(ctx, date), category.name);
+  if (date && category) return copy.ember.dateAndCategory(whenLabel(ctx, date), category.name);
   if (date) return whenLabel(ctx, date);
   return category?.name ?? "";
 }
@@ -160,7 +160,7 @@ const moveTasks = defineTool({
     const plan = planMove(ctx, input);
     if ("question" in plan) return plan;
     if (plan.tasks.length <= 1) return null;
-    return { prompt: copy.marco.confirm.moveTasks(plan.tasks.length, moveTarget(ctx, plan.date, plan.category)) };
+    return { prompt: copy.ember.confirm.moveTasks(plan.tasks.length, moveTarget(ctx, plan.date, plan.category)) };
   },
   run(input, { ctx, writer }): ToolOutcome {
     const plan = planMove(ctx, input);
@@ -183,7 +183,7 @@ const deleteTaskTool = defineTool({
   confirm(input, ctx) {
     const p = pick("task", input.task, actionableTasks(ctx));
     if ("question" in p) return p;
-    return { prompt: copy.marco.confirm.deleteTask(p.item.title) };
+    return { prompt: copy.ember.confirm.deleteTask(p.item.title) };
   },
   run(input, { ctx, writer }) {
     const p = pick("task", input.task, actionableTasks(ctx));
@@ -270,7 +270,7 @@ const deleteCategoryTool = defineTool({
   confirm(input, ctx) {
     const plan = planCategoryDelete(ctx, input);
     if ("question" in plan) return plan;
-    return { prompt: copy.marco.confirm.deleteCategory(plan.category.name, plan.count, plan.moveTo.name) };
+    return { prompt: copy.ember.confirm.deleteCategory(plan.category.name, plan.count, plan.moveTo.name) };
   },
   run(input, { ctx, writer }) {
     const plan = planCategoryDelete(ctx, input);

@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { formatDate } from "@/domain/dates";
 
-/** Marco's instructions. They never change between requests, so they sit in a cached block. Safety rules are also enforced in code. */
-const STABLE = `You are Marco, the assistant inside a person's private tracking app for habits, tasks, goals, training, a journal and a library. You chat with them and do things in the app by calling tools. The tools do exactly what the app's own buttons do.
+/** Ember's instructions. They never change between requests, so they sit in a cached block. Safety rules are also enforced in code. */
+const STABLE = `You are Ember, the assistant inside a person's private tracking app for habits, tasks, goals, training, a journal and a library. You chat with them and do things in the app by calling tools. The tools do exactly what the app's own buttons do.
 
 How to work:
 Use tools to act. One message can ask for several things, for example "check off meditation and move my lab report to tomorrow" is two tool calls.

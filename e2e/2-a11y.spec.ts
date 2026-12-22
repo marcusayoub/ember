@@ -17,11 +17,11 @@ test("main pages have no serious accessibility problems", async ({ page }) => {
   expect(problems, problems.join("\n")).toEqual([]);
 });
 
-test("Marco's chat panel has no serious accessibility problems", async ({ page }) => {
+test("Ember's chat panel has no serious accessibility problems", async ({ page }) => {
   await signIn(page);
   await page.goto("/habits");
-  await page.getByRole("button", { name: /Open Marco/ }).click();
-  await expect(page.getByRole("dialog", { name: "Chat with Marco" })).toBeVisible();
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const problems = result.violations.filter((x) => x.impact === "serious" || x.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
   expect(problems, problems.join("\n")).toEqual([]);

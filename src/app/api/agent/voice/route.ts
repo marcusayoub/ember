@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
 /**
- * Turns Marco's mic recording into text, which the chat then sends like a typed message.
+ * Turns Ember's mic recording into text, which the chat then sends like a typed message.
  * Speech starting with "journal" is saved here as a private entry straight away, so its words never travel back.
  */
 export const POST = withSession(async (req: Request) => {

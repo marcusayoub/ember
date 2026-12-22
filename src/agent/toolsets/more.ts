@@ -1,4 +1,4 @@
-// Marco's journal, library, train, health and settings tools. Each calls the same service its page calls.
+// Ember's journal, library, train, health and settings tools. Each calls the same service its page calls.
 import { z } from "zod";
 import { copy, formatWeekdays } from "@/copy";
 import { formatDate } from "@/domain/dates";
@@ -82,7 +82,7 @@ const deleteLibraryItemTool = defineTool({
   confirm(input, ctx) {
     const p = pick("library item", input.item, libraryList(ctx));
     if ("question" in p) return p;
-    return { prompt: copy.marco.confirm.deleteLibraryItem(p.item.title) };
+    return { prompt: copy.ember.confirm.deleteLibraryItem(p.item.title) };
   },
   run(input, { ctx, writer }) {
     const p = pick("library item", input.item, libraryList(ctx));
@@ -149,7 +149,7 @@ const deleteSavedWorkout = defineTool({
   confirm(input, ctx) {
     const p = pick("saved workout", input.workout, routineList(ctx));
     if ("question" in p) return p;
-    return { prompt: copy.marco.confirm.deleteRoutine(p.item.name) };
+    return { prompt: copy.ember.confirm.deleteRoutine(p.item.name) };
   },
   run(input, { ctx, writer }) {
     const p = pick("saved workout", input.workout, routineList(ctx));
@@ -186,7 +186,7 @@ const deleteWorkoutTool = defineTool({
     const f = findWorkout(ctx, input);
     if ("question" in f) return f;
     const sets = f.workout.exercises.reduce((a, e) => a + e.sets.length, 0);
-    return { prompt: copy.marco.confirm.deleteWorkout(formatDate(f.date), sets) };
+    return { prompt: copy.ember.confirm.deleteWorkout(formatDate(f.date), sets) };
   },
   run(input, { ctx, writer }) {
     const f = findWorkout(ctx, input);
@@ -228,7 +228,7 @@ const settingsSchema = z.object({
 function settingsPatch(input: z.infer<typeof settingsSchema>): { patch: SettingsUpdate; lines: string[] } | { question: string } {
   const patch: SettingsUpdate = {};
   const lines: string[] = [];
-  const s = copy.marco.settingNames;
+  const s = copy.ember.settingNames;
   if (input.weight_unit) {
     patch.weightUnit = input.weight_unit;
     lines.push(s.weightUnit(input.weight_unit));

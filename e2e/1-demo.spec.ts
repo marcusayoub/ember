@@ -392,7 +392,7 @@ test("habits Edit: drag a habit into another group, it stays after a reload, and
   await expect(inGroup("Physical").getByText("Stretch", { exact: true })).toBeVisible();
 });
 
-test("add a habit: only a name is needed, Marco suggests its group, and the same sheet edits and archives it", async () => {
+test("add a habit: only a name is needed, Ember suggests its group, and the same sheet edits and archives it", async () => {
   await page.goto("/habits");
   await page.getByRole("button", { name: "Add a habit" }).click();
   const sheet = page.getByRole("dialog", { name: "New habit" });
@@ -566,33 +566,33 @@ test("every change offers Undo: unlog a workout and bring it back, undo a one ta
   await expect(page.getByText(/, You$/).first()).toBeVisible();
 });
 
-test("Marco adds a task to a category and checks off a habit, the app updates, and Undo reverses it", async () => {
+test("Ember adds a task to a category and checks off a habit, the app updates, and Undo reverses it", async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/tasks");
   // The old voice button is gone.
   await expect(page.getByRole("button", { name: "Record", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /Open Marco/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
   await expect(chat).toBeVisible();
-  await expect(page.locator("#marco-input")).toBeFocused();
+  await expect(page.locator("#ember-input")).toBeFocused();
 
-  await page.fill("#marco-input", "add email Kayla to Entrepreneurship");
+  await page.fill("#ember-input", "add email Kayla to Entrepreneurship");
   await page.keyboard.press("Enter");
   await expect(chat.getByText("Task added to Entrepreneurship / Career: email Kayla")).toBeVisible({ timeout: 15_000 });
 
-  await page.fill("#marco-input", "check off morning prayer");
+  await page.fill("#ember-input", "check off morning prayer");
   await page.keyboard.press("Enter");
   await expect(chat.getByText(/^Morning prayer (was already )?done$/)).toBeVisible({ timeout: 15_000 });
 
   // Escape closes the panel and the page behind already shows the new task in its category.
   await page.keyboard.press("Escape");
   await expect(chat).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Open Marco/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Open Ember/ })).toBeFocused();
   const career = page.locator("section", { has: page.getByRole("button", { name: /Entrepreneurship \/ Career/ }), hasNot: page.locator("#tasks-heading") });
   await expect(career.getByText("email Kayla")).toBeVisible();
 
   // The chat is still there when it opens again, and Undo reverses the add.
-  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await page.getByRole("button", { name: /Open Ember/ }).click();
   const added = chat.locator('[role="log"] > ul > li').filter({ hasText: "email Kayla" }).last();
   await added.getByRole("button", { name: "Undo" }).click();
   await expect(added.getByText("Undone")).toBeVisible();
@@ -600,15 +600,15 @@ test("Marco adds a task to a category and checks off a habit, the app updates, a
   await expect(career.getByText("email Kayla")).toHaveCount(0);
 });
 
-test("Marco asks before deleting, and nothing changes until Confirm", async () => {
+test("Ember asks before deleting, and nothing changes until Confirm", async () => {
   await page.goto("/tasks");
-  await page.getByRole("button", { name: /Open Marco/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
-  await page.fill("#marco-input", "add Pay rent to Life");
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  await page.fill("#ember-input", "add Pay rent to Life");
   await page.keyboard.press("Enter");
   await expect(chat.getByText("Task added to Life: Pay rent")).toBeVisible({ timeout: 15_000 });
 
-  await page.fill("#marco-input", "delete pay rent");
+  await page.fill("#ember-input", "delete pay rent");
   await page.keyboard.press("Enter");
   const card = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
   await expect(card).toBeVisible({ timeout: 15_000 });
@@ -618,8 +618,8 @@ test("Marco asks before deleting, and nothing changes until Confirm", async () =
   const life = page.locator("section", { has: page.getByRole("button", { name: /^Life/ }), hasNot: page.locator("#tasks-heading") });
   await expect(life.getByText("Pay rent")).toBeVisible();
 
-  await page.getByRole("button", { name: /Open Marco/ }).click();
-  await page.fill("#marco-input", "delete pay rent");
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await page.fill("#ember-input", "delete pay rent");
   await page.keyboard.press("Enter");
   const second = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
   await second.getByRole("button", { name: "Confirm" }).click();
@@ -628,24 +628,24 @@ test("Marco asks before deleting, and nothing changes until Confirm", async () =
   await expect(life.getByText("Pay rent")).toHaveCount(0);
 
   // Undo on the confirmed delete brings it back.
-  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await page.getByRole("button", { name: /Open Ember/ }).click();
   await second.getByRole("button", { name: "Undo" }).click();
   await expect(second.getByText("Undone")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(life.getByText("Pay rent")).toBeVisible();
 });
 
-test("Marco is full screen on a phone, keeps the chat after a reload, and New chat clears it", async () => {
+test("Ember is full screen on a phone, keeps the chat after a reload, and New chat clears it", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/habits");
-  await page.getByRole("button", { name: /Open Marco/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
   // The panel slides up as it opens, so measure once it has settled.
   await expect.poll(async () => chat.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
   await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
 
   await page.reload();
-  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await page.getByRole("button", { name: /Open Ember/ }).click();
   await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
   await chat.getByRole("button", { name: "New chat" }).click();
   await expect(chat.getByText("What can I do for you?")).toBeVisible();
@@ -654,24 +654,28 @@ test("Marco is full screen on a phone, keeps the chat after a reload, and New ch
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test("Marco's button is the axolotl: it bobs while Marco works and gets a ring when a reply lands", async () => {
+test("Ember's button shows Ember at today's heat: it breathes, quickens while Ember works and gets a ring when a reply lands", async () => {
   await page.goto("/habits");
-  const button = page.getByRole("button", { name: /Open Marco/ });
-  const axolotl = button.locator("svg.marco-axolotl");
-  await expect(axolotl).toBeVisible();
-  // A picture beside the word Marco, so it adds nothing to the button's name.
-  await expect(axolotl).toHaveAttribute("aria-hidden", "true");
-  // At rest it breathes: the glow and the gill pulse, both one breath every 4.5 seconds, in step.
+  const button = page.getByRole("button", { name: /Open Ember/ });
+  const ember = button.locator(".ember");
+  await expect(ember).toBeVisible();
+  // A round 68 px button, with Ember as decoration: the button's words name it, and its look is in the name.
+  const box = await button.boundingBox();
+  expect(Math.round(box!.width)).toBe(68);
+  expect(Math.round(box!.height)).toBe(68);
+  await expect(ember).toHaveAttribute("aria-hidden", "true");
+  const state = await ember.getAttribute("data-state");
+  expect(["sleepy", "warm", "glowing", "blazing"]).toContain(state);
+  await expect(button).toHaveAccessibleName(new RegExp(`Open Ember, ${state![0]!.toUpperCase()}${state!.slice(1)}`));
+  // Only the current look shows.
+  await expect(ember.locator(`img[data-on="true"]`)).toHaveCount(1);
+  await expect(ember.locator(`img[data-on="true"]`)).toHaveAttribute("src", new RegExp(`ember-${state}`));
+  // At rest it breathes slowly and the glow behind it flickers.
   const running = () =>
-    axolotl.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).getTiming().duration}`).sort());
-  await expect.poll(running).toEqual(["breathe 4500", "gill-pulse 4500"]);
-  const apart = await axolotl.evaluate((el) => {
-    const [a, b] = el.getAnimations({ subtree: true }).map((x) => Number(x.currentTime));
-    return Math.abs(a! - b!);
-  });
-  expect(apart).toBeLessThan(50);
+    ember.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).getTiming().duration}`).sort());
+  await expect.poll(running).toEqual(["ember-breathe 5000", "ember-flicker 3700"]);
 
-  // Hold the reply back a moment, close the chat while Marco works, then let it land.
+  // Hold the reply back a moment, close the chat while Ember works, then let it land.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/api/agent", async (route) => {
@@ -679,21 +683,40 @@ test("Marco's button is the axolotl: it bobs while Marco works and gets a ring w
     await route.continue();
   });
   await button.click();
-  await page.fill("#marco-input", "what is due today");
+  await page.fill("#ember-input", "what is due today");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await expect(button).toHaveAccessibleName(/working/);
-  await expect.poll(running).toEqual(["bob 1100", "breathe 1100", "gill-pulse 1100"]);
+  await expect.poll(running).toEqual(["ember-breathe 1400", "ember-flicker 1200"]);
   release();
   await expect(button).toHaveAccessibleName(/new reply/, { timeout: 15_000 });
-  await expect(axolotl).toHaveClass(/marco-done/);
   await expect(button).toHaveClass(/ring-accent/);
-  // The button is not filled, so the axolotl stays in view.
+  // The button is not filled, so Ember stays in view.
   await expect(button).not.toHaveClass(/(^|\s)bg-accent(\s|$)/);
   await page.unroute("**/api/agent");
   await button.click();
   await page.keyboard.press("Escape");
-  await expect(button).toHaveAccessibleName(/^Marco\s*Open Marco$/);
+  await expect(button).toHaveAccessibleName(/^Open Ember, \w+$/);
+});
+
+test("Ember stays still with reduced motion", async () => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/habits");
+  const ember = page.getByRole("button", { name: /Open Ember/ }).locator(".ember");
+  await expect(ember).toBeVisible();
+  expect(await ember.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: null });
+});
+
+test("the Ember preview shows all four looks and a slider that changes the look", async () => {
+  await page.goto("/ember-preview");
+  await expect(page.getByRole("heading", { level: 1, name: "Ember preview" })).toBeVisible();
+  for (const name of ["Sleepy", "Warm", "Glowing", "Blazing"]) await expect(page.getByText(name, { exact: true })).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Heat" });
+  for (const [value, state] of [["10", "sleepy"], ["50", "warm"], ["80", "glowing"], ["95", "blazing"]] as const) {
+    await slider.fill(value);
+    await expect(page.locator(`.ember[data-state="${state}"]`).last()).toBeVisible();
+  }
 });
 
 test("health shows today with the sleep ring, the 7 day line and three tiles, and fits a phone", async () => {

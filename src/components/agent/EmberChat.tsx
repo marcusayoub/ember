@@ -7,10 +7,15 @@ import { copy } from "@/copy";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui";
 import { AgentText } from "./AgentText";
-import { MarcoAxolotl, type MarcoMood } from "./MarcoAxolotl";
+import { Ember } from "@/components/ember/Ember";
+import { emberState } from "@/domain/ember";
 import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pendingAudio";
 import { reducedMotion } from "@/components/ui/motion";
 
+/**
+ * Saved chats live under this key, and the assistant's messages in them carry role "marco": both come from when the
+ * assistant was called Marco and stay as they are, so chats saved before the rename still load.
+ */
 const STORAGE_KEY = "marco-chat-v1";
 const MAX_STORED = 50;
 const HISTORY_TURNS = 20;
@@ -85,11 +90,11 @@ function loadMessages(): Msg[] {
   }
 }
 
-/** What Marco said, as plain text, for the next request's history. */
-function marcoText(m: Exclude<Msg, { role: "user" }>): string {
+/** What Ember said, as plain text, for the next request's history. */
+function emberText(m: Exclude<Msg, { role: "user" }>): string {
   if (m.kind === "reply") return [...m.saved, ...m.questions, m.saved.length || m.questions.length ? "" : m.reply].filter(Boolean).join("\n");
   if (m.kind === "confirm") {
-    const outcome = m.status === "done" ? (m.summary ?? copy.marco.confirmed) : m.status === "cancelled" ? copy.marco.cancelled : m.status === "expired" ? copy.marco.confirmExpired : "";
+    const outcome = m.status === "done" ? (m.summary ?? copy.ember.confirmed) : m.status === "cancelled" ? copy.ember.cancelled : m.status === "expired" ? copy.ember.confirmExpired : "";
     return [m.prompt, outcome].filter(Boolean).join("\n");
   }
   return "";
@@ -102,7 +107,7 @@ function historyFrom(messages: Msg[]): Array<{ role: "user" | "assistant"; text:
     if (m.role === "user") {
       if (!m.journal && m.text.trim()) turns.push({ role: "user", text: m.text.slice(0, 4000) });
     } else {
-      const t = marcoText(m);
+      const t = emberText(m);
       if (t) turns.push({ role: "assistant", text: t.slice(0, 4000) });
     }
   }
@@ -116,8 +121,11 @@ const post = (url: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-/** Marco: a small button that opens a chat panel, full screen on a phone and a side panel on wider screens. */
-export function Marco() {
+/**
+ * Ember: a small round button showing Ember at today's heat, which opens a chat panel, full screen on a phone and a
+ * side panel on wider screens.
+ */
+export function EmberChat({ heat }: { heat: number }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -214,7 +222,7 @@ export function Marco() {
           id: newId(),
           role: "marco",
           kind: "notice",
-          text: copy.marco.notConnected,
+          text: copy.ember.notConnected,
         });
       const failed = r.kind === "failed";
       // Anything saved before a failure still shows, with its Undo.
@@ -223,7 +231,7 @@ export function Marco() {
           id: newId(),
           role: "marco",
           kind: "notice",
-          text: copy.marco.failed,
+          text: copy.ember.failed,
           retryText: r.saved.length ? undefined : retryText,
         });
       // A confirm card speaks for itself, so the model's line about it is not repeated.
@@ -261,7 +269,7 @@ export function Marco() {
       add({
         id: newId(),
         role: "user",
-        text: journal ? copy.marco.journalBubble : value,
+        text: journal ? copy.ember.journalBubble : value,
         journal,
       });
       setPhase("thinking");
@@ -275,7 +283,7 @@ export function Marco() {
           id: newId(),
           role: "marco",
           kind: "notice",
-          text: copy.marco.failed,
+          text: copy.ember.failed,
           retryText: journal ? undefined : value,
         });
       } finally {
@@ -302,7 +310,7 @@ export function Marco() {
             id: newId(),
             role: "marco",
             kind: "notice",
-            text: copy.marco.transcriptionNotConnected,
+            text: copy.ember.transcriptionNotConnected,
           });
           setPhase("idle");
           return;
@@ -317,7 +325,7 @@ export function Marco() {
           add({
             id: newId(),
             role: "user",
-            text: copy.marco.journalBubble,
+            text: copy.ember.journalBubble,
             journal: true,
           });
           showResult(body.journal);
@@ -334,7 +342,7 @@ export function Marco() {
           id: newId(),
           role: "marco",
           kind: "notice",
-          text: copy.marco.transcriptionFailed,
+          text: copy.ember.transcriptionFailed,
           retryAudio: true,
         });
         setPhase("idle");
@@ -355,7 +363,7 @@ export function Marco() {
         id: newId(),
         role: "marco",
         kind: "notice",
-        text: copy.marco.micUnsupported,
+        text: copy.ember.micUnsupported,
       });
       return;
     }
@@ -367,7 +375,7 @@ export function Marco() {
         id: newId(),
         role: "marco",
         kind: "notice",
-        text: copy.marco.micDenied,
+        text: copy.ember.micDenied,
       });
       return;
     }
@@ -457,7 +465,7 @@ export function Marco() {
     if (body.kind === "expired") return patch(m.id, { status: "expired" });
     patch(m.id, {
       status: "done",
-      summary: body.summary ?? body.question ?? copy.marco.confirmed,
+      summary: body.summary ?? body.question ?? copy.ember.confirmed,
       batchId: body.batchId ?? null,
     });
     router.refresh();
@@ -488,7 +496,7 @@ export function Marco() {
   };
 
   const busy = phase !== "idle";
-  const buttonState: MarcoMood = phase === "thinking" || phase === "transcribing" ? "thinking" : unread || flash ? "done" : "idle";
+  const buttonState: "idle" | "thinking" | "done" = phase === "thinking" || phase === "transcribing" ? "thinking" : unread || flash ? "done" : "idle";
   const iconButton = "flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-line text-muted hover:border-text hover:text-text disabled:opacity-40";
 
   return (
@@ -499,19 +507,18 @@ export function Marco() {
         onClick={openPanel}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls="marco-panel"
+        aria-controls="ember-panel"
         className={cx(
-          "motion-base pointer-events-auto flex h-12 items-center gap-2 rounded-pill border border-accent bg-bg pl-2 pr-3 text-accent transition-[box-shadow,background-color] hover:bg-accent/10",
-          // A reply ready: a accent ring around the button rather than a fill, so the axolotl stays in view.
+          "motion-base pointer-events-auto flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-pill border border-accent bg-bg transition-[box-shadow,background-color] hover:bg-accent/10",
+          // A reply ready: an accent ring around the button rather than a fill, so Ember stays in view.
           buttonState === "done" ? "shadow-[0_0_22px_rgb(var(--accent-rgb)/0.6)] ring-2 ring-accent ring-offset-2 ring-offset-bg" : "shadow-[0_0_14px_rgb(var(--accent-rgb)/0.35)]",
         )}
       >
-        {/* Keyed so each state starts its glow and gill pulse together, from the start of a breath. */}
-        <MarcoAxolotl mood={buttonState} key={buttonState === "done" ? `d${flash}` : buttonState} className="pointer-events-none h-8 w-auto shrink-0" />
-        <span className="label">{copy.marco.name}</span>
+        {/* Ember is about 90% of its box tall: a 64 px box makes it about 58 px tall inside the 68 px circle. */}
+        <Ember heat={heat} size={64} busy={buttonState === "thinking"} className="pointer-events-none" />
         <span className="sr-only">
-          {copy.marco.open}
-          {buttonState === "thinking" ? `, ${copy.marco.stateThinking}` : buttonState === "done" ? `, ${copy.marco.stateDone}` : ""}
+          {copy.ember.open}, {copy.ember.states[emberState(heat)]}
+          {buttonState === "thinking" ? `, ${copy.ember.stateThinking}` : buttonState === "done" ? `, ${copy.ember.stateDone}` : ""}
         </span>
       </button>
 
@@ -521,28 +528,26 @@ export function Marco() {
           <div className="fixed inset-0 z-50">
             <div className="fade-in absolute inset-0 hidden bg-black/60 sm:block" onClick={() => setOpen(false)} aria-hidden="true" />
             <div
-              id="marco-panel"
+              id="ember-panel"
               ref={panelRef}
               role="dialog"
               aria-modal="true"
-              aria-label={copy.marco.dialogLabel}
+              aria-label={copy.ember.dialogLabel}
               onKeyDown={onPanelKey}
               className="panel-in absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:left-auto sm:w-[420px] sm:border-l sm:border-line"
             >
               <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-pill molten" aria-hidden="true">
-                  <Icon name="marco" size={20} />
-                </span>
-                <h2 className="flex-1 text-heading text-text">{copy.marco.name}</h2>
+                <Ember heat={heat} size={40} busy={phase === "thinking" || phase === "transcribing"} />
+                <h2 className="flex-1 text-heading text-text">{copy.ember.name}</h2>
                 <button type="button" onClick={() => setMessages([])} disabled={busy || messages.length === 0} className="h-11 rounded-pill px-3 label text-muted hover:text-text disabled:opacity-40">
-                  {copy.marco.newChat}
+                  {copy.ember.newChat}
                 </button>
-                <button type="button" onClick={() => setOpen(false)} aria-label={copy.marco.close} className={iconButton}>
+                <button type="button" onClick={() => setOpen(false)} aria-label={copy.ember.close} className={iconButton}>
                   <Icon name="close" size={18} />
                 </button>
               </header>
 
-              <div className="flex-1 overflow-y-auto px-3 py-4" role="log" aria-live="polite" aria-label={copy.marco.dialogLabel}>
+              <div className="flex-1 overflow-y-auto px-3 py-4" role="log" aria-live="polite" aria-label={copy.ember.dialogLabel}>
                 {messages.length === 0 && !busy && <EmptyState onPick={(t) => void send(t)} />}
                 <ul className="space-y-3">
                   {messages.map((m) => (
@@ -567,7 +572,7 @@ export function Marco() {
                     <span className="relative h-1 w-16 overflow-hidden rounded-full bg-line" aria-hidden="true">
                       <span className="sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-accent" />
                     </span>
-                    <span className="label text-muted">{phase === "transcribing" ? copy.marco.transcribing : copy.marco.thinking}</span>
+                    <span className="label text-muted">{phase === "transcribing" ? copy.ember.transcribing : copy.ember.thinking}</span>
                   </div>
                 )}
                 <div ref={endRef} />
@@ -580,17 +585,17 @@ export function Marco() {
                   submit();
                 }}
               >
-                <label htmlFor="marco-input" className="sr-only">
-                  {copy.marco.inputLabel}
+                <label htmlFor="ember-input" className="sr-only">
+                  {copy.ember.inputLabel}
                 </label>
                 {phase === "recording" ? (
                   <p className="flex h-11 flex-1 items-center gap-2 rounded-field border border-alert px-3 text-body text-text" aria-live="polite">
                     <span className="pulse h-2.5 w-2.5 bg-alert" aria-hidden="true" />
-                    {copy.marco.recording(seconds)}
+                    {copy.ember.recording(seconds)}
                   </p>
                 ) : (
                   <textarea
-                    id="marco-input"
+                    id="ember-input"
                     ref={inputRef}
                     rows={1}
                     value={text}
@@ -601,7 +606,7 @@ export function Marco() {
                         submit();
                       }
                     }}
-                    placeholder={copy.marco.placeholder}
+                    placeholder={copy.ember.placeholder}
                     maxLength={10000}
                     autoComplete="off"
                     className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-field border border-line bg-surface px-4 py-2.5 text-body text-text placeholder:text-muted focus:border-accent"
@@ -611,7 +616,7 @@ export function Marco() {
                   type="button"
                   onClick={() => (phase === "recording" ? stopRecording() : void startRecording())}
                   disabled={phase === "thinking" || phase === "transcribing"}
-                  aria-label={phase === "recording" ? copy.marco.micStop : copy.marco.mic}
+                  aria-label={phase === "recording" ? copy.ember.micStop : copy.ember.mic}
                   aria-pressed={phase === "recording"}
                   className={cx(iconButton, phase === "recording" && "border-alert text-alert")}
                 >
@@ -619,7 +624,7 @@ export function Marco() {
                 </button>
                 <button
                   type="submit"
-                  aria-label={copy.marco.send}
+                  aria-label={copy.ember.send}
                   disabled={busy || !text.trim()}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill molten disabled:opacity-40"
                 >
@@ -638,11 +643,11 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
   return (
     <div className="mb-4 space-y-4">
       <div className="space-y-1">
-        <p className="text-heading text-text">{copy.marco.emptyTitle}</p>
-        <p className="prewrap text-body text-muted">{copy.marco.emptyBody}</p>
+        <p className="text-heading text-text">{copy.ember.emptyTitle}</p>
+        <p className="prewrap text-body text-muted">{copy.ember.emptyBody}</p>
       </div>
       <ul className="flex flex-wrap gap-2">
-        {copy.marco.examples.map((ex) => (
+        {copy.ember.examples.map((ex) => (
           <li key={ex}>
             <button type="button" onClick={() => onPick(ex)} className="min-h-11 rounded-pill border border-line px-4 py-2 text-left text-small text-text hover:border-accent">
               {ex}
@@ -661,7 +666,7 @@ function UndoButton({ onClick, disabled }: { onClick: () => void; disabled?: boo
     <button type="button" onClick={onClick} disabled={disabled} className={smallButton}>
       <span className="inline-flex items-center gap-2">
         <Icon name="undo" size={16} />
-        {copy.marco.undo}
+        {copy.ember.undo}
       </span>
     </button>
   );
@@ -671,8 +676,8 @@ function UndoNote({ undo, skipped }: { undo?: UndoState; skipped?: number }) {
   if (!undo) return null;
   return (
     <div className="space-y-1">
-      <p className="label text-muted">{undo === "expired" ? copy.marco.undoExpired : copy.marco.undone}</p>
-      {undo === "partial" && <p className="text-small text-muted">{copy.marco.undoPartial(skipped ?? 0)}</p>}
+      <p className="label text-muted">{undo === "expired" ? copy.ember.undoExpired : copy.ember.undone}</p>
+      {undo === "partial" && <p className="text-small text-muted">{copy.ember.undoPartial(skipped ?? 0)}</p>}
     </div>
   );
 }
@@ -698,7 +703,7 @@ function Message({
     return (
       <div className="flex justify-end">
         <p className={cx("max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md bg-surface px-3 py-2 text-body text-text", m.journal && "text-muted")}>
-          <span className="sr-only">{copy.marco.you}: </span>
+          <span className="sr-only">{copy.ember.you}: </span>
           {m.text}
         </p>
       </div>
@@ -713,16 +718,16 @@ function Message({
           <div className="flex flex-wrap gap-2">
             {m.retryText && (
               <button type="button" className={smallButton} disabled={disabled} onClick={() => onRetryText(m.id, m.retryText as string)}>
-                {copy.marco.retry}
+                {copy.ember.retry}
               </button>
             )}
             {m.retryAudio && (
               <>
                 <button type="button" className={smallButton} disabled={disabled} onClick={() => onRetryAudio(m.id)}>
-                  {copy.marco.retryRecording}
+                  {copy.ember.retryRecording}
                 </button>
                 <button type="button" className={smallButton} onClick={() => onDiscardAudio(m.id)}>
-                  {copy.marco.discardRecording}
+                  {copy.ember.discardRecording}
                 </button>
               </>
             )}
@@ -739,10 +744,10 @@ function Message({
         {!settled && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="min-h-11 rounded-pill molten px-4 label disabled:opacity-40" disabled={m.status === "busy"} onClick={() => onDecide(m, "confirm")}>
-              {copy.marco.confirmButton}
+              {copy.ember.confirmButton}
             </button>
             <button type="button" className={smallButton} disabled={m.status === "busy"} onClick={() => onDecide(m, "cancel")}>
-              {copy.marco.cancelButton}
+              {copy.ember.cancelButton}
             </button>
           </div>
         )}
@@ -752,8 +757,8 @@ function Message({
             <span className="prewrap">{m.summary}</span>
           </p>
         )}
-        {m.status === "cancelled" && <p className="text-small text-muted">{copy.marco.cancelled}</p>}
-        {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.marco.confirmExpired}</p>}
+        {m.status === "cancelled" && <p className="text-small text-muted">{copy.ember.cancelled}</p>}
+        {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
         <UndoNote undo={m.undo} skipped={m.skipped} />
         {m.status === "done" && m.batchId && !m.undo && <UndoButton onClick={() => onUndo(m.id, m.batchId as number)} />}
       </div>
@@ -763,7 +768,7 @@ function Message({
   const empty = !m.saved.length && !m.questions.length && !m.reply;
   return (
     <div className={bubble}>
-      <span className="sr-only">{copy.marco.name}: </span>
+      <span className="sr-only">{copy.ember.name}: </span>
       {m.saved.length > 0 && (
         <ul className={cx("space-y-1", m.undo && "text-muted line-through")}>
           {m.saved.map((s, i) => (

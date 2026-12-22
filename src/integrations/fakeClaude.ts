@@ -59,7 +59,7 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     return out;
   }
 
-  // Whole message phrasings Marco's demo understands, checked before splitting into clauses.
+  // Whole message phrasings Ember's demo understands, checked before splitting into clauses.
   let whole: RegExpMatchArray | null;
   if ((whole = transcript.match(/^\s*add\s+['"]?(.+?)['"]?\s+to\s+(?:my\s+)?([A-Za-z][\w /]{1,40})\s*$/i)) && !/^(a\s+)?task\b/i.test(whole[1] ?? "")) {
     out.push(toolUse("create_task", { title: whole[1], category: whole[2] }));

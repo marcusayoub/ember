@@ -1,4 +1,4 @@
-// Marco's habit and goal tools. Each calls the same service the Habits and Goals pages call.
+// Ember's habit and goal tools. Each calls the same service the Habits and Goals pages call.
 import { z } from "zod";
 import { copy } from "@/copy";
 import type { Ctx } from "@/server/clock";
@@ -21,7 +21,7 @@ const area = z.enum(LIFE_AREAS);
 const group = z.string().min(1).max(60).describe("One of the user's habit groups, by name, as get_habits lists them. Never invent one.");
 const note = z.string().max(140).describe("A short line shown under the habit's name");
 
-/** The user's group by name. Marco never creates a group: an unknown name becomes a question listing the real ones. */
+/** The user's group by name. Ember never creates a group: an unknown name becomes a question listing the real ones. */
 function groupFor(ctx: Ctx, name: string | undefined): { id: number } | { question: string } | undefined {
   if (name === undefined) return undefined;
   const g = findGroupByName(ctx, name);
@@ -329,7 +329,7 @@ const deleteMilestoneTool = defineTool({
   confirm(input, ctx) {
     const p = pick("milestone", input.milestone, milestoneList(ctx));
     if ("question" in p) return p;
-    return { prompt: copy.marco.confirm.deleteMilestone(p.item.title, p.item.goalTitle) };
+    return { prompt: copy.ember.confirm.deleteMilestone(p.item.title, p.item.goalTitle) };
   },
   run(input, { ctx, writer }) {
     const p = pick("milestone", input.milestone, milestoneList(ctx));

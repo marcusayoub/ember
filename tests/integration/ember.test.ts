@@ -62,7 +62,7 @@ function setup() {
 const say = (ctx: ReturnType<typeof setup>["ctx"], text: string, llm: LlmClient, history: Array<{ role: "user" | "assistant"; text: string }> = []) =>
   runChat(ctx, { text, history, source: "text" }, llm);
 
-describe("Marco chat", () => {
+describe("Ember chat", () => {
   it("adds a task to a named category and says what it did in one line", async () => {
     const { ctx } = setup();
     const res = await say(ctx, "add email Kayla to Entrepreneurship", scripted([[{ name: "create_task", input: { title: "email Kayla", category: "Entrepreneurship" } }]]));
@@ -71,7 +71,7 @@ describe("Marco chat", () => {
     expect(res.batchId).not.toBeNull();
   });
 
-  it("logs a habit check off made by Marco with source agent", async () => {
+  it("logs a habit check off made by Ember with source agent", async () => {
     const { ctx, db, meditate } = setup();
     const res = await say(ctx, "check off meditation", scripted([[{ name: "log_habit", input: { habit: "meditation" } }]]));
     expect(res.saved).toEqual(["Meditation done"]);
@@ -124,13 +124,13 @@ describe("Marco chat", () => {
     await say(ctx, "what is left today", llm);
     const system = llm.requests[0]!.system as Anthropic.TextBlockParam[];
     expect(system[0]?.cache_control).toEqual({ type: "ephemeral" });
-    expect(system[0]?.text).toContain("You are Marco");
+    expect(system[0]?.text).toContain("You are Ember");
     expect(system[0]?.text).not.toContain("2026-12-18");
     expect(system[1]?.text).toContain("2026-12-18");
   });
 });
 
-describe("Marco confirmations", () => {
+describe("Ember confirmations", () => {
   it("never deletes without a confirm, and confirm deletes in its own undoable batch", async () => {
     const { ctx, db, lab } = setup();
     const res = await say(ctx, "delete my lab report", scripted([[{ name: "delete_task", input: { task: "lab report" } }]]));
@@ -242,7 +242,7 @@ describe("Marco confirmations", () => {
   });
 });
 
-describe("Marco tools do what the app does", () => {
+describe("Ember tools do what the app does", () => {
   it("unchecks a habit, and undo checks it again", async () => {
     const { ctx, db, meditate } = setup();
     logHabit(ctx, { habitId: meditate.id }, "tap");

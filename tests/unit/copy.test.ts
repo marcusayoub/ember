@@ -105,11 +105,8 @@ describe("component source", () => {
     [/[…•·—–]/, "banned character in source"],
   ];
 
-  /**
-   * The round marker rule is about charts. Marco's axolotl is the user's own illustration, drawn inline so its gills
-   * can pulse, and its head, feet and cheeks are ellipses; it has no chart in it. Only that rule is lifted, only there.
-   */
-  const illustration: Record<string, string[]> = { "src/components/agent/MarcoAxolotl.tsx": ["round marker"] };
+  /** Files allowed to break one rule, with the reason beside each. None at the moment. */
+  const illustration: Record<string, string[]> = {};
 
   it("has no dotted borders, ellipsis truncation, round chart markers or three dot icons", () => {
     const problems: string[] = [];

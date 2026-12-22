@@ -15,7 +15,7 @@ const SUGGEST_MIN_CHARS = 3;
 
 /**
  * Add or change a habit. Only the name is needed: a new habit is daily, yes or no, unless More options says
- * otherwise. While a new name is typed, Marco's model suggests one of the user's groups and it shows already
+ * otherwise. While a new name is typed, Ember's model suggests one of the user's groups and it shows already
  * picked; a tap on another chip changes it, and a slow or failed suggestion just leaves none picked. Saving never
  * waits for it. Editing adds Pause, Archive and the past days page.
  */

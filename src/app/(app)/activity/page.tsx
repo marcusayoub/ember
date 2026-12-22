@@ -23,7 +23,7 @@ export default function ActivityPage() {
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="label text-muted">
-                    {copy.activity.at(formatTime(new Date(b.createdAt), ctx.settings.timezone))}, {b.source === "app" ? copy.activity.you : copy.activity.marco}
+                    {copy.activity.at(formatTime(new Date(b.createdAt), ctx.settings.timezone))}, {b.source === "app" ? copy.activity.you : copy.activity.ember}
                   </p>
                   <ul className={b.undoneAt ? "text-muted line-through" : "text-text"}>
                     {b.summary.map((s, i) => (

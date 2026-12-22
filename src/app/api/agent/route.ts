@@ -15,7 +15,7 @@ const body = z.object({
   source: z.enum(["voice", "text"]).default("text"),
 });
 
-/** One chat message to Marco, with up to 20 earlier turns of plain text. */
+/** One chat message to Ember, with up to 20 earlier turns of plain text. */
 export const POST = withSession(async (req: Request) => {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return badRequest();

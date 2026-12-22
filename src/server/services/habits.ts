@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, diffDays, isDateStr } from "@/domain/dates";
 import { type ConsistencyRange, habitConsistency } from "@/domain/consistency";
+import { emberHeat } from "@/domain/ember";
 import { computeStreak, habitDayStatuses, type HabitVersionInput, type StreakResult } from "@/domain/streaks";
 import type { Ctx } from "../clock";
 import { habitGroups, habitLogs, habitPauses, habits, habitVersions } from "../db/schema";
@@ -79,6 +80,11 @@ export function consistencyFor(ctx: Ctx, range: ConsistencyRange, all: HabitView
     active.map((h) => ({ id: h.id, name: h.name, groupId: h.groupId, versions: h.versions.map(toVersionInput), pauses: h.pauses, logs: h.logs })),
     { today: ctx.today, range, weekStart: ctx.settings.weekStart, start: trackingStart(ctx) },
   );
+}
+
+/** Ember's heat, 0 to 100, from the last 7 days of daily habit completion (see emberHeat). */
+export function emberHeatFor(ctx: Ctx, all?: HabitView[]): number {
+  return emberHeat(consistencyFor(ctx, 7, all).days, ctx.today);
 }
 
 const scheduleSchema = z
