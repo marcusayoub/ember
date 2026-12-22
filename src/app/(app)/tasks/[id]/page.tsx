@@ -6,6 +6,7 @@ import { PageTitle, Panel, Tag } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { linkableMilestones } from "@/server/services/goals";
+import { listCategories } from "@/server/services/taskCategories";
 import { getTask } from "@/server/services/tasks";
 import { RelevantItems } from "@/components/library/RelevantItems";
 import { relevantItems } from "@/server/services/library";
@@ -20,15 +21,16 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{task.title}</PageTitle>
+      <PageTitle back={{ href: "/tasks", label: copy.nav.tasks }}>{task.title}</PageTitle>
       <div className="flex flex-wrap items-center gap-2 text-small text-muted">
         <span>{formatDate(task.scheduledDate)}</span>
         {task.rolloverCount > 0 && <Tag tone={task.rolloverCount >= 3 ? "alert" : "muted"}>{copy.tasks.rolledLong(task.rolloverCount)}</Tag>}
       </div>
       <Panel>
         <TaskEditForm
-          task={{ id: task.id, title: task.title, scheduledDate: task.scheduledDate, milestoneId: task.milestoneId }}
+          task={{ id: task.id, title: task.title, scheduledDate: task.scheduledDate, milestoneId: task.milestoneId, categoryId: task.categoryId }}
           milestones={milestones}
+          categories={listCategories(ctx)}
         />
       </Panel>
       <RelevantItems hits={relevantItems(ctx, [task.title, tasksForDate(ctx, task.scheduledDate).find((t) => t.id === task.id)?.goalTitle ?? ""])} />

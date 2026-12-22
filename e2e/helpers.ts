@@ -12,5 +12,5 @@ export async function signIn(page: Page): Promise<void> {
   } else {
     await page.getByRole("button", { name: "Sign in" }).click();
   }
-  await expect(page).toHaveURL("http://localhost:3399/");
+  await expect(page).toHaveURL("http://localhost:3399/habits");
 }

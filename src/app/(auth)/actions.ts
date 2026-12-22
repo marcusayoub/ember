@@ -53,7 +53,7 @@ export async function setupAction(_prev: AuthState, form: FormData): Promise<Aut
   if (parsed.data.passphrase !== parsed.data.confirm) return { error: copy.auth.mismatch };
   await setPassphrase(db, parsed.data.passphrase, parsed.data.timezone);
   await startSession();
-  redirect("/");
+  redirect("/habits");
 }
 
 export async function loginAction(_prev: AuthState, form: FormData): Promise<AuthState> {
@@ -68,7 +68,7 @@ export async function loginAction(_prev: AuthState, form: FormData): Promise<Aut
   }
   resetLoginFailures();
   await startSession();
-  redirect("/");
+  redirect("/habits");
 }
 
 export async function logoutAction(): Promise<void> {

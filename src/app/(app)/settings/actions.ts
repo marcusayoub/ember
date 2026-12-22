@@ -8,6 +8,7 @@ import { deleteTokens, loadTokens } from "@/integrations/tokens";
 import { integrationStatus } from "@/server/db/schema";
 import { copy } from "@/copy";
 import { getDb } from "@/server/db";
+import { undoable } from "@/server/actions/undoable";
 import { assertSession } from "@/server/session";
 import { settingsUpdateSchema, updateSettings } from "@/server/settings";
 
@@ -32,7 +33,10 @@ export async function saveSettingsAction(_prev: SettingsState, form: FormData): 
   };
   const parsed = settingsUpdateSchema.safeParse(raw);
   if (!parsed.success) return { error: copy.app.genericError };
-  updateSettings(getDb(), parsed.data);
+  await undoable((c, w) => {
+    updateSettings(c.db, parsed.data, w);
+    return copy.undo.settingsSaved;
+  });
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -53,6 +57,9 @@ export async function disconnectAction(provider: "google" | "whoop"): Promise<vo
 export async function saveCalendarsAction(form: FormData): Promise<void> {
   await assertSession();
   const ids = form.getAll("calendar").map(String).filter((s) => s.length > 0 && s.length < 300).slice(0, 20);
-  updateSettings(getDb(), { selectedCalendars: ids.length ? ids : ["primary"] });
+  await undoable((c, w) => {
+    updateSettings(c.db, { selectedCalendars: ids.length ? ids : ["primary"] }, w);
+    return copy.undo.calendarsSaved;
+  });
   revalidatePath("/", "layout");
 }

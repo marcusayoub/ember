@@ -3,6 +3,7 @@ import { ConnectionTag } from "@/components/calendar/ConnectionTag";
 import { Button, LinkButton, Tag } from "@/components/ui";
 import { integrations } from "@/integrations/registry";
 import type { Ctx } from "@/server/clock";
+import { whoopStartHref } from "@/server/env";
 import { calendarConnection, listCalendars, type ConnectionState } from "@/server/services/calendar";
 import { healthConnection } from "@/server/services/health";
 import { disconnectAction, saveCalendarsAction } from "./actions";
@@ -23,7 +24,7 @@ function OAuthRow({ name, provider, state, demo }: { name: string; provider: "go
       {state === "off" ? (
         <span className="text-small text-muted">{copy.settings.keyMissing}</span>
       ) : state === "disconnected" || state === "reauth" ? (
-        <LinkButton href={`/api/oauth/${provider}/start`}>{copy.settings.connect}</LinkButton>
+        <LinkButton href={provider === "whoop" ? whoopStartHref() : `/api/oauth/${provider}/start`}>{copy.settings.connect}</LinkButton>
       ) : (
         <form action={disconnectAction.bind(null, provider)}>
           <Button type="submit" variant="ghost">

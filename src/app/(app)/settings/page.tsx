@@ -18,7 +18,7 @@ export default async function SettingsPage() {
   if (!zones.includes("UTC")) zones.unshift("UTC");
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle
+      <PageTitle back={{ href: "/more", label: copy.nav.more }}
         action={
           <form action={logoutAction}>
             <Button type="submit" variant="ghost">

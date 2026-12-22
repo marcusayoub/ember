@@ -14,6 +14,17 @@ export const TABLES = {
   library_items: s.libraryItems,
   calendar_proposals: s.calendarProposals,
   tags: s.tags,
+  habit_groups: s.habitGroups,
+  habits: s.habits,
+  habit_versions: s.habitVersions,
+  habit_pauses: s.habitPauses,
+  goals: s.goals,
+  milestones: s.milestones,
+  task_categories: s.taskCategories,
+  workout_routines: s.workoutRoutines,
+  library_pages: s.libraryPages,
+  library_item_tags: s.libraryItemTags,
+  settings: s.settings,
 } as const;
 
 export type TableName = keyof typeof TABLES;
@@ -25,6 +36,8 @@ export interface Writer {
   readonly db: Db;
   insert(table: TableName, values: Row): Row & { id: number };
   update(table: TableName, id: number, patch: Row): Row & { id: number };
+  /** Deletes one row. A recording writer keeps the row so Undo can put it back. */
+  delete(table: TableName, id: number): void;
   setTool(tool: string): void;
 }
 
@@ -39,6 +52,11 @@ export function readRow(db: Db, table: TableName, id: number): (Row & { id: numb
   return (db.select().from(t).where(eq(t.id, id)).get() as (Row & { id: number }) | undefined) ?? null;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+function plainDelete(db: Db, table: TableName, id: number): void {
+  const t = tableOf(table);
+  db.delete(t).where(eq(t.id, id)).run();
+}
 
 function plainWrite(db: Db, table: TableName, kind: "insert" | "update", values: Row, id?: number) {
   const t = tableOf(table);
@@ -60,6 +78,7 @@ export function directWriter(db: Db): Writer {
     db,
     insert: (table, values) => plainWrite(db, table, "insert", values),
     update: (table, id, patch) => plainWrite(db, table, "update", patch, id),
+    delete: (table, id) => plainDelete(db, table, id),
     setTool: () => {},
   };
 }
@@ -83,6 +102,12 @@ export function recordingWriter(db: Db, batchId: () => number): Writer {
       const row = plainWrite(db, table, "update", patch, id);
       db.insert(actions).values({ batchId: batchId(), tool, targetTable: table, targetId: id, before, after: row }).run();
       return row;
+    },
+    delete(table, id) {
+      const before = readRow(db, table, id);
+      if (!before) return;
+      plainDelete(db, table, id);
+      db.insert(actions).values({ batchId: batchId(), tool, targetTable: table, targetId: id, before, after: null }).run();
     },
   };
 }

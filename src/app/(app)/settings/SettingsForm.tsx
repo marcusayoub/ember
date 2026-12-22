@@ -19,7 +19,7 @@ export function SettingsForm({ settings, zones }: { settings: Settings; zones: s
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettingsAction, {});
   return (
     <form action={action} className="flex flex-col gap-6">
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <legend className="label mb-2 text-muted">{copy.settings.general}</legend>
         <Field label={copy.settings.timezone} htmlFor="timezone">
           <Select id="timezone" name="timezone" defaultValue={settings.timezone}>
@@ -50,7 +50,7 @@ export function SettingsForm({ settings, zones }: { settings: Settings; zones: s
         </Field>
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <legend className="label mb-2 text-muted">{copy.settings.checkins}</legend>
         <div className="flex flex-col gap-1">
           <Field label={copy.settings.morningTime} htmlFor="morningCheckinTime">
@@ -66,7 +66,7 @@ export function SettingsForm({ settings, zones }: { settings: Settings; zones: s
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <legend className="label mb-2 text-muted">{copy.settings.blocks}</legend>
         <Field label={copy.settings.blockStart} htmlFor="blockStart">
           <Input id="blockStart" name="blockStart" type="time" defaultValue={settings.blockStart} />

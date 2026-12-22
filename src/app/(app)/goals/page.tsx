@@ -4,10 +4,15 @@ import { formatDate } from "@/domain/dates";
 import { Icon, LinkButton, PageTitle, Panel, Tag } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { listGoals } from "@/server/services/goals";
+import { linkedPercentage } from "@/domain/alignment";
+import { findNextMilestone, listGoals } from "@/server/services/goals";
+import { allTasksForAlignment } from "@/server/services/tasks";
 
 export default function GoalsPage() {
-  const goals = listGoals(makeCtx(getDb()));
+  const ctx = makeCtx(getDb());
+  const goals = listGoals(ctx);
+  const alignment = linkedPercentage(allTasksForAlignment(ctx), ctx.today);
+  const next = findNextMilestone(ctx);
   return (
     <div className="flex flex-col gap-4">
       <PageTitle
@@ -20,8 +25,13 @@ export default function GoalsPage() {
       >
         {copy.goals.title}
       </PageTitle>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
+        <span className={alignment ? "text-text" : "text-muted"}>{alignment ? copy.home.linked(alignment.percent) : copy.home.linkedNone}</span>
+        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+        <span className="text-muted">{next ? copy.home.nextMilestone(next.title, next.daysRemaining) : copy.home.noMilestone}</span>
+      </p>
       {goals.length === 0 && <p className="text-muted">{copy.goals.noGoals}</p>}
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {goals.map((g) => {
           const pct = g.progress.total ? g.progress.achieved / g.progress.total : 0;
           return (

@@ -4,6 +4,7 @@ import { isDateStr } from "@/domain/dates";
 import type { Ctx } from "../clock";
 import { journalEntries } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
+import { ServiceError } from "./tasks";
 
 export type JournalEntry = typeof journalEntries.$inferSelect;
 
@@ -21,20 +22,19 @@ export function createJournalEntry(ctx: Ctx, input: { text: string; date?: strin
   return w.insert("journal_entries", { date, text, sharedWithAgent: false }) as JournalEntry;
 }
 
-export function updateJournalText(ctx: Ctx, id: number, text: string): void {
-  ctx.db
-    .update(journalEntries)
-    .set({ text: entryText.parse(text), updatedAt: ctx.now.toISOString() })
-    .where(eq(journalEntries.id, id))
-    .run();
+export function updateJournalText(ctx: Ctx, id: number, text: string, w: Writer = directWriter(ctx.db)): void {
+  const clean = entryText.parse(text);
+  if (!getJournalEntry(ctx, id)) throw new ServiceError("not_found");
+  w.update("journal_entries", id, { text: clean, updatedAt: ctx.now.toISOString() });
 }
 
-export function setJournalShared(ctx: Ctx, id: number, shared: boolean): void {
-  ctx.db.update(journalEntries).set({ sharedWithAgent: shared }).where(eq(journalEntries.id, id)).run();
+export function setJournalShared(ctx: Ctx, id: number, shared: boolean, w: Writer = directWriter(ctx.db)): void {
+  if (!getJournalEntry(ctx, id)) throw new ServiceError("not_found");
+  w.update("journal_entries", id, { sharedWithAgent: shared });
 }
 
-export function deleteJournalEntry(ctx: Ctx, id: number): void {
-  ctx.db.delete(journalEntries).where(eq(journalEntries.id, id)).run();
+export function deleteJournalEntry(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): void {
+  w.delete("journal_entries", id);
 }
 
 export function getJournalEntry(ctx: Ctx, id: number): JournalEntry | null {

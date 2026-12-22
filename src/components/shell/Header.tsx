@@ -12,21 +12,20 @@ export function Header({ today, demo, checkin }: { today: string; demo: boolean;
           <span className="label text-text">{formatDate(today)}</span>
           {demo && <Tag tone="alert">{copy.app.demoLabel}</Tag>}
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
           {checkin && (
             <Link
               href={`/checkin/${checkin}`}
               aria-label={copy.home.checkinReady(checkin === "morning" ? copy.checkin.morning : copy.checkin.night)}
-              className="flex h-11 w-11 items-center justify-center text-text hover:text-neon"
+              className="label flex h-11 items-center gap-2 px-2 text-neon hover:text-text"
             >
-              <Icon name="checkin" size={22} />
+              <Icon name="checkin" size={20} />
+              {copy.nav.checkin}
             </Link>
           )}
-          <Link href="/activity" aria-label={copy.nav.activity} className="flex h-11 w-11 items-center justify-center text-muted hover:text-text">
-            <Icon name="activity" size={22} />
-          </Link>
-          <Link href="/settings" aria-label={copy.nav.settings} className="flex h-11 w-11 items-center justify-center text-muted hover:text-text">
-            <Icon name="settings" size={22} />
+          <Link href="/more" className="label flex h-11 items-center gap-2 px-2 text-muted hover:text-text">
+            <Icon name="more" size={20} />
+            {copy.nav.more}
           </Link>
         </div>
       </div>

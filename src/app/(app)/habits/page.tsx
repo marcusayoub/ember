@@ -1,49 +1,29 @@
-import Link from "next/link";
 import { copy } from "@/copy";
-import { Icon, LinkButton, PageTitle, Tag } from "@/components/ui";
+import { ConsistencySection } from "@/components/habits/Consistency";
+import { HabitBoard } from "@/components/habits/HabitBoard";
+import { habitItem } from "@/components/home/views";
+import { DailyItem } from "@/components/library/DailyItem";
+import { CONSISTENCY_RANGES, type ConsistencyRange, DEFAULT_CONSISTENCY_RANGE } from "@/domain/consistency";
+import { dayOfWeek, formatShortDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { listHabits } from "@/server/services/habits";
+import { groupHabitCount, listGroups } from "@/server/services/habitGroups";
+import { consistencyFor, listHabits } from "@/server/services/habits";
+import { dailyItem } from "@/server/services/library";
 
-export default function HabitsPage() {
+export default async function HabitsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const sp = await searchParams;
+  const range = CONSISTENCY_RANGES.find((r) => String(r) === sp.range) ?? DEFAULT_CONSISTENCY_RANGE;
   const ctx = makeCtx(getDb());
   const habits = listHabits(ctx, { includeArchived: true });
+  const groups = listGroups(ctx).map((g) => ({ id: g.id, name: g.name, count: groupHabitCount(ctx, g.id) }));
+  const byRange = Object.fromEntries(CONSISTENCY_RANGES.map((r) => [r, consistencyFor(ctx, r, habits)])) as Record<ConsistencyRange, ReturnType<typeof consistencyFor>>;
+  const daily = dailyItem(ctx);
   return (
-    <div className="flex flex-col gap-4">
-      <PageTitle
-        action={
-          <LinkButton href="/habits/new" variant="primary">
-            <Icon name="plus" size={18} />
-            {copy.home.addHabit}
-          </LinkButton>
-        }
-      >
-        {copy.habits.title}
-      </PageTitle>
-      {habits.length === 0 && <p className="text-muted">{copy.home.noHabits}</p>}
-      <ul>
-        {habits.map((h) => (
-          <li key={h.id} className="border-b border-line">
-            <Link href={`/habits/${h.id}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="flex min-w-0 flex-col">
-                <span className="clip-fade">{h.name}</span>
-                <span className="text-small text-muted">
-                  {[
-                    copy.areas[h.area],
-                    h.version.frequency === "daily" ? copy.habits.daily : copy.habits.perWeek(h.version.timesPerWeek ?? 1),
-                    h.version.kind === "measured" ? `${h.version.target} ${h.version.unit}` : copy.habits.yesNo,
-                  ].join(", ")}
-                </span>
-              </span>
-              <span className="flex shrink-0 items-center gap-2 text-small text-muted">
-                {h.status === "archived" && <Tag>{copy.habits.archive}</Tag>}
-                {h.streak.today.paused && <Tag>{copy.habits.paused}</Tag>}
-                {copy.habits.streak(h.streak.current, h.streak.best, h.streak.unit)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-6">
+      <HabitBoard habits={habits.map(habitItem)} groups={groups} date={copy.habits.todayHeading(dayOfWeek(ctx.today), formatShortDate(ctx.today))} />
+      {habits.some((h) => h.status === "active") && <ConsistencySection byRange={byRange} range={range} groups={groups} />}
+      {daily && <DailyItem item={daily} />}
     </div>
   );
 }

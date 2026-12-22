@@ -8,7 +8,7 @@ import { ctxAt, testDb } from "./helpers";
 describe("habit service", () => {
   it("computes streaks from logs after a sequence of days", () => {
     const db = testDb();
-    const h = createHabit(ctxAt(db, "2026-12-14T09:00:00Z"), { name: "Run", area: "Physical", schedule: { kind: "yes_no", frequency: "daily" } });
+    const h = createHabit(ctxAt(db, "2026-12-14T09:00:00Z"), { name: "Run", schedule: { kind: "yes_no", frequency: "daily" } });
     for (const day of ["2026-12-14", "2026-12-15", "2026-12-16"]) {
       logHabit(ctxAt(db, `${day}T20:00:00Z`), { habitId: h.id }, "tap");
     }
@@ -20,7 +20,7 @@ describe("habit service", () => {
   it("does not double count a yes/no habit tapped twice", () => {
     const db = testDb();
     const ctx = ctxAt(db, "2026-12-14T09:00:00Z");
-    const h = createHabit(ctx, { name: "Pray", area: "Spiritual", schedule: { kind: "yes_no", frequency: "daily" } });
+    const h = createHabit(ctx, { name: "Pray", schedule: { kind: "yes_no", frequency: "daily" } });
     logHabit(ctx, { habitId: h.id }, "tap");
     const again = logHabit(ctx, { habitId: h.id }, "tap");
     expect(again.alreadyDone).toBe(true);
@@ -30,7 +30,7 @@ describe("habit service", () => {
   it("requires an amount for a measured habit and sums partial logs", () => {
     const db = testDb();
     const ctx = ctxAt(db, "2026-12-18T09:00:00Z");
-    const h = createHabit(ctx, { name: "Reading", area: "Academic", schedule: { kind: "measured", target: 20, unit: "pages", frequency: "daily" } });
+    const h = createHabit(ctx, { name: "Reading", schedule: { kind: "measured", target: 20, unit: "pages", frequency: "daily" } });
     expect(() => logHabit(ctx, { habitId: h.id }, "tap")).toThrow("amount_required");
     logHabit(ctx, { habitId: h.id, amount: 12 }, "tap");
     expect(getHabit(ctx, h.id)?.streak.today).toMatchObject({ amount: 12, target: 20, complete: false });
@@ -40,7 +40,7 @@ describe("habit service", () => {
 
   it("allows edits to the last 7 days only", () => {
     const db = testDb();
-    const h = createHabit(ctxAt(db, "2026-12-01T09:00:00Z"), { name: "Run", area: "Physical", schedule: { kind: "yes_no", frequency: "daily" } });
+    const h = createHabit(ctxAt(db, "2026-12-01T09:00:00Z"), { name: "Run", schedule: { kind: "yes_no", frequency: "daily" } });
     const ctx = ctxAt(db, "2026-12-18T09:00:00Z");
     expect(() => logHabit(ctx, { habitId: h.id, date: "2026-12-12" }, "manual")).not.toThrow();
     expect(() => logHabit(ctx, { habitId: h.id, date: "2026-12-11" }, "manual")).toThrow("too_old");
@@ -49,7 +49,7 @@ describe("habit service", () => {
 
   it("creates a new version from today when the target changes and keeps the old rules for earlier days", () => {
     const db = testDb();
-    const h = createHabit(ctxAt(db, "2026-12-10T09:00:00Z"), { name: "Reading", area: "Academic", schedule: { kind: "measured", target: 10, unit: "pages", frequency: "daily" } });
+    const h = createHabit(ctxAt(db, "2026-12-10T09:00:00Z"), { name: "Reading", schedule: { kind: "measured", target: 10, unit: "pages", frequency: "daily" } });
     for (const d of ["2026-12-10", "2026-12-11", "2026-12-12"]) logHabit(ctxAt(db, `${d}T20:00:00Z`), { habitId: h.id, amount: 10 }, "tap");
     const ctx = ctxAt(db, "2026-12-13T09:00:00Z");
     updateHabit(ctx, h.id, { schedule: { kind: "measured", target: 20, unit: "pages", frequency: "daily" } });
@@ -63,7 +63,7 @@ describe("habit service", () => {
   it("pausing removes a habit from due and resuming restores it", () => {
     const db = testDb();
     const ctx = ctxAt(db, "2026-12-18T09:00:00Z");
-    const h = createHabit(ctx, { name: "Run", area: "Physical", schedule: { kind: "yes_no", frequency: "daily" } });
+    const h = createHabit(ctx, { name: "Run", schedule: { kind: "yes_no", frequency: "daily" } });
     pauseHabit(ctx, h.id);
     expect(getHabit(ctx, h.id)?.streak.today.due).toBe(false);
     resumeHabit(ctx, h.id);

@@ -29,7 +29,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ kind: 
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle action={checkin.completedAt ? <span className="label text-neon">{copy.checkin.completed}</span> : undefined}>{copy.checkin.title(label)}</PageTitle>
+      <PageTitle back={{ href: "/habits", label: copy.nav.habits }} action={checkin.completedAt ? <span className="label text-neon">{copy.checkin.completed}</span> : undefined}>{copy.checkin.title(label)}</PageTitle>
       <Panel inner="p-4 space-y-2">
         {checkin.content.lines.map((l, i) => (
           <p key={i} className={i === 0 ? "heading text-h3 text-text" : "text-body text-text"}>

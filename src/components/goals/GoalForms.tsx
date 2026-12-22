@@ -24,7 +24,7 @@ export function GoalForm({
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(action, {});
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={copy.goals.goalTitle} htmlFor="title">
           <Input id="title" name="title" required maxLength={200} defaultValue={initial?.title} />
         </Field>
@@ -54,7 +54,7 @@ export function GoalForm({
         <Textarea id="why" name="why" maxLength={2000} defaultValue={initial?.why} className="min-h-20" />
       </Field>
       {withMilestone && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={copy.goals.newMilestone} htmlFor="milestone" hint={copy.goals.needsMilestone}>
             <Input id="milestone" name="milestone" maxLength={200} />
           </Field>
@@ -81,7 +81,7 @@ export function MilestoneForm({ action }: { action: FormAction }) {
     if (state.ok) ref.current?.reset();
   }, [state]);
   return (
-    <form ref={ref} action={formAction} className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
+    <form ref={ref} action={formAction} className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
       <Field label={copy.goals.milestoneTitle} htmlFor="m-title">
         <Input id="m-title" name="title" required maxLength={200} />
       </Field>

@@ -1,6 +1,9 @@
 import { desc, eq } from "drizzle-orm";
 import type { Db } from "@/server/db";
 import { journalEntries } from "@/server/db/schema";
+import type { Ctx } from "@/server/clock";
+import type { Writer } from "@/server/actions/writer";
+import { createJournalEntry } from "@/server/services/journal";
 
 /**
  * The only way agent code may read the journal.
@@ -14,4 +17,12 @@ export function listSharedJournalForAgent(db: Db, limit = 20): Array<{ id: numbe
     .orderBy(desc(journalEntries.date), desc(journalEntries.id))
     .limit(limit)
     .all();
+}
+
+/**
+ * The only way agent code may write the journal. Entries are always private:
+ * agent code cannot share, edit, read back or delete a private entry.
+ */
+export function addPrivateJournalEntry(ctx: Ctx, input: { text: string; date?: string }, w: Writer): void {
+  createJournalEntry(ctx, input, w);
 }

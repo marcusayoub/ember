@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { copy } from "@/copy";
-import { Heatmap } from "@/components/charts/Heatmap";
 import { Radar } from "@/components/charts/Radar";
 import { StrengthLine } from "@/components/charts/StrengthLine";
 import { LiftPicker } from "@/components/train/LiftPicker";
+import { TodayWorkout } from "@/components/train/TodayWorkout";
+import { WeekCount, WeekView } from "@/components/train/WeekView";
 import { WorkoutSummary } from "@/components/train/WorkoutSummary";
 import { cx, LinkButton, PageTitle, SectionHeading } from "@/components/ui";
 import type { StrengthRange } from "@/domain/training";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { listWorkouts, trainingCharts } from "@/server/services/workouts";
+import { listRoutines, loggedRoutineIds, routinesForDate, trainingConsistency } from "@/server/services/routines";
 import { TrainTabs } from "./TrainTabs";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,11 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   const unit = ctx.settings.weightUnit;
   const charts = trainingCharts(ctx, { exerciseId: sp.lift ? Number(sp.lift) : undefined, range });
   const recent = listWorkouts(ctx, { limit: 5 });
+  const logged = loggedRoutineIds(ctx, ctx.today);
+  const today = routinesForDate(ctx, ctx.today).map((r) => ({ id: r.id, name: r.name, details: r.details, logged: logged.has(r.id) }));
+  const hasSaved = listRoutines(ctx).length > 0;
+  const consistency = trainingConsistency(ctx);
+  const week = consistency.thisWeek;
   return (
     <div className="flex flex-col gap-4">
       <PageTitle
@@ -39,14 +46,32 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
         {copy.train.title}
       </PageTitle>
       <TrainTabs active="workouts" />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="today-heading">
+        <SectionHeading
+          id="today-heading"
+          done={today.length > 0 && today.every((r) => r.logged)}
+          action={
+            hasSaved ? (
+              <Link href="/train/routines" className="label flex h-11 items-center text-muted hover:text-text">
+                {copy.train.savedWorkouts}
+              </Link>
+            ) : undefined
+          }
+        >
+          {copy.train.today}
+        </SectionHeading>
+        <TodayWorkout routines={today} hasSaved={hasSaved} />
+      </section>
+      <section aria-labelledby="week-heading">
+        <SectionHeading id="week-heading" done={week.planned > 0 && week.trained >= week.planned} action={<WeekCount week={week} />}>
+          {copy.train.thisWeek}
+        </SectionHeading>
+        <WeekView data={consistency} />
+      </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="recent-heading">
           <SectionHeading id="recent-heading">{copy.train.recent}</SectionHeading>
           {recent.length === 0 ? <p className="text-body text-muted">{copy.train.noWorkouts}</p> : recent.map((w) => <WorkoutSummary key={w.id} workout={w} unit={unit} />)}
-        </section>
-        <section aria-labelledby="heat-heading" className="min-w-0">
-          <SectionHeading id="heat-heading">{copy.train.heatmap}</SectionHeading>
-          <Heatmap weeks={charts.heatmap.weeks} max={charts.heatmap.max} />
         </section>
         <section aria-labelledby="strength-heading" className="min-w-0">
           <SectionHeading id="strength-heading">{copy.train.strength}</SectionHeading>

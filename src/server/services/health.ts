@@ -1,6 +1,7 @@
 import { and, asc, gte, lte, sql } from "drizzle-orm";
 import { addDays } from "@/domain/dates";
 import { habitLinks, type HabitLink } from "@/domain/habitLinks";
+import { healthToday, type HealthToday } from "@/domain/health";
 import { mapWhoopDays } from "@/domain/whoop";
 import { getWhoop } from "@/integrations/registry";
 import { accessToken, hasTokens, markError, markSuccess, ReauthRequired } from "@/integrations/tokens";
@@ -67,6 +68,8 @@ export interface HealthView {
   averages: { sleep: number | null; hrv: number | null; restingHr: number | null; strain: number | null };
   links: HabitLink[];
   hasData: boolean;
+  /** Today's view for the Health page, by the person's local date. */
+  today: HealthToday;
 }
 
 export function healthView(ctx: Ctx): HealthView {
@@ -87,6 +90,7 @@ export function healthView(ctx: Ctx): HealthView {
     },
     links: habitLinks(habits, all),
     hasData: all.length > 0,
+    today: healthToday(all, ctx.today),
   };
 }
 

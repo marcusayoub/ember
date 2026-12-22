@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () => integer("id").primaryKey({ autoIncrement: true });
 const createdAt = () =>
@@ -63,12 +63,25 @@ export const milestones = sqliteTable(
   (t) => [index("milestones_goal_idx").on(t.goalId)],
 );
 
+/** User defined groups for tasks. collapsed is stored so every device opens the Tasks page the same way. */
+export const taskCategories = sqliteTable("task_categories", {
+  id: id(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  collapsed: bool("collapsed").notNull().default(false),
+  createdAt: createdAt(),
+});
+
 export const tasks = sqliteTable(
   "tasks",
   {
     id: id(),
     title: text("title").notNull(),
     milestoneId: integer("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
+    /** Cleared or moved by deleteCategory in the same transaction; SQLite cannot add the column with ON DELETE SET NULL. */
+    categoryId: integer("category_id").references(() => taskCategories.id),
+    /** The user's order within a list; ties fall back to id. New tasks go last. */
+    position: integer("position").notNull().default(0),
     scheduledDate: text("scheduled_date").notNull(),
     originalDate: text("original_date").notNull(),
     rolloverCount: integer("rollover_count").notNull().default(0),
@@ -80,14 +93,30 @@ export const tasks = sqliteTable(
   (t) => [index("tasks_scheduled_idx").on(t.scheduledDate), index("tasks_milestone_idx").on(t.milestoneId)],
 );
 
-export const habits = sqliteTable("habits", {
+/** The user's own habit groups, in their order. They began as the four life areas (migration 0007). */
+export const habitGroups = sqliteTable("habit_groups", {
   id: id(),
   name: text("name").notNull(),
-  area: text("area", { enum: LIFE_AREAS }).notNull(),
-  status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
   position: integer("position").notNull().default(0),
   createdAt: createdAt(),
 });
+
+export const habits = sqliteTable(
+  "habits",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Null puts the habit under No group. Deleting a group moves its habits first, so this never dangles. */
+    groupId: integer("group_id").references(() => habitGroups.id),
+    /** A short line under the name, the user's own words. */
+    note: text("note"),
+    status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+    /** Order across all habits; the page shows them by group, then by this. */
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("habits_group_idx").on(t.groupId)],
+);
 
 export const habitVersions = sqliteTable(
   "habit_versions",
@@ -145,12 +174,27 @@ export const exercises = sqliteTable("exercises", {
   createdAt: createdAt(),
 });
 
+/** A workout the user repeats, such as a weekly split day, logged in one step without sets. */
+export const workoutRoutines = sqliteTable("workout_routines", {
+  id: id(),
+  name: text("name").notNull(),
+  details: text("details").notNull().default(""),
+  /** ISO days it is usually done, Monday 1 to Sunday 7. */
+  days: text("days", { mode: "json" }).$type<number[]>().notNull().default(sql`'[]'`),
+  position: integer("position").notNull().default(0),
+  createdAt: createdAt(),
+});
+
 export const workouts = sqliteTable(
   "workouts",
   {
     id: id(),
     date: text("date").notNull(),
     notes: text("notes").notNull().default(""),
+    /** The saved workout this was logged from, if any. */
+    routineId: integer("routine_id").references(() => workoutRoutines.id, { onDelete: "set null" }),
+    /** The saved workout's name when logged, so renaming it later keeps history as it was. */
+    title: text("title").notNull().default(""),
     createdAt: createdAt(),
   },
   (t) => [index("workouts_date_idx").on(t.date)],
@@ -233,9 +277,11 @@ export const tags = sqliteTable("tags", {
   createdAt: createdAt(),
 });
 
+/** Has its own id so the action service can record and undo a link like any other row. */
 export const libraryItemTags = sqliteTable(
   "library_item_tags",
   {
+    id: id(),
     itemId: integer("item_id")
       .notNull()
       .references(() => libraryItems.id, { onDelete: "cascade" }),
@@ -244,7 +290,7 @@ export const libraryItemTags = sqliteTable(
       .references(() => tags.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.itemId, t.tagId] })],
+  (t) => [uniqueIndex("library_item_tags_pair").on(t.itemId, t.tagId)],
 );
 
 export const whoopDays = sqliteTable("whoop_days", {
@@ -298,7 +344,8 @@ export const actionBatches = sqliteTable("action_batches", {
   id: id(),
   /** Omitted for journal entries. */
   transcript: text("transcript"),
-  source: text("source", { enum: ["voice", "text", "checkin"] }).notNull(),
+  /** app: the user's own taps and forms; the others are the agent. */
+  source: text("source", { enum: ["voice", "text", "checkin", "app"] }).notNull(),
   summary: text("summary", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
   undoneAt: text("undone_at"),
   createdAt: createdAt(),
@@ -321,6 +368,21 @@ export const actions = sqliteTable(
   },
   (t) => [index("actions_batch_idx").on(t.batchId)],
 );
+
+/**
+ * A delete or bulk change Marco asked for and the person has not confirmed yet.
+ * Only the confirm route runs it; no agent tool can resolve one. Expires after 10 minutes.
+ */
+export const pendingActions = sqliteTable("pending_actions", {
+  id: id(),
+  tool: text("tool").notNull(),
+  input: text("input", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+  /** The question shown on the confirm card. */
+  prompt: text("prompt").notNull(),
+  /** The message that led to it, for the undo batch. */
+  transcript: text("transcript"),
+  createdAt: createdAt(),
+});
 
 export const checkins = sqliteTable(
   "checkins",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { runUtterance } from "@/agent/runner";
-import { getLlm, getTranscriber } from "@/integrations/registry";
+import { revalidatePath } from "next/cache";
+import { isJournalTranscript, runChat } from "@/agent/runner";
+import { getTranscriber } from "@/integrations/registry";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { badRequest, withSession } from "@/server/http";
@@ -10,6 +11,10 @@ export const dynamic = "force-dynamic";
 /** Three minutes of compressed speech is well under this. */
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
+/**
+ * Turns Marco's mic recording into text, which the chat then sends like a typed message.
+ * Speech starting with "journal" is saved here as a private entry straight away, so its words never travel back.
+ */
 export const POST = withSession(async (req: Request) => {
   const transcriber = getTranscriber();
   if (!transcriber) return NextResponse.json({ error: "transcription_not_connected" }, { status: 503 });
@@ -24,6 +29,10 @@ export const POST = withSession(async (req: Request) => {
   } catch {
     return NextResponse.json({ error: "transcription_failed" }, { status: 502 });
   }
-  const result = await runUtterance(makeCtx(getDb()), transcript, "voice", getLlm());
-  return NextResponse.json(result);
+  if (isJournalTranscript(transcript)) {
+    const result = await runChat(makeCtx(getDb()), { text: transcript, source: "voice" }, null);
+    revalidatePath("/", "layout");
+    return NextResponse.json({ journal: result });
+  }
+  return NextResponse.json({ transcript });
 });

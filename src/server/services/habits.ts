@@ -1,11 +1,13 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, diffDays, isDateStr } from "@/domain/dates";
+import { type ConsistencyRange, habitConsistency } from "@/domain/consistency";
 import { computeStreak, habitDayStatuses, type HabitVersionInput, type StreakResult } from "@/domain/streaks";
 import type { Ctx } from "../clock";
-import { habitLogs, habitPauses, habits, habitVersions, LIFE_AREAS } from "../db/schema";
+import { habitGroups, habitLogs, habitPauses, habits, habitVersions } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
 import { ServiceError } from "./tasks";
+import { trackingStart } from "./tracking";
 
 export type HabitRow = typeof habits.$inferSelect;
 export type HabitVersionRow = typeof habitVersions.$inferSelect;
@@ -13,6 +15,8 @@ export type HabitVersionRow = typeof habitVersions.$inferSelect;
 export const EDIT_WINDOW_DAYS = 7;
 
 export interface HabitView extends HabitRow {
+  /** The habit's group, or null for No group. */
+  group: { id: number; name: string } | null;
   version: HabitVersionRow;
   versions: HabitVersionRow[];
   pauses: Array<typeof habitPauses.$inferSelect>;
@@ -24,9 +28,16 @@ function toVersionInput(v: HabitVersionRow): HabitVersionInput {
   return { effectiveFrom: v.effectiveFrom, kind: v.kind, target: v.target, unit: v.unit, frequency: v.frequency, timesPerWeek: v.timesPerWeek };
 }
 
-/** Loads habits with versions, pauses and logs, and computes streaks. Nothing about streaks is stored. */
+/**
+ * Loads habits with versions, pauses and logs, and computes streaks. Nothing about streaks is stored.
+ * Order is the page's: by group in the user's order, No group last, then by position within it.
+ */
 export function listHabits(ctx: Ctx, opts: { includeArchived?: boolean; ids?: number[] } = {}): HabitView[] {
+  const groups = ctx.db.select().from(habitGroups).orderBy(asc(habitGroups.position), asc(habitGroups.id)).all();
+  const rank = new Map(groups.map((g, i) => [g.id, i]));
+  const groupRank = (id: number | null) => (id === null ? groups.length : (rank.get(id) ?? groups.length));
   let rows = ctx.db.select().from(habits).orderBy(asc(habits.position), asc(habits.id)).all();
+  rows.sort((a, b) => groupRank(a.groupId) - groupRank(b.groupId));
   if (!opts.includeArchived) rows = rows.filter((h) => h.status === "active");
   if (opts.ids) rows = rows.filter((h) => opts.ids?.includes(h.id));
   if (rows.length === 0) return [];
@@ -47,7 +58,8 @@ export function listHabits(ctx: Ctx, opts: { includeArchived?: boolean; ids?: nu
     const ps = pauses.filter((p) => p.habitId === h.id);
     const ls = logs.filter((l) => l.habitId === h.id).map((l) => ({ date: l.date, amount: l.amount }));
     const streak = computeStreak({ versions: vs.map(toVersionInput), pauses: ps, logs: ls, today: ctx.today, weekStart: ctx.settings.weekStart });
-    out.push({ ...h, version: current, versions: vs, pauses: ps, streak, logs: ls });
+    const g = groups.find((x) => x.id === h.groupId);
+    out.push({ ...h, group: g ? { id: g.id, name: g.name } : null, version: current, versions: vs, pauses: ps, streak, logs: ls });
   }
   return out;
 }
@@ -58,6 +70,15 @@ export function getHabit(ctx: Ctx, id: number): HabitView | null {
 
 export function dayStatusesFor(h: HabitView, today: string) {
   return habitDayStatuses({ versions: h.versions.map(toVersionInput), pauses: h.pauses, logs: h.logs, today });
+}
+
+/** Daily consistency for the active habits, in their list order. Archived habits are left out: they have no archive date. */
+export function consistencyFor(ctx: Ctx, range: ConsistencyRange, all: HabitView[] = listHabits(ctx)) {
+  const active = all.filter((h) => h.status === "active");
+  return habitConsistency(
+    active.map((h) => ({ id: h.id, name: h.name, groupId: h.groupId, versions: h.versions.map(toVersionInput), pauses: h.pauses, logs: h.logs })),
+    { today: ctx.today, range, weekStart: ctx.settings.weekStart, start: trackingStart(ctx) },
+  );
 }
 
 const scheduleSchema = z
@@ -71,11 +92,26 @@ const scheduleSchema = z
   .refine((s) => s.kind === "yes_no" || (s.target && s.unit), { message: "Measured habits need a target and unit", path: ["target"] })
   .refine((s) => s.frequency === "daily" || s.timesPerWeek, { message: "Choose times a week", path: ["timesPerWeek"] });
 
+/** A note is optional; an empty one is stored as none. */
+const noteSchema = z
+  .string()
+  .trim()
+  .max(140)
+  .nullable()
+  .transform((v) => (v ? v : null));
+
 export const createHabitInput = z.object({
   name: z.string().trim().min(1).max(80),
-  area: z.enum(LIFE_AREAS),
+  /** Null or left out puts the habit under No group. */
+  groupId: z.number().int().positive().nullable().optional(),
+  note: noteSchema.optional(),
   schedule: scheduleSchema,
 });
+
+function assertGroup(ctx: Ctx, groupId: number | null | undefined) {
+  if (groupId == null) return;
+  if (!ctx.db.select({ id: habitGroups.id }).from(habitGroups).where(eq(habitGroups.id, groupId)).get()) throw new ServiceError("group_not_found");
+}
 
 function normaliseSchedule(s: z.infer<typeof scheduleSchema>) {
   return {
@@ -87,19 +123,21 @@ function normaliseSchedule(s: z.infer<typeof scheduleSchema>) {
   };
 }
 
-export function createHabit(ctx: Ctx, input: z.input<typeof createHabitInput>): HabitRow {
+export function createHabit(ctx: Ctx, input: z.input<typeof createHabitInput>, w: Writer = directWriter(ctx.db)): HabitRow {
   const data = createHabitInput.parse(input);
+  assertGroup(ctx, data.groupId);
   return ctx.db.transaction((tx) => {
     const last = tx.select({ p: habits.position }).from(habits).orderBy(desc(habits.position)).get();
-    const h = tx.insert(habits).values({ name: data.name, area: data.area, position: (last?.p ?? -1) + 1 }).returning().get();
-    tx.insert(habitVersions).values({ habitId: h.id, effectiveFrom: ctx.today, ...normaliseSchedule(data.schedule) }).run();
+    const h = w.insert("habits", { name: data.name, groupId: data.groupId ?? null, note: data.note ?? null, position: (last?.p ?? -1) + 1 }) as HabitRow;
+    w.insert("habit_versions", { habitId: h.id, effectiveFrom: ctx.today, ...normaliseSchedule(data.schedule) });
     return h;
   });
 }
 
 export const updateHabitInput = z.object({
   name: z.string().trim().min(1).max(80).optional(),
-  area: z.enum(LIFE_AREAS).optional(),
+  groupId: z.number().int().positive().nullable().optional(),
+  note: noteSchema.optional(),
   schedule: scheduleSchema.optional(),
 });
 
@@ -107,47 +145,50 @@ export const updateHabitInput = z.object({
  * Changing the schedule or target creates a new version from today. Earlier days keep the old rules.
  * A second change on the same day replaces that day's version.
  */
-export function updateHabit(ctx: Ctx, id: number, input: z.input<typeof updateHabitInput>): void {
+export function updateHabit(ctx: Ctx, id: number, input: z.input<typeof updateHabitInput>, w: Writer = directWriter(ctx.db)): void {
   const data = updateHabitInput.parse(input);
   const h = getHabit(ctx, id);
   if (!h) throw new ServiceError("habit_not_found");
+  assertGroup(ctx, data.groupId);
   ctx.db.transaction((tx) => {
-    if (data.name || data.area) {
-      tx.update(habits)
-        .set({ ...(data.name ? { name: data.name } : {}), ...(data.area ? { area: data.area } : {}) })
-        .where(eq(habits.id, id))
-        .run();
-    }
+    const patch: Partial<Pick<HabitRow, "name" | "groupId" | "note">> = {};
+    if (data.name && data.name !== h.name) patch.name = data.name;
+    if (data.groupId !== undefined && data.groupId !== h.groupId) patch.groupId = data.groupId;
+    if (data.note !== undefined && data.note !== h.note) patch.note = data.note;
+    if (Object.keys(patch).length) w.update("habits", id, patch);
     if (data.schedule) {
       const next = normaliseSchedule(data.schedule);
       const cur = h.version;
       const same = cur.kind === next.kind && cur.target === next.target && cur.unit === next.unit && cur.frequency === next.frequency && cur.timesPerWeek === next.timesPerWeek;
       if (same) return;
       const existing = tx.select().from(habitVersions).where(and(eq(habitVersions.habitId, id), eq(habitVersions.effectiveFrom, ctx.today))).get();
-      if (existing) tx.update(habitVersions).set(next).where(eq(habitVersions.id, existing.id)).run();
-      else tx.insert(habitVersions).values({ habitId: id, effectiveFrom: ctx.today, ...next }).run();
+      if (existing) w.update("habit_versions", existing.id, next);
+      else w.insert("habit_versions", { habitId: id, effectiveFrom: ctx.today, ...next });
     }
   });
 }
 
-export function pauseHabit(ctx: Ctx, id: number): void {
+export function pauseHabit(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): boolean {
   const h = getHabit(ctx, id);
   if (!h) throw new ServiceError("habit_not_found");
-  if (h.pauses.some((p) => p.endDate === null)) return;
-  ctx.db.insert(habitPauses).values({ habitId: id, startDate: ctx.today, endDate: null }).run();
+  if (h.pauses.some((p) => p.endDate === null)) return false;
+  w.insert("habit_pauses", { habitId: id, startDate: ctx.today, endDate: null });
+  return true;
 }
 
 /** Resuming makes today due again. A pause that started today is removed entirely. */
-export function resumeHabit(ctx: Ctx, id: number): void {
+export function resumeHabit(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): boolean {
   const open = ctx.db.select().from(habitPauses).where(eq(habitPauses.habitId, id)).all().find((p) => p.endDate === null);
-  if (!open) return;
+  if (!open) return false;
   const end = addDays(ctx.today, -1);
-  if (end < open.startDate) ctx.db.delete(habitPauses).where(eq(habitPauses.id, open.id)).run();
-  else ctx.db.update(habitPauses).set({ endDate: end }).where(eq(habitPauses.id, open.id)).run();
+  if (end < open.startDate) w.delete("habit_pauses", open.id);
+  else w.update("habit_pauses", open.id, { endDate: end });
+  return true;
 }
 
-export function setHabitStatus(ctx: Ctx, id: number, status: "active" | "archived"): void {
-  ctx.db.update(habits).set({ status }).where(eq(habits.id, id)).run();
+export function setHabitStatus(ctx: Ctx, id: number, status: "active" | "archived", w: Writer = directWriter(ctx.db)): void {
+  if (!ctx.db.select({ id: habits.id }).from(habits).where(eq(habits.id, id)).get()) throw new ServiceError("habit_not_found");
+  w.update("habits", id, { status });
 }
 
 export const logHabitInput = z.object({
@@ -181,28 +222,28 @@ export function logHabit(ctx: Ctx, input: z.input<typeof logHabitInput>, source:
   return { log, habit: h, alreadyDone: false };
 }
 
-/** Clears a day's logs for a habit. Used by the tap toggle and past day editing, never by the agent. */
-export function clearHabitDay(ctx: Ctx, habitId: number, date: string): void {
+/** Clears a day's logs for a habit. Returns how many logs were removed. */
+export function clearHabitDay(ctx: Ctx, habitId: number, date: string, w: Writer = directWriter(ctx.db)): number {
   assertEditable(ctx, date);
-  ctx.db
-    .delete(habitLogs)
+  const logs = ctx.db
+    .select({ id: habitLogs.id })
+    .from(habitLogs)
     .where(and(eq(habitLogs.habitId, habitId), eq(habitLogs.date, date)))
-    .run();
+    .all();
+  for (const l of logs) w.delete("habit_logs", l.id);
+  return logs.length;
 }
 
-/** Sets a measured day to an exact total, for past day editing. */
-export function setHabitDayAmount(ctx: Ctx, habitId: number, date: string, amount: number): void {
+/** Sets a measured day to an exact total, for past day editing. Each log goes through the writer, so Undo puts the day back. */
+export function setHabitDayAmount(ctx: Ctx, habitId: number, date: string, amount: number, w: Writer = directWriter(ctx.db)): void {
   assertEditable(ctx, date);
-  ctx.db.transaction((tx) => {
-    tx.delete(habitLogs)
+  ctx.db.transaction(() => {
+    const logs = ctx.db
+      .select({ id: habitLogs.id })
+      .from(habitLogs)
       .where(and(eq(habitLogs.habitId, habitId), eq(habitLogs.date, date)))
-      .run();
-    if (amount > 0) tx.insert(habitLogs).values({ habitId, date, amount, source: "manual" }).run();
-  });
-}
-
-export function reorderHabits(ctx: Ctx, orderedIds: number[]): void {
-  ctx.db.transaction((tx) => {
-    orderedIds.forEach((id, i) => tx.update(habits).set({ position: i }).where(eq(habits.id, id)).run());
+      .all();
+    for (const l of logs) w.delete("habit_logs", l.id);
+    if (amount > 0) w.insert("habit_logs", { habitId, date, amount, source: "manual" });
   });
 }

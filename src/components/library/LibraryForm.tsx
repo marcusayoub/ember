@@ -59,7 +59,7 @@ export function LibraryForm({
           <Field label={copy.library.quote} htmlFor="lib-quote">
             <Textarea id="lib-quote" name="body" rows={4} required defaultValue={values.body ?? ""} />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={copy.library.book} htmlFor="lib-book">
               <Input id="lib-book" name="source" defaultValue={values.source ?? ""} />
             </Field>
@@ -87,7 +87,7 @@ export function LibraryForm({
       <Field label={copy.library.tags} htmlFor="lib-tags">
         <Input id="lib-tags" name="tags" defaultValue={(values.tags ?? []).join(", ")} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={copy.library.area} htmlFor="lib-area">
           <Select id="lib-area" name="area" defaultValue={values.area ?? ""}>
             <option value="">{copy.library.noArea}</option>

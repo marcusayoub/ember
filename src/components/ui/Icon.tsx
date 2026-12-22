@@ -18,6 +18,11 @@ const paths = {
   search: "M4 4h10v10H4z M14 14l6 6",
   calendar: "M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4",
   home: "M3 11L12 3l9 8 M5 10v11h5v-6h4v6h5V10",
+  habits: "M4 11V6h14 M15 3l3 3-3 3 M20 13v5H6 M9 21l-3-3 3-3",
+  tasks: "M3 4h6v6H3z M13 7h8 M3 14h6v6H3z M13 17h8",
+  more: "M4 6h16 M4 12h16 M4 18h16",
+  /** Drag handle: two bars, so it never reads as the three bar More icon. */
+  grip: "M5 9h14 M5 15h14",
   goals: "M4 21V3 M4 4h14l-3 5 3 5H4",
   train: "M2 10v4 M5 7v10 M5 12h14 M19 7v10 M22 10v4",
   journal: "M5 3h12l2 2v16H5z M9 8h6 M9 12h6 M9 16h4",
@@ -26,6 +31,7 @@ const paths = {
   lock: "M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4",
   share: "M4 13v7h16v-7 M12 15V4 M7 9l5-5 5 5",
   heart: "M12 20L4 12V7l3-3h3l2 2 2-2h3l3 3v5z",
+  marco: "M3 4h18v12H11l-5 4v-4H3z M7 8h10 M7 12h6",
 } as const;
 
 export type IconName = keyof typeof paths;

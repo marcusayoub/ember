@@ -7,10 +7,13 @@ export interface LlmClient {
 }
 
 export interface LlmRequest {
-  system: string;
+  /** A plain string, or blocks: a stable cached block first, then today's details. */
+  system: string | Anthropic.TextBlockParam[];
   messages: Anthropic.MessageParam[];
   tools?: Anthropic.Tool[];
   maxTokens?: number;
+  /** A short limit for quick asks, such as a habit's group, with no retries. Default the client's 60 seconds and 2 retries. */
+  timeoutMs?: number;
 }
 
 export class LlmUnavailableError extends Error {
@@ -25,17 +28,25 @@ export function liveClaude(apiKey: string, model: string): LlmClient {
     kind: "live",
     async create(params) {
       try {
-        const res = await client.messages.create({
-          model,
-          max_tokens: params.maxTokens ?? 4096,
-          system: params.system,
-          messages: params.messages,
-          ...(params.tools ? { tools: params.tools } : {}),
-          // Logging should feel instant, so keep thinking short.
-          output_config: { effort: "low" },
-        });
+        // The tool list is long and the same on every request, so the last tool carries a cache breakpoint.
+        const tools = params.tools?.map((t, i, all) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" as const } } : t));
+        const res = await client.beta.messages.create(
+          {
+            model,
+            max_tokens: params.maxTokens ?? 4096,
+            system: params.system,
+            messages: params.messages as Anthropic.Beta.BetaMessageParam[],
+            ...(tools ? { tools: tools as Anthropic.Beta.BetaToolUnion[] } : {}),
+            // Chat should feel instant, so keep thinking short.
+            output_config: { effort: "low" },
+            // A false refusal is retried on a fallback model inside the same call, so the message is not lost.
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+          },
+          params.timeoutMs ? { timeout: params.timeoutMs, maxRetries: 0 } : undefined,
+        );
         if (res.stop_reason === "refusal") throw new LlmUnavailableError("refusal");
-        return res;
+        return res as unknown as Anthropic.Message;
       } catch (e) {
         if (e instanceof LlmUnavailableError) throw e;
         if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new LlmUnavailableError("auth");

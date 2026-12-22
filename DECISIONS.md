@@ -142,3 +142,118 @@ On a laptop, habits and tasks sit in two columns and the resurfaced item spans b
 11. Unit and integration tests write files to a throwaway temporary DATA_DIR.
 12. The server never runs from `.next`. `scripts/start.mjs` copies each build once into `.next-run/<build id>` and serves it from there, so a rebuild or a second server cannot change files under a running one. Copies no live server uses are removed on start. Each build gets one id used as both build id and `deploymentId`, so a page open from an older build reloads itself after a restart. Error boundaries reload once on errors that mean an older build (missing chunk, unknown server action), at most once per 30 seconds, and otherwise show Try again and Reload.
 13. Tasks can be deleted straight from any list, with an Undo bar. Delete stays off the agent's tool list.
+
+## After finish (20 Dec 2026)
+
+1. Saved workouts (`workout_routines`): a name, details as free text and the usual weekdays (ISO, Monday 1). The user decided sets are optional, replacing "log every set, rep and weight". A workout can be logged from a saved workout with no sets; the log page opens on the saved workout planned for its date and follows the date until one is picked. A workout needs a saved workout, an exercise or a note.
+2. A workout keeps the saved workout's name as it was when logged (`workouts.title`), so renaming or deleting a saved workout leaves history unchanged; delete clears the link in the same transaction, since SQLite cannot add the column with ON DELETE SET NULL.
+3. Logging the same saved workout twice for one day returns the first workout, so a double tap or a repeated voice note makes no duplicate. Train shows today's planned saved workouts with one tap to log each.
+4. The agent's `log_saved_workout` logs a saved workout by name, or the one planned that day when no name is given, and asks when none or several are planned. It writes through the action service, so Undo removes it.
+5. A day with a workout but no sets counts as trained. Strength and balance still use logged sets only. (This first applied to the heatmap, which item 8 replaced.)
+6. Grids that hold long user text set phone columns to `minmax(0, 1fr)`, so a long habit name cannot widen a page past the screen (which made iPhone zoom out and stop scrolling).
+7. The end to end server blanks every service key, because any key present selects the live service even in demo mode.
+8. The user replaced the 52 week heatmap with a week view (they disliked a grid reaching back to 2025 and squares meant to be tapped one by one). This week shows seven squares in the user's week start order with the saved workouts planned under each day: filled when trained, outlined when planned (not yet done or missed), faint on a rest day, fainter before the start; today has an outline. Finished weeks stack below as rows, newest first, eight shown and the rest of a year behind Older weeks. Nothing links to a day.
+9. The view starts at the earliest of the first workout and the day the first saved workout was saved, never after today. A saved workout counts as planned only from the day it was saved, so adding one later cannot turn earlier days into misses. Editing a saved workout's days does change past weeks, since plans are not versioned. New saved workouts take their created time from the app clock, so pinned test clocks agree.
+10. Counts are training days against planned days, so a workout on a rest day makes up a missed day in the same week, capped at the plan ("5 of 5" after six workouts). The line since the start counts today only once it is trained. Full weeks in a row count back from the latest finished week; the current week adds one once complete and never breaks the run, and weeks with nothing planned are skipped. All of it is computed from logs and never stored.
+
+## Navigation rework (20 Dec 2026)
+
+1. A review found Habits, Tasks and Calendar had no tab and were reached only by small links on Home, and no inner page had a back link (the home screen app has no browser back button). The user chose five tabs, Habits, Tasks, Goals, Journal and Train, with no Home; the app opens on Habits. `/` redirects to `/habits`.
+2. Habits holds today's habits, Consistency, all habits and the resurfaced library item. Tasks holds today, upcoming and Calendar; `/calendar` redirects to `/tasks#calendar`. The alignment line moved to Goals. `getHome` was removed.
+3. Library, Activity and Settings sit on a More page behind a labelled header link. The check in link shows its label when one is ready.
+4. `PageTitle` takes a `back` link with a fixed parent path, not browser history, so it works from a notification or a fresh launch.
+5. Habit consistency: due and done come from one place, `habitDayReader` in `src/domain/streaks.ts`, shared with streak history and health links. Weekly habits stay out of the daily line (they show done on logged days and count weeks met), seed logs count, and archived habits are left out because they have no archive date.
+6. Today's habits are headed by the date, such as "Sunday 20 Dec", not "Today" (the user's request).
+7. Every consistency view starts on the day the user started using the app and never shows a day before it: `trackingStart` in `src/server/services/tracking.ts` is the first day a habit, habit log, workout or saved workout exists, capped at today. For the user that is 20 Dec 2026. Habit consistency cuts its range there (the rolling line too), offers a longer range only when it would show more days, labels the average with the days shown and shows the daily line from the second day. The Train week view uses the same date.
+
+## Task categories (20 Dec 2026)
+
+1. `task_categories` (name, position, collapsed) and a nullable `tasks.category_id`. Open or closed is stored in the database rather than the browser, so the phone and the Mac agree and the page never renders open and then closes. Migration 0003 inserts the user's three starting categories.
+2. SQLite cannot add the column with ON DELETE SET NULL, so `deleteCategory` moves every task of the category (deleted ones too, so Undo cannot restore a dangling link) to the category picked in the confirmation, or to none, in the same transaction as the delete.
+3. Names are 1 to 60 characters and unique ignoring case. Reordering on Manage categories is up and down buttons; a move rewrites every position, so earlier ties cannot make it a no op. Since 21 Dec, categories and tasks also drag on the Tasks page (see Drag to reorder).
+4. Sections show today's tasks only; Upcoming stays by day and names the category on each row. The header counts today's open tasks. Tasks with no category (added from a goal or by voice without a category) appear under No category when there are any.
+5. The agent's `create_task` takes an optional category matched by name, asking when two match or none does. Category management is not offered to the agent.
+6. The user's existing tasks were assigned once by hand after the migration: the Apple internship to Entrepreneurship / Career, the rest to Life.
+
+
+## Marco (20 Dec 2026)
+
+1. The voice dock is replaced by Marco, a chat panel opened from a small button at the bottom right. It reuses the existing runner, Claude client (Sonnet 5.5, effort low), tools, batches and undo; `runUtterance` became `runChat` with history. VoiceDock is deleted and `/api/agent/voice` now only transcribes; a transcript starting with "journal" is still saved on the server before any model call.
+2. New tools live in `src/agent/toolsets` and call the same service functions as the screens. Services that wrote directly now take a `Writer` (default plain), so the screens and Marco share one code path and every Marco write is undoable. `Writer.delete` records the row, and undo puts it back with its id.
+3. Confirmation is enforced on the server, not by the prompt. A tool with a `confirm` check stores a `pending_actions` row and returns a card; only `/api/agent/confirm` runs it, in its own batch, deleting the row first so a double tap cannot run it twice. Rows expire after 10 minutes. No tool can resolve a pending action.
+4. History is kept in the browser's localStorage (key `marco-chat-v1`, last 50 messages) at the user's choice; the server stores none. Journal messages show only "Private journal entry" and are never sent back.
+5. Requests cache the tool list and a stable system block; today's date sits in a second block after the cache point. Server side refusal fallback (`fallbacks: "default"`) is on so a false refusal does not drop a message.
+6. Undo limits: deleting a library item cannot restore its tag links and keeps its file on disk; a Whoop sync cannot be undone.
+7. Kept away from Marco: calendar approve or dismiss, private journal read, share, edit or delete, export, Delete everything, disconnecting services, passphrase and log out.
+
+## Emotional design and fluidity (20 Dec 2026)
+
+1. One motion setup: `src/components/ui/motion.ts` holds the durations (fast 120, base 220, slow 360, celebrate 900 ms) and easings; globals.css repeats them as `--motion-*` and `--ease-*` with `motion-fast`, `motion-base` and `motion-slow` utilities. `tests/unit/motion.test.ts` keeps the two in step, checks the reduced motion rule and bans one off `duration-*` and `ease-*` classes. Under reduced motion every CSS animation and transition is cut to nothing; script motion checks `reducedMotion()`.
+2. One toast (`src/components/ui/Toast.tsx`), fixed above the bottom bar, replaces inline error notices and the inline Undo row after a task delete, so feedback never moves the page. A failed save rolls back and the toast names the item.
+3. Instant updates now also cover adding a task (it shows at once and its title goes back in the field if the save fails), the category header counts (the section and its rows share one state through `useTaskActions`), a habit's last 7 days, and Pause and Archive.
+4. Habit Consistency loads all three ranges with the page and switches on the client, keeping the choice in the address with `replaceState`.
+5. `src/app/(app)/loading.tsx` shows a placeholder with a title and rows of the real heights the moment a tab is tapped. A side effect: Next now prefetches every visible link up to that boundary, about 30 small requests per page.
+6. Swipe right on a task with a finger completes it, or reopens a done one. Only touch drags that are mostly sideways count, so scrolling is untouched; the trash button stays the only way to delete. Finished tasks stay in place, crossed out.
+7. Categories open and close with their height (`.collapsible`), then hide from taps and screen readers once closed.
+8. Visceral: the tick pops, sends out a square ring and reveals its check left to right (a clip, not a dashed stroke). When the last of today's habits is ticked, the rows light up in turn, a line runs across the list and "All done" stamps into the heading; nothing moves, and opening a page that is already done plays nothing. Marco's button shows idle, working (its two lines take turns) and done (a check, held until the panel opens when a reply lands while it is closed).
+9. Marco: archive_habit and update_settings now run at once with Undo in the reply; deletes and moving several tasks keep the confirm card. The panel slides in and new messages scroll smoothly.
+
+## Health today view (21 Dec 2026)
+
+1. `healthToday` in `src/domain/health.ts` builds the view from stored `whoop_days` rows and the local today, so it is pure and tested. Rows are already dated by local day (sleep, HRV and resting heart rate by the morning the sleep ended, strain by the day its cycle started).
+2. The 7 day line fills every date and leaves days without a row empty, so the line breaks there. The old 30 day charts skipped missing days, which squeezed the line instead of showing the gap.
+3. The 30 day average covers the 30 days before the day shown and leaves that day out, so today cannot pull the average toward itself. HRV and heart rate differences are whole numbers, strain keeps one decimal.
+4. Until today has sleep data the view shows yesterday with a label; the trend still ends today. Strain on today says "so far": the table does not store whether the cycle has closed, so "so far" follows the date.
+5. Rings are hand written SVG paths (`src/components/charts/Ring.tsx`), redrawn each frame on load, because the source guard bans dashed strokes and circle elements. The user asked for rings, so they are allowed as progress rings, not chart markers.
+6. The Health palette is scoped by the `.health` class, which redefines the theme colour variables, so Panel, MetricLine and text colours follow without changes. The rest of the app keeps its theme.
+7. `MetricLine` gained `highlight` (a short vertical line on one day) and `minValues` (one value is enough on a fixed scale). The agent's `get_health` still reads the 30 day averages, which stay in `healthView`.
+
+## Drag to reorder (21 Dec 2026)
+
+The user asked to drag task categories, and the tasks inside them, into their own order.
+
+1. `tasks.position` (migration 0005, default 0, so existing lists keep their id order). A new task takes the highest position plus one, so it lands at the end of whichever list shows it. Today and Upcoming sort by position then id; done tasks stay below open ones.
+2. A drop sends the whole list's order: `reorderTasks` writes 0 to n for the tasks named, and `reorderCategories` must name every category once. Only rows whose place changed are written, through the Writer.
+3. Dragging uses a handle (`DragHandle`, two bars, so it never reads as the three bar More icon) rather than a long press, because the row already has tap to open, swipe to complete and the tick, and a long press on iPhone selects text. The handle takes the touch (`touch-action: none`), so the page never scrolls under the finger; the rest of the row still scrolls and swipes.
+4. `useSortable` is hand written (no drag library): pointer events with capture, neighbours slide out of the way by transform, an item passes a neighbour once its leading edge crosses that neighbour's middle (so a tall open category passes a closed one quickly), and the page scrolls when the item is held near an edge, only in the direction of the drag.
+5. A focused handle moves its item with the up and down arrow keys and keeps focus; each move is announced in a polite live region (not role status, which the toast uses).
+6. Tasks move within their own list only. Moving a task to another category stays on the task page. Done tasks have no handle. Upcoming and goal lists have no handles.
+
+## Undo everything (21 Dec 2026)
+
+The user asked to be able to undo all of their own actions, including unlogging a workout.
+
+1. The user's own saves now go through the same action service as Marco's: `recordChange` opens a batch with source `app`, runs the change through the recording Writer in one transaction and stores a one line summary from `copy.undo`. Undo is the existing `undoBatch`, so one path undoes both.
+2. After a save the server action sets a short lived cookie (`pp_undo`, two minutes) with the batch id and message; the layout reads it and shows a toast with Undo. A cookie, not a return value, because most saves are forms that redirect. Activity lists every batch for 24 hours, marked You or Marco.
+3. Ticks and switches (habit yes or no, task done, pause, archive, share, milestone achieved, collapse, drag) are not recorded: tapping again is the undo, and a toast for each tap would be noise. Measured habit amounts are recorded.
+4. A logged workout on Train shows Logged; tapping it removes that workout from today (`unlogRoutineAction`) with Undo.
+5. Undo never destroys later work. A row changed since is skipped, and a row the batch created that now has rows depending on it (found from the schema's foreign keys) is kept, along with what it created with it, so undoing a log after sets were added keeps the workout.
+6. `library_item_tags` gained an id (migration 0006, unique on item and tag) so the Writer can record and reverse tag links. A deleted library file is kept on disk and only removed by the nightly backup job once nothing points at it, so a deleted PDF can come back.
+7. Not undoable: approving a calendar block (it writes to Google), connecting or disconnecting a service, Delete everything, sign in and out, and Whoop sync.
+
+## Habit groups and Habits page (21 Dec 2026)
+
+The user asked for a cleaner Habits page: one grouped list edited in place, a quick add with a suggested group, and a clearer consistency section.
+
+1. Habit groups replace the four fixed life areas for habits (migration 0007). `habit_groups` holds the user's groups; `habits.group_id` is nullable (No group) and `habits.area` is gone. The migration creates Physical, Spiritual, Entrepreneurship and Academic and moves each habit into its area's group. It drops the column with `ALTER TABLE DROP COLUMN` rather than drizzle's table rebuild, because rebuilding `habits` inside the migration transaction would cascade delete its logs, versions and pauses. Goals and library keep life areas.
+2. Deleting a group never deletes a habit: its habits, archived ones too, move to a group the user picks, or to No group when it is the last group. Group rows reuse the Tasks category controls (`NameListManager`, shared by both).
+3. Habits have an optional note, up to 140 characters, shown muted under the name. The 11 habit names were shortened with notes, as one undoable change.
+4. The list shows only habits due today, by group, under the date, a large X / Y and a bar. A tap anywhere on a row ticks it or clears it; a measured habit opens its amount box. A streak shows only from 2. All habits is gone: Edit shows every active habit, paused ones marked, with handles to drag within and between groups (a habit belongs to the heading above it), and Archived with Restore at the bottom.
+5. Add and edit share one sheet (`HabitSheet`, a native dialog). Only the name is required; a habit is daily, yes or no, unless More options says otherwise. A schedule or target change makes a version from today, as before. The edit sheet has Pause, Archive and Edit past days (the habit's page).
+6. Group suggestion: `POST /api/habits/suggest-group` asks the Marco model for one of the user's group names, with the habit name sent as JSON data, a 4 second limit and no retries. Only an exact group name counts (case, quotes and a closing full stop aside), so a suggestion can never create a group. The sheet asks 500 ms after typing stops, cancels older questions, preselects the answer as a chip marked Suggested, and never overrides a chip the user tapped. Slow, failed or no key means nothing is preselected, and Save never waits. A route rather than a server action, because server actions run one at a time and would hold up Save. Demo mode answers from keywords.
+7. Marco's habit tools take `group` by name and never create one; an unknown name gets a question listing the user's groups.
+8. Consistency: 7, 30 or 90 days, 30 by default; a longer range appears once it would show more days. Three tiles: the average with the change from the same number of days before, in words (none while those days reach before the start); the strongest habit; and the one that needs most work (ties go to more done and to more missed; when every habit is level both say All even). The chart waits for 7 days of history. Each habit is a strip under its group with its name in full above it, so 7 and 30 days fit a phone without sideways scrolling; done is turquoise, missed a dark fill, paused an outline, not due blank. Screen readers get one summary per habit rather than one cell per day.
+9. Marco's button shows the axolotl, made to look alive at the user's request. At rest a soft turquoise glow brightens and fades, with a faint pulse in the gills in step with it; one breath takes 4.5 seconds, about the pace of slow breathing, so it feels calm rather than flashy. While Marco works the breath quickens and it bobs; a reply ready adds a neon ring instead of filling the button, so the axolotl stays visible, and it breathes a little faster. All of it stops with reduced motion. The drawing is inline (`MarcoAxolotl`, the same shapes and colours as the user's `public/marco-axolotl.svg`, which is kept unchanged) because a picture loaded from a file cannot animate its gills on their own.
+
+## Calendar view and time zone picker (21 Dec 2026)
+
+The user asked for the Calendar section to be easier to read, and to be able to pick the time zone.
+
+1. One time zone for the whole app, the existing setting. The Calendar header shows it ("Dubai time") as a button that opens a picker: Use my phone's time zone, a search, and every zone with the current one first. Changing it there is the same undoable settings change as in Settings. Following the phone automatically was not chosen: tasks, habits and the calendar would stop agreeing on what today is during a trip.
+2. When the phone's zone differs from the app's, a banner offers Switch to it or Keep the app's. Keep is remembered on that device for that pair of zones.
+3. Layout: header with the date and zone, Up next, today as a timeline, the next 6 days as collapsed rows, then time blocks waiting for approval. Up next is the next timed event today that has not started (it reads Starting now for one minute), otherwise the first one tomorrow; the countdown ticks every 30 seconds in the browser.
+4. Timeline: one hour is 60 px in its own scroll box, scrolled on open so Now sits a third of the way down. Overlapping events share the width in columns. Hours before 6 fold into "X earlier events, tap to show"; before 6 in the morning the timeline starts at the current hour instead, so nothing still to come is folded. Finished events are dimmed, the one in progress is lighter, and the Now line is a solid turquoise line with a square tag.
+5. Titles written entirely in capitals are shown in sentence case, display only, a deliberate exception to never changing written text. Mixed case titles are left alone. Long titles are cut at the block's edge with a short fade, never an ellipsis; the sheet shows them in full.
+6. The event sheet (a native dialog) shows the full title, time, length and location, and the time in another zone: the zone the event was planned in when Google gives one, otherwise the phone's when it differs. Location and the event's zone are read from the same events response as before; the request is unchanged.
+7. The section has its own palette (`.cal` in globals.css), the same approach as Health.
+8. Demo events gained a run before 6, an all capitals title, an overlapping event with a long title, locations and an event planned in Los Angeles. Each sits before the block window or inside busy time, so proposed slots are unchanged.

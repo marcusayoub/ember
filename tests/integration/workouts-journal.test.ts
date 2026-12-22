@@ -59,7 +59,7 @@ describe("workouts", () => {
     expect(getWorkout(ctx, w.id)!.exercises[0]?.sets).toHaveLength(2);
   });
 
-  it("builds the strength line, radar and heatmap from working sets only", () => {
+  it("builds the strength line and radar from working sets only", () => {
     const { ctx } = setup();
     const bench = byName(ctx, "Bench press");
     createWorkout(ctx, { date: "2026-12-10", exercises: [{ exerciseId: bench.id, sets: [{ reps: 10, weightKg: 60, isWarmup: true }, { reps: 5, weightKg: 90 }] }] });
@@ -67,8 +67,6 @@ describe("workouts", () => {
     const charts = trainingCharts(ctx, { exerciseId: bench.id, range: "3m" });
     expect(charts.strength?.points.map((p) => p.value)).toEqual([105, 100]);
     expect(charts.radar.current.Chest).toBe(2);
-    const cell = charts.heatmap.weeks.flat().find((c) => c.date === "2026-12-10");
-    expect(cell?.sets).toBe(1);
   });
 
   it("the agent logs a workout in the user's unit, stores kilograms, and undo removes it", async () => {

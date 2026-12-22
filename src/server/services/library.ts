@@ -3,7 +3,9 @@ import { z } from "zod";
 import { lessOftenWeight, pickDailyItem, usefulWeight } from "@/domain/resurfacing";
 import type { Ctx } from "../clock";
 import { goals, LIBRARY_TYPES, LIFE_AREAS, libraryItems, libraryItemTags, libraryPages, tags } from "../db/schema";
+import { UNDO_WINDOW_MS } from "../actions/service";
 import { directWriter, type Writer } from "../actions/writer";
+import { removeOrphanFiles } from "../files";
 import { syncLibraryFts } from "./libraryIndex";
 import { ServiceError } from "./tasks";
 
@@ -30,14 +32,22 @@ export const libraryInput = z.object({
 
 export type LibraryInput = z.input<typeof libraryInput>;
 
-function setTags(ctx: Ctx, itemId: number, names: string[]): void {
+/**
+ * Sets an item's tags. Links go through the writer, so Undo restores them; the tag names themselves are a
+ * shared list that is only ever added to, since removing one could take it off other items.
+ */
+function setTags(ctx: Ctx, itemId: number, names: string[], w: Writer): void {
   const clean = [...new Set(names.map((n) => n.toLowerCase().replace(/\s+/g, " ").trim()).filter(Boolean))];
-  ctx.db.delete(libraryItemTags).where(eq(libraryItemTags.itemId, itemId)).run();
+  const wanted = new Set<number>();
   for (const name of clean) {
     ctx.db.insert(tags).values({ name }).onConflictDoNothing().run();
     const tag = ctx.db.select().from(tags).where(eq(tags.name, name)).get();
-    if (tag) ctx.db.insert(libraryItemTags).values({ itemId, tagId: tag.id }).onConflictDoNothing().run();
+    if (tag) wanted.add(tag.id);
   }
+  const links = ctx.db.select().from(libraryItemTags).where(eq(libraryItemTags.itemId, itemId)).all();
+  for (const l of links) if (!wanted.has(l.tagId)) w.delete("library_item_tags", l.id);
+  const have = new Set(links.map((l) => l.tagId));
+  for (const tagId of wanted) if (!have.has(tagId)) w.insert("library_item_tags", { itemId, tagId });
 }
 
 export function createLibraryItem(ctx: Ctx, input: LibraryInput, w: Writer = directWriter(ctx.db)): LibraryItemRow {
@@ -57,33 +67,39 @@ export function createLibraryItem(ctx: Ctx, input: LibraryInput, w: Writer = dir
     status: d.status,
     statusDetail: d.statusDetail ?? null,
   }) as LibraryItemRow;
-  if (d.pages.length) {
-    ctx.db
-      .insert(libraryPages)
-      .values(d.pages.map((p) => ({ itemId: item.id, pageNumber: p.pageNumber, text: p.text })))
-      .run();
-  }
-  setTags(ctx, item.id, d.tags);
+  for (const p of d.pages) w.insert("library_pages", { itemId: item.id, pageNumber: p.pageNumber, text: p.text });
+  setTags(ctx, item.id, d.tags, w);
   syncLibraryFts(ctx.db, item.id);
   return item;
 }
 
 export const libraryUpdate = libraryInput.pick({ title: true, body: true, author: true, source: true, comment: true, area: true, goalId: true, tags: true }).partial();
 
-export function updateLibraryItem(ctx: Ctx, id: number, input: z.input<typeof libraryUpdate>): void {
+export function updateLibraryItem(ctx: Ctx, id: number, input: z.input<typeof libraryUpdate>, w: Writer = directWriter(ctx.db)): void {
   const d = libraryUpdate.parse(input);
   const { tags: tagNames, ...rest } = d;
   const patch = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
-  if (Object.keys(patch).length) ctx.db.update(libraryItems).set(patch).where(eq(libraryItems.id, id)).run();
-  if (tagNames) setTags(ctx, id, tagNames);
+  if (!ctx.db.select({ id: libraryItems.id }).from(libraryItems).where(eq(libraryItems.id, id)).get()) throw new ServiceError("not_found");
+  if (Object.keys(patch).length) w.update("library_items", id, patch);
+  if (tagNames) setTags(ctx, id, tagNames, w);
   syncLibraryFts(ctx.db, id);
 }
 
-export function deleteLibraryItem(ctx: Ctx, id: number): string | null {
+/**
+ * Tag links and pages go through the writer too, so Undo restores the item whole. The file stays on disk for
+ * the undo window; removeOrphanFiles clears it after that.
+ */
+export function deleteLibraryItem(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): string | null {
   const item = getLibraryItem(ctx, id);
-  ctx.db.delete(libraryItems).where(eq(libraryItems.id, id)).run();
+  if (!item) return null;
+  ctx.db.transaction(() => {
+    const links = ctx.db.select({ id: libraryItemTags.id }).from(libraryItemTags).where(eq(libraryItemTags.itemId, id)).all();
+    for (const l of links) w.delete("library_item_tags", l.id);
+    for (const p of item.pages) w.delete("library_pages", p.id);
+    w.delete("library_items", id);
+  });
   syncLibraryFts(ctx.db, id);
-  return item?.filePath ?? null;
+  return item.filePath ?? null;
 }
 
 export function getLibraryItem(ctx: Ctx, id: number) {
@@ -196,11 +212,11 @@ export function dailyItem(ctx: Ctx) {
   return getLibraryItem(ctx, id);
 }
 
-export function rateResurfaced(ctx: Ctx, id: number, rating: "useful" | "less"): void {
+export function rateResurfaced(ctx: Ctx, id: number, rating: "useful" | "less", w: Writer = directWriter(ctx.db)): void {
   const item = ctx.db.select().from(libraryItems).where(eq(libraryItems.id, id)).get();
   if (!item) return;
   const weight = rating === "useful" ? usefulWeight(item.resurfacingWeight) : lessOftenWeight(item.resurfacingWeight);
-  ctx.db.update(libraryItems).set({ resurfacingWeight: weight }).where(eq(libraryItems.id, id)).run();
+  w.update("library_items", id, { resurfacingWeight: weight });
 }
 
 /**
@@ -233,4 +249,20 @@ export function itemsForGoal(ctx: Ctx, goalId: number) {
     .from(libraryItems)
     .where(and(eq(libraryItems.goalId, goalId)))
     .all();
+}
+
+/**
+ * A deleted item's file stays for the undo window, so Undo brings back a working item. Once no item refers
+ * to it and the window has passed, the nightly job removes it.
+ */
+export function removeOrphanLibraryFiles(ctx: Ctx): number {
+  const referenced = new Set(
+    ctx.db
+      .select({ filePath: libraryItems.filePath })
+      .from(libraryItems)
+      .all()
+      .map((r) => r.filePath)
+      .filter((f): f is string => Boolean(f)),
+  );
+  return removeOrphanFiles(referenced, new Date(ctx.now.getTime() - UNDO_WINDOW_MS));
 }

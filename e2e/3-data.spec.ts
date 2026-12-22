@@ -16,6 +16,6 @@ test("export downloads a zip, then delete everything returns to setup", async ({
   await page.fill("#passphrase", PASS);
   await page.fill("#confirm", PASS);
   await page.getByRole("button", { name: "Create and sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3399/");
+  await expect(page).toHaveURL("http://localhost:3399/habits");
   await expect(page.getByText("No habits yet")).toBeVisible();
 });

@@ -8,8 +8,10 @@ export function WorkoutSummary({ workout, unit }: { workout: WorkoutDetail; unit
   return (
     <Link href={`/train/${workout.id}`} className="block border-b border-line py-3 hover:bg-surface">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-body text-text">{formatDate(workout.date)}</span>
-        <span className="text-small text-muted">{copy.train.exerciseCount(workout.exercises.length)}</span>
+        <span className="shrink-0 text-body text-text">{formatDate(workout.date)}</span>
+        <span className={workout.title ? "clip-fade min-w-0 text-body text-text" : "text-small text-muted"}>
+          {workout.title || (workout.exercises.length ? copy.train.exerciseCount(workout.exercises.length) : copy.train.workout)}
+        </span>
       </div>
       <ul className="mt-1 space-y-0.5">
         {workout.exercises.map((e, i) => {

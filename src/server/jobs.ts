@@ -11,6 +11,7 @@ import { jobRuns } from "./db/schema";
 import { env } from "./env";
 import { runRollover } from "./services/tasks";
 import { backupNow } from "./services/data";
+import { removeOrphanLibraryFiles } from "./services/library";
 
 /** A job decides from the clock whether it is due and returns the run key to claim, or null. */
 export interface Job {
@@ -80,7 +81,7 @@ const whoopJob: Job = {
   },
 };
 
-/** Nightly copy of the database from 03:00 local time; the newest seven are kept. */
+/** Nightly copy of the database from 03:00 local time; the newest seven are kept. Files deleted more than a day ago go first. */
 const backupJob: Job = {
   name: "backup",
   due(ctx) {
@@ -88,6 +89,7 @@ const backupJob: Job = {
     return hour >= 3 ? `backup:${ctx.today}` : null;
   },
   async run(ctx) {
+    removeOrphanLibraryFiles(ctx);
     await backupNow(ctx.db, ctx.today);
   },
 };

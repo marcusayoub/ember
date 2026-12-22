@@ -37,7 +37,7 @@ function build() {
       () => liveGoogle(e.googleClientId, e.googleClientSecret, `${e.appUrl}/api/oauth/google/callback`),
       () => fakeGoogle(() => getSettings(getDb()).timezone),
     ),
-    whoop: pick<WhoopClient>(Boolean(e.whoopClientId && e.whoopClientSecret), () => liveWhoop(e.whoopClientId, e.whoopClientSecret, `${e.appUrl}/api/oauth/whoop/callback`), fakeWhoop),
+    whoop: pick<WhoopClient>(Boolean(e.whoopClientId && e.whoopClientSecret), () => liveWhoop(e.whoopClientId, e.whoopClientSecret, e.whoopRedirectUri), fakeWhoop),
     push: pick<PushSender>(Boolean(e.vapidPublicKey && e.vapidPrivateKey && e.vapidSubject), () => livePush(e.vapidPublicKey, e.vapidPrivateKey, e.vapidSubject), fakePush),
   };
 }

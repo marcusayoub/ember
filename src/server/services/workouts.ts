@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, gte, lt, lte, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, isDateStr } from "@/domain/dates";
-import { filterRange, heatmap, MUSCLE_GROUPS, radarTotals, strengthSeries, type StrengthRange } from "@/domain/training";
+import { filterRange, MUSCLE_GROUPS, radarTotals, strengthSeries, type StrengthRange } from "@/domain/training";
 import type { Ctx } from "../clock";
-import { exercises, workouts, workoutSets } from "../db/schema";
+import { exercises, workoutRoutines, workouts, workoutSets } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
 import { ServiceError } from "./tasks";
 
@@ -21,6 +21,8 @@ export const setInput = z.object({
 export const workoutInput = z.object({
   date: dateStr,
   notes: z.string().max(5000).default(""),
+  /** A saved workout this session follows. Sets are optional either way. */
+  routineId: z.number().int().positive().nullable().default(null),
   exercises: z
     .array(z.object({ exerciseId: z.number().int().positive(), sets: z.array(setInput).min(1).max(50) }))
     .max(30),
@@ -40,7 +42,7 @@ export const exerciseInput = z.object({
   isBodyweight: z.boolean().default(false),
 });
 
-export function createExercise(ctx: Ctx, input: z.input<typeof exerciseInput>): ExerciseRow {
+export function createExercise(ctx: Ctx, input: z.input<typeof exerciseInput>, w: Writer = directWriter(ctx.db)): ExerciseRow {
   const d = exerciseInput.parse(input);
   const existing = ctx.db
     .select()
@@ -48,7 +50,7 @@ export function createExercise(ctx: Ctx, input: z.input<typeof exerciseInput>): 
     .where(sql`lower(${exercises.name}) = lower(${d.name})`)
     .get();
   if (existing) return existing;
-  return ctx.db.insert(exercises).values({ ...d, isCustom: true }).returning().get();
+  return w.insert("exercises", { ...d, isCustom: true }) as unknown as ExerciseRow;
 }
 
 /** Adds exercises with their sets to a workout, after any exercises it already has. */
@@ -71,10 +73,18 @@ function insertSets(ctx: Ctx, workoutId: number, list: z.infer<typeof workoutInp
   return count;
 }
 
+/** The saved workout's link and name for a workout row; the name is kept as it was when logged. */
+function routineFields(ctx: Ctx, routineId: number | null): { routineId: number | null; title: string } {
+  if (routineId === null) return { routineId: null, title: "" };
+  const r = ctx.db.select().from(workoutRoutines).where(eq(workoutRoutines.id, routineId)).get();
+  if (!r) throw new ServiceError("not_found");
+  return { routineId: r.id, title: r.name };
+}
+
 export function createWorkout(ctx: Ctx, input: z.input<typeof workoutInput>, w: Writer = directWriter(ctx.db)): WorkoutRow {
   const d = workoutInput.parse(input);
   return ctx.db.transaction(() => {
-    const row = w.insert("workouts", { date: d.date, notes: d.notes }) as unknown as WorkoutRow;
+    const row = w.insert("workouts", { date: d.date, notes: d.notes, ...routineFields(ctx, d.routineId) }) as unknown as WorkoutRow;
     insertSets(ctx, row.id, d.exercises, w);
     return row;
   });
@@ -89,20 +99,29 @@ export function appendToWorkout(ctx: Ctx, date: string, list: z.input<typeof wor
   return { workout, sets };
 }
 
-/** A user edit replaces the whole workout in one transaction. */
-export function updateWorkout(ctx: Ctx, id: number, input: z.input<typeof workoutInput>): void {
+/** A user edit replaces the whole workout in one transaction; every set goes through the writer, so Undo restores the old one. */
+export function updateWorkout(ctx: Ctx, id: number, input: z.input<typeof workoutInput>, w: Writer = directWriter(ctx.db)): WorkoutRow {
   const d = workoutInput.parse(input);
-  ctx.db.transaction((tx) => {
-    const found = tx.select().from(workouts).where(eq(workouts.id, id)).get();
+  return ctx.db.transaction(() => {
+    const found = ctx.db.select().from(workouts).where(eq(workouts.id, id)).get();
     if (!found) throw new ServiceError("not_found");
-    tx.update(workouts).set({ date: d.date, notes: d.notes }).where(eq(workouts.id, id)).run();
-    tx.delete(workoutSets).where(eq(workoutSets.workoutId, id)).run();
-    insertSets(ctx, id, d.exercises, directWriter(ctx.db));
+    // Keep the name it was logged with unless the saved workout itself changed.
+    const routine = d.routineId === found.routineId ? { routineId: found.routineId, title: found.title } : routineFields(ctx, d.routineId);
+    const row = w.update("workouts", id, { date: d.date, notes: d.notes, ...routine }) as unknown as WorkoutRow;
+    const sets = ctx.db.select({ id: workoutSets.id }).from(workoutSets).where(eq(workoutSets.workoutId, id)).all();
+    for (const s of sets) w.delete("workout_sets", s.id);
+    insertSets(ctx, id, d.exercises, w);
+    return row;
   });
 }
 
-export function deleteWorkout(ctx: Ctx, id: number): void {
-  ctx.db.delete(workouts).where(eq(workouts.id, id)).run();
+/** Deletes the sets one by one through the writer, so Undo can bring the whole workout back. */
+export function deleteWorkout(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): void {
+  ctx.db.transaction(() => {
+    const sets = ctx.db.select({ id: workoutSets.id }).from(workoutSets).where(eq(workoutSets.workoutId, id)).all();
+    for (const s of sets) w.delete("workout_sets", s.id);
+    w.delete("workouts", id);
+  });
 }
 
 export interface WorkoutDetail extends WorkoutRow {
@@ -210,7 +229,6 @@ export function trainingCharts(ctx: Ctx, opts: { exerciseId?: number; range?: St
     strength = { lift, kind: series.kind, points: filterRange(series.points, opts.range ?? "3m", ctx.today) };
   }
   return {
-    heatmap: heatmap(recent, ctx.today, ctx.settings.weekStart),
     radar: radarTotals(recent, ctx.today),
     lifts: lifts.map((l) => ({ id: l.id, name: l.name })),
     strength,

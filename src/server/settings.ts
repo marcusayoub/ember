@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isValidTimeZone } from "@/domain/dates";
 import type { Db } from "./db";
 import { settings } from "./db/schema";
+import { directWriter, type Writer } from "./actions/writer";
 
 export type Settings = typeof settings.$inferSelect;
 
@@ -34,9 +35,9 @@ export const settingsUpdateSchema = z
 
 export type SettingsUpdate = z.infer<typeof settingsUpdateSchema>;
 
-export function updateSettings(db: Db, patch: SettingsUpdate): Settings {
+export function updateSettings(db: Db, patch: SettingsUpdate, w: Writer = directWriter(db)): Settings {
   getSettings(db);
   const parsed = settingsUpdateSchema.parse(patch);
-  if (Object.keys(parsed).length > 0) db.update(settings).set(parsed).where(eq(settings.id, 1)).run();
+  if (Object.keys(parsed).length > 0) w.update("settings", 1, parsed);
   return getSettings(db);
 }

@@ -5,11 +5,10 @@ import { copy } from "@/copy";
 import { Button, Field, Input, Notice, Select } from "@/components/ui";
 import type { ActionResult } from "@/app/(app)/actions";
 
-const AREAS = ["Physical", "Spiritual", "Academic", "Entrepreneurship"] as const;
-
 export interface HabitFormValues {
   name: string;
-  area: (typeof AREAS)[number];
+  groupId: number | null;
+  note: string | null;
   kind: "yes_no" | "measured";
   target: number | null;
   unit: string | null;
@@ -22,8 +21,10 @@ export function HabitForm({
   initial,
   submitLabel,
   showVersionNote,
+  groups,
 }: {
   action: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
+  groups: Array<{ id: number; name: string }>;
   initial?: HabitFormValues;
   submitLabel: string;
   showVersionNote?: boolean;
@@ -34,18 +35,22 @@ export function HabitForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={copy.habits.name} htmlFor="name">
           <Input id="name" name="name" defaultValue={initial?.name} required maxLength={80} />
         </Field>
-        <Field label={copy.habits.area} htmlFor="area">
-          <Select id="area" name="area" defaultValue={initial?.area ?? "Physical"}>
-            {AREAS.map((a) => (
-              <option key={a} value={a}>
-                {copy.areas[a]}
+        <Field label={copy.habits.group} htmlFor="groupId">
+          <Select id="groupId" name="groupId" defaultValue={initial ? String(initial.groupId ?? "") : String(groups[0]?.id ?? "")}>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
               </option>
             ))}
+            <option value="">{copy.habits.noGroup}</option>
           </Select>
+        </Field>
+        <Field label={copy.habits.note} htmlFor="note" hint={copy.habits.noteHint}>
+          <Input id="note" name="note" defaultValue={initial?.note ?? ""} maxLength={140} />
         </Field>
         <Field label={copy.habits.kind} htmlFor="kind">
           <Select id="kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value as "yes_no" | "measured")}>

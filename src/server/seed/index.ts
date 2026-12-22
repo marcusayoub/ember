@@ -39,7 +39,7 @@ function wipeContent(db: Db) {
     DELETE FROM actions; DELETE FROM action_batches; DELETE FROM checkins; DELETE FROM calendar_proposals;
     DELETE FROM library_fts; DELETE FROM library_item_tags; DELETE FROM tags; DELETE FROM library_pages; DELETE FROM library_items;
     DELETE FROM workout_sets; DELETE FROM workouts; DELETE FROM journal_entries; DELETE FROM whoop_days;
-    DELETE FROM habit_logs; DELETE FROM habit_pauses; DELETE FROM habit_versions; DELETE FROM habits;
+    DELETE FROM habit_logs; DELETE FROM habit_pauses; DELETE FROM habit_versions; DELETE FROM habits; DELETE FROM habit_groups;
     DELETE FROM tasks; DELETE FROM milestones; DELETE FROM goals; DELETE FROM job_runs;
   `);
 }
@@ -69,11 +69,14 @@ export function seedDemo(db: Db, now: Date, extras: SeedExtras = {}) {
     ensureExerciseCatalog(db);
 
     // Habits
-    const habit = (name: string, area: s.LifeArea, position: number) =>
-      db.insert(s.habits).values({ name, area, position, createdAt: iso(start) }).returning().get();
+    const groups = new Map(
+      ["Physical", "Spiritual", "Entrepreneurship", "Academic"].map((name, position) => [name, db.insert(s.habitGroups).values({ name, position }).returning().get().id]),
+    );
+    const habit = (name: string, group: string, position: number, note: string | null = null) =>
+      db.insert(s.habits).values({ name, groupId: groups.get(group)!, note, position, createdAt: iso(start) }).returning().get();
     const run = habit("Run", "Physical", 0);
     const reading = habit("Reading", "Academic", 1);
-    const pray = habit("Morning prayer", "Spiritual", 2);
+    const pray = habit("Morning prayer", "Spiritual", 2, "Before the phone");
     const deep = habit("Deep work", "Entrepreneurship", 3);
     const stretch = habit("Stretch", "Physical", 4);
 
@@ -164,6 +167,16 @@ export function seedDemo(db: Db, now: Date, extras: SeedExtras = {}) {
       { title: "Plan the 14 km long run", scheduledDate: today, originalDate: addDays(today, -1), rolloverCount: 1, lastRolloverDate: today, milestoneId: half16.id, createdAt: iso(addDays(today, -1), 7) },
       { title: "Buy groceries", scheduledDate: today, originalDate: today, createdAt: iso(today, 7) },
     );
+    // Today's tasks go into the starting categories from the migration, by name.
+    const categoryId = (name: string) => db.select().from(s.taskCategories).all().find((c) => c.name === name)?.id ?? null;
+    const categoryOf: Record<string, string> = {
+      "Send proposal to Northwind": "Entrepreneurship / Career",
+      "Statistics module 3 quiz": "Academics",
+      "File expense receipts": "Life",
+      "Plan the 14 km long run": "Life",
+      "Buy groceries": "Life",
+    };
+    for (const row of taskRows) if (row.scheduledDate === today && categoryOf[row.title]) row.categoryId = categoryId(categoryOf[row.title]!);
     db.insert(s.tasks).values(taskRows).run();
 
     // Workouts with gradual progress

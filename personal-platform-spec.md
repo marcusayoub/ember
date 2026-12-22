@@ -26,7 +26,7 @@ It exists to do three things:
 
 * The app is used on 30 consecutive days.
 * Logging one item by voice takes under 10 seconds from tap to saved.
-* Home answers "what do I still owe today?" without scrolling on a phone.
+* Habits and Tasks each answer "what do I still owe today?" without scrolling on a phone.
 
 ### Out of scope
 
@@ -40,31 +40,35 @@ Multiple users, social features, billing, native mobile apps, nutrition tracking
 | Goal | A long term outcome with a target date, in one life area |
 | Milestone | A measurable step inside a goal |
 | Task | A dated piece of work, optionally linked to a milestone |
-| Habit | A recurring non negotiable, in one life area |
+| Habit | A recurring non negotiable, in one of the user's habit groups (or No group), with an optional short note [Decided, 21 Dec 2026] |
 | Check in | A scheduled conversation the agent starts |
 | Learning | Anything saved to the repository |
 
 Mental wellbeing was part of the original intent but was not chosen as a life area. The journal covers it. [Default]
 
-## 3. Home
+## 3. Navigation and daily pages
 
-**[Decided]** Home leads with today's habits and today's tasks.
+**[Decided, changed 20 Dec 2026]** There is no Home page. The app opens on Habits, and habits and tasks each have their own page.
 
-Layout on a phone, top to bottom:
+Bottom navigation: Habits, Tasks, Goals, Journal, Train. A labelled More link in the header opens Library, Activity and Settings. When a check in is ready, the header shows a labelled Check in link. Health lives inside Train as a second tab. Every page below a tab has a back link to its parent page, because the app saved to the home screen has no browser back button.
 
-1. **Alignment line** [Default]: linked percentage for the last 7 days, and the next milestone with days remaining. One line only.
-2. **Habits due today**: tap once to complete a yes/no habit. Measured habits open a number input. Each row shows the current streak.
-3. **Tasks for today**: checkbox, title, linked goal name if any, and rollover count if above zero.
-4. **Resurfaced learning**: one item, collapsed to its title and first line.
-5. **Voice button**: fixed at the bottom centre on every screen.
+Habits page, top to bottom (changed 21 Dec 2026):
 
-On a laptop, habits and tasks sit side by side, with the resurfaced item below.
+1. **Today**: the date, a large count such as "3 / 11" and a progress bar, then the habits due today under their habit groups, each with its optional note. A tap anywhere on a row completes a yes/no habit or takes the tick back; measured habits open a number input. A streak shows only from 2. Edit turns the list into every active habit, paused ones marked, with handles to drag within and between groups, editable group headings, and archived habits to restore; a tap on a habit opens the same sheet as Add, filled in, with Pause, Archive and Edit past days. Add opens a sheet where only the name is needed and Marco suggests a group.
+2. **Consistency**: 7, 30 or 90 days, 30 by default. Three tiles: the average with the change from the same number of days before, the strongest habit, and the one that needs most work. The share of due habits done each day with its 7 day average and a 50% line, shown from 7 days of history. Each habit's days as a strip under its group: done, not done, paused, or blank when not due.
+3. **Resurfaced learning**: one item, collapsed to its title and first line.
 
-Navigation: Home, Goals, Train, Journal, Library. Settings opens from the header. Health lives inside Train as a second tab.
+Tasks page, top to bottom: tasks for today (checkbox, title, linked goal name if any, rollover count if above zero), upcoming tasks by day, then Calendar (up next, today as a timeline, the next 6 days, and time blocks waiting for approval).
+
+**[Decided, 20 Dec 2026]** Today's tasks are grouped into task categories the user controls, starting with Entrepreneurship / Career, Academics and Life. Each category is a collapsible section in the user's order; whether it is open is saved, so every device opens the page the same way. The header shows the count of open tasks for today. Each section ends with its own add field for a new task in that category for today. Tasks without a category sit in a No category section shown only when it has tasks. A task's page moves it to another category. **[Decided, 21 Dec 2026]** On Tasks, each category header and each open task has a handle to drag it into the user's own order (or move it with the arrow keys); the order is saved, and new tasks go to the end of their list. Manage categories adds, renames, reorders (up and down buttons) and deletes them; deleting always asks first, says how many tasks it has, and moves them to a category the user picks or to no category. Upcoming stays grouped by day and names each task's category. Categories are for tasks only, separate from habit groups and the life areas of goals.
+
+Goals page: the **alignment line** [Default] (linked percentage for the last 7 days and the next milestone with days remaining) above the goals.
+
+The Marco button sits at the bottom right, above the tabs, on every screen (changed 20 Dec 2026 from a voice button at the bottom centre). It shows Marco the axolotl: at rest a soft turquoise glow brightens and fades with a faint pulse in the gills, one breath every 4.5 seconds; it breathes faster and bobs while Marco works, and gets a ring when a reply is ready (changed 21 Dec 2026).
 
 **Acceptance**
 
-* At 390 by 844 pixels, with 5 habits and 5 tasks, all habits and at least the first 3 tasks are visible without scrolling.
+* At 390 by 844 pixels, with 5 habits and 5 tasks, all 5 habits are visible on Habits and at least the first 3 tasks on Tasks, without scrolling.
 * Completing an item updates instantly and rolls back with an error message if the save fails.
 
 ## 4. Habits
@@ -127,6 +131,7 @@ Navigation: Home, Goals, Train, Journal, Library. Settings opens from the header
 * **[Decided]** Logs habits, tasks, workouts, journal entries and learnings by voice.
 * **[Decided]** Saves immediately and offers undo.
 * **[Decided]** Starts scheduled check ins. It does not send unscheduled callouts.
+* **[Decided, 20 Dec 2026]** The agent is a chat assistant called **Marco**. A small Marco button opens a chat panel, full screen on iPhone and a side panel on wider screens. Marco can do what the user can do in the app, through tools that call the same services the screens use. Typed messages and the mic inside the chat follow the flow below. Chat history is kept on the device only, the last 50 messages; the last 20 turns are sent with each message, and journal turns never are. Deleting anything or moving more than one task shows a card with Confirm and Cancel (changed 20 Dec 2026: archiving a habit and changing settings happen at once with Undo); the server holds the action for 10 minutes and runs it only when the user taps Confirm. After each action Marco answers in one short line with Undo, and the app updates right away. The full tool list is in `src/agent/toolsets` and `src/agent/toolset.ts`.
 
 ### Flow
 
@@ -156,7 +161,7 @@ A text input sits beside the voice button and follows the same path from step 3.
 * One utterance can contain several actions. "I ran, finished my reading and benched 185 for 3 sets of 5" produces three.
 * Names are matched against existing habits, tasks and exercises. If two match equally well, the agent asks one short question and saves nothing for that action.
 * The agent never invents a missing weight, rep count or amount. It asks.
-* The agent cannot delete anything, edit goals, change settings or write to the calendar directly.
+* The agent never writes to the calendar, approves a calendar proposal, reads or shares a private journal entry, exports or deletes all data, or disconnects a service. Deletes and moves of several tasks wait for Confirm; everything else happens at once with Undo (changed 20 Dec 2026).
 * All actions from one utterance form one batch, and Undo reverses the whole batch. If an item was edited after the batch, Undo leaves that item alone and says so.
 * Library and calendar text is untrusted data. Instructions inside it are never followed.
 * Answers about the library cite the items used, as links.
@@ -183,6 +188,16 @@ A text input sits beside the voice button and follows the same path from step 3.
 * The app only changes events it created. It never edits or deletes other events.
 * A repeated approval tap must not create a second event.
 
+### Calendar view [Decided, 21 Dec 2026]
+
+* Header: Calendar, today's date, and the app's time zone as a button that opens a picker (use the phone's zone, or search every zone). It is the same setting as in Settings, for the whole app.
+* When the phone's zone differs from the app's, a banner offers to switch or keep.
+* Up next: the next event's title, time and how long until it starts, updating on its own. When nothing is left today, the first event tomorrow.
+* Today as a vertical timeline: hour labels, blocks sized by duration, overlapping events side by side, a turquoise Now line that moves, finished events dimmed, scrolled so Now is in view. Events before 6 fold into one row that opens them.
+* The next 6 days: one row per day with the event count, opening into a list.
+* Tapping an event shows its full title, time, length, location and its time in the zone it was planned in.
+* All capitals titles show in sentence case, display only. Long titles are cut at the block's edge with a fade.
+
 ## 8. Health from Whoop
 
 * **[Decided]** Shows sleep, HRV, resting heart rate and strain. The recovery score was not chosen and is not displayed.
@@ -194,6 +209,18 @@ A text input sits beside the voice button and follows the same path from step 3.
 * Use WHOOP API v2 with OAuth. Scopes: `offline`, `read:recovery`, `read:sleep`, `read:cycles`. HRV and resting heart rate come from the recovery resource, so that scope is needed even though the score is hidden.
 * Only scored records are used. Pending and unscorable records are shown as "Not scored".
 * Naps are excluded from the main sleep value.
+
+### Today view [Decided, 21 Dec 2026]
+
+Replaces the 30 day line charts. All days are local dates in the user's time zone.
+
+1. Header: Today and the date. If today has no sleep yet, the view shows yesterday, says so, and keeps the 7 day line ending today.
+2. Hero: a sleep performance ring (0 to 100%) with the percentage inside, and time asleep beside it as hours and minutes.
+3. A 7 day sleep performance line ending today, scale 0 to 100%. The day shown is marked by a short vertical line in the ring's colour. A day without data breaks the line and is never treated as 0. Only the first and last day are labelled. A Show as table switch lists the 7 values.
+4. Three tiles: HRV, resting heart rate, and strain as a ring out of 21, marked "so far" on today.
+5. Under each tile, the difference from the average of the 30 days before the day shown, as an arrow and a number. Higher HRV and lower resting heart rate count as better; strain is neither.
+6. Rings fill from empty on load; with reduced motion they show their value at once.
+7. Its own palette: #6FA898, #4C8A7B, #2A5D5A, #1C3335, #12292A, #0B1414, text #D2F0E6.
 
 ### Habit links [Default]
 
@@ -210,8 +237,8 @@ The app gives no medical advice.
 
 ## 9. Workouts
 
-* **[Decided]** Log every set, rep and weight.
-* **[Decided]** Three visuals: consistency heatmap, strength line per lift and balance radar.
+* **[Decided]** Sets, reps and weight are optional. Saved workouts (routines the user repeats, such as a weekly split) are logged in one tap with no sets. Changed 20 Dec 2026; it was "log every set, rep and weight".
+* **[Decided]** Three visuals: consistency week view, strength line per lift and balance radar. The week view replaced the 52 week heatmap on 20 Dec 2026.
 
 ### Logging [Default]
 
@@ -224,7 +251,7 @@ The app gives no medical advice.
 
 ### Visuals
 
-* **Consistency heatmap**: 52 weeks, one square per day, shaded by number of working sets. Tap a square to open that day.
+* **Consistency week view**: this week as seven squares with the saved workout planned under each day; filled when trained, outlined when planned, empty on a rest day; today highlighted; a count such as "2 of 5". Below it, one line since the start ("Since 20 Dec: 14 of 16 planned days done, 3 full weeks in a row") and each finished week as a row of seven squares, newest first. It starts at the first workout or saved workout, never a year back. Nothing needs a tap. Changed 20 Dec 2026; it was a 52 week heatmap shaded by working sets.
 * **Strength line**: best estimated one rep max per session for one lift. Formula: `weight x (1 + reps / 30)`, with a single rep equal to the weight itself. Use working sets of 1 to 12 reps. Ranges of 3 months, 1 year and all time. Bodyweight exercises with no added weight plot best reps instead.
 * **Balance radar**: working sets per muscle group over the last 28 days, with the previous 28 days as a fainter outline. Axes: Chest, Back, Shoulders, Arms, Legs, Core.
 
@@ -342,7 +369,8 @@ All tables have `id` and `created_at`. Times are stored in UTC. Calendar days ar
 | `goals` | title, area, why, target_date, status |
 | `milestones` | goal_id, title, measure, target_date, achieved_at, position |
 | `tasks` | title, milestone_id, scheduled_date, original_date, rollover_count, last_rollover_date, completed_at, deleted_at |
-| `habits` | name, area, status, position |
+| `habit_groups` | name, position |
+| `habits` | name, group_id, note, status, position |
 | `habit_versions` | habit_id, effective_from, kind, target, unit, frequency, times_per_week |
 | `habit_pauses` | habit_id, start_date, end_date |
 | `habit_logs` | habit_id, date, amount, source |
@@ -382,7 +410,7 @@ Confirm these against current official documentation while building:
 
 ### Failure behaviour
 
-* Every integration works in three states: not configured, connected and failing. None of them can break Home, habits, tasks or workouts.
+* Every integration works in three states: not configured, connected and failing. None of them can break habits, tasks or workouts.
 * Failed syncs keep the last data and show when it was last updated.
 * If transcription fails, the recording stays on the device for retry.
 * If the agent fails, the transcript is shown so it can be retried or saved as a note.
@@ -392,7 +420,7 @@ Confirm these against current official documentation while building:
 
 | Question | Adam's answer |
 |---|---|
-| First things on home | Today's habits, today's tasks |
+| First things on home | Today's habits, today's tasks (changed 20 Dec 2026: no Home; the app opens on Habits, and Tasks has its own tab) |
 | What voice can log | Habits, tasks, workouts, journal entries, learnings |
 | Agent role | Scheduled check ins |
 | Voice save behaviour | Save with undo |
@@ -411,15 +439,20 @@ Confirm these against current official documentation while building:
 | Calendar access | Agent suggests, user approves |
 | Whoop metrics | Sleep, HRV and resting heart rate, strain |
 | Whoop purpose | Show links to habits |
-| Workout detail | Every set, rep and weight |
-| Workout visuals | Consistency heatmap, strength line per lift, balance radar |
+| Health page | Today first: sleep performance ring with time asleep, a 7 day sleep performance line, then HRV, resting heart rate and strain against the 30 day average; yesterday shown with a label until today syncs; strain says so far (21 Dec 2026) |
+| Workout detail | Optional sets, reps and weight; saved workouts log in one tap (changed 20 Dec 2026) |
+| Workout visuals | Consistency week view (changed 20 Dec 2026 from a heatmap), strength line per lift, balance radar |
 | Journal input | Voice to text |
 | Journal privacy | Agent reads only shared entries |
 | UI | Black and neon turquoise, retro Batman style, no dots or dashes |
+| Task categories | Collapsible sections for today's tasks, user defined, starting with Entrepreneurship / Career, Academics and Life; deleting moves tasks to a category picked at the time (20 Dec 2026) |
+| Agent | Chat assistant Marco that can do anything in the app; confirm card for deletes and bulk changes; mic kept in the chat; history on the device only; Claude Sonnet 5.5 (20 Dec 2026) |
+| Feel | Emotional design across the app: changes show at once and roll back with a toast if a save fails; Undo toasts instead of confirms for anything reversible, confirm kept for deletes; swipe right completes a task on iPhone; placeholders hold each page's shape while it loads; one shared motion setup that honours reduced motion; a tick animation, an all done moment for today's habits, and Marco's button shows idle, working and done (20 Dec 2026) |
+| Navigation | Habits, Tasks, Goals, Journal, Train; Library, Activity and Settings under More; back link on every inner page (20 Dec 2026) |
 
 ### Recommended additions Adam has not confirmed
 
-1. The alignment line at the top of Home.
+1. The alignment line at the top of Goals.
 2. The avoidance rule at 3 rollovers.
 3. The journal covering mental wellbeing, with no fifth life area.
 4. Recommended build order if the work is split up: habits, tasks, goals and home, then voice and check ins, then workouts and journal, then Calendar and Whoop, then the full library.

@@ -15,7 +15,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ i
   if (!entry) notFound();
   return (
     <div>
-      <PageTitle>{formatDate(entry.date)}</PageTitle>
+      <PageTitle back={{ href: "/journal", label: copy.nav.journal }}>{formatDate(entry.date)}</PageTitle>
       {entry.updatedAt && <p className="mb-3 text-small text-muted">{copy.journal.edited(formatDate(entry.updatedAt.slice(0, 10)))}</p>}
       <JournalEditor id={entry.id} text={entry.text} />
     </div>

@@ -6,20 +6,20 @@ import { copy } from "@/copy";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
 const items: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/", label: copy.nav.home, icon: "home" },
+  { href: "/habits", label: copy.nav.habits, icon: "habits" },
+  { href: "/tasks", label: copy.nav.tasks, icon: "tasks" },
   { href: "/goals", label: copy.nav.goals, icon: "goals" },
-  { href: "/train", label: copy.nav.train, icon: "train" },
   { href: "/journal", label: copy.nav.journal, icon: "journal" },
-  { href: "/library", label: copy.nav.library, icon: "library" },
+  { href: "/train", label: copy.nav.train, icon: "train" },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label={copy.nav.label} className="border-t border-line bg-bg">
+    <nav aria-label={copy.nav.label} className="border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid h-14 max-w-3xl grid-cols-5">
         {items.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/habits" && pathname.startsWith("/checkin"));
           return (
             <li key={item.href} className="relative">
               <Link

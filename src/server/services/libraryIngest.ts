@@ -52,7 +52,7 @@ export async function saveLink(ctx: Ctx, input: z.input<typeof linkInput>, w: Wr
 export const pdfInput = common.extend({ title: z.string().trim().min(1).max(300), course: z.string().trim().max(300).optional() });
 
 /** Saves a PDF up to 25 MB with its text by page. A PDF with no text layer is kept and marked. */
-export async function savePdf(ctx: Ctx, file: Uint8Array, input: z.input<typeof pdfInput>): Promise<LibraryItemRow> {
+export async function savePdf(ctx: Ctx, file: Uint8Array, input: z.input<typeof pdfInput>, w: Writer = directWriter(ctx.db)): Promise<LibraryItemRow> {
   const d = pdfInput.parse(input);
   if (file.byteLength > PDF_MAX_BYTES) throw new IngestError("too_large");
   if (!looksLikePdf(file)) throw new IngestError("not_pdf");
@@ -70,7 +70,7 @@ export async function savePdf(ctx: Ctx, file: Uint8Array, input: z.input<typeof 
       tags: d.tags,
       area: d.area ?? null,
       goalId: d.goalId ?? null,
-    });
+    }, w);
   } catch (e) {
     removeFile(name);
     throw e;

@@ -1,32 +1,71 @@
 import { copy } from "@/copy";
-import { taskItem } from "@/components/home/views";
+import { CalendarSection } from "@/components/calendar/CalendarSection";
+import Link from "next/link";
+import { taskItem, taskItemWithCategory } from "@/components/home/views";
+import { CategoryBoard } from "@/components/tasks/CategoryBoard";
+import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
-import { PageTitle } from "@/components/ui";
+import { PageTitle, SectionHeading } from "@/components/ui";
 import { addDays, formatDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { upcomingTasks } from "@/server/services/tasks";
+import { listCategories } from "@/server/services/taskCategories";
+import { tasksForDate, upcomingTasks } from "@/server/services/tasks";
 
 export const dynamic = "force-dynamic";
 
-export default function UpcomingTasksPage() {
+export default function TasksPage() {
   const ctx = makeCtx(getDb());
-  const tasks = upcomingTasks(ctx);
-  const dates = [...new Set(tasks.map((t) => t.scheduledDate))];
+  const todayRows = tasksForDate(ctx, ctx.today);
+  const todayDone = todayRows.length > 0 && todayRows.every((t) => t.completedAt);
+  const categories = listCategories(ctx);
+  const uncategorised = todayRows.filter((t) => t.categoryId === null).map(taskItem);
+  const upcoming = upcomingTasks(ctx);
+  const dates = [...new Set(upcoming.map((t) => t.scheduledDate))];
   const tomorrow = addDays(ctx.today, 1);
   return (
-    <div className="flex flex-col gap-4">
-      <PageTitle>{copy.tasks.upcoming}</PageTitle>
-      <p className="prewrap text-small text-muted">{copy.tasks.upcomingIntro}</p>
-      <TaskList
-        tasks={tasks.map((t) => ({ ...taskItem(t), group: t.scheduledDate }))}
-        groups={dates.map((d) => ({
-          key: d,
-          heading: d === tomorrow ? `${copy.tasks.tomorrow}, ${formatDate(d)}` : formatDate(d),
-        }))}
-        emptyText={copy.tasks.noUpcoming}
-        showAdd={false}
-      />
+    <div className="flex flex-col gap-6">
+      <PageTitle>{copy.tasks.pageTitle}</PageTitle>
+
+      <section aria-labelledby="tasks-heading">
+        <SectionHeading
+          id="tasks-heading"
+          done={todayDone}
+          action={
+            <Link href="/tasks/categories" className="label flex h-11 items-center text-muted hover:text-text">
+              {copy.tasks.categories.manage}
+            </Link>
+          }
+        >
+          {copy.tasks.today}
+        </SectionHeading>
+        {categories.length === 0 && uncategorised.length === 0 && <TaskList tasks={[]} />}
+        <CategoryBoard
+          categories={categories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            collapsed: c.collapsed,
+            tasks: todayRows.filter((t) => t.categoryId === c.id).map(taskItem),
+          }))}
+        />
+        {uncategorised.length > 0 && <CategorySection category={{ id: null, name: copy.tasks.categories.none, collapsed: false }} tasks={uncategorised} />}
+      </section>
+
+      <section aria-labelledby="upcoming-heading" className="flex flex-col gap-2">
+        <SectionHeading id="upcoming-heading">{copy.tasks.upcoming}</SectionHeading>
+        <p className="prewrap text-small text-muted">{copy.tasks.upcomingIntro}</p>
+        <TaskList
+          tasks={upcoming.map((t) => ({ ...taskItemWithCategory(t), group: t.scheduledDate }))}
+          groups={dates.map((d) => ({
+            key: d,
+            heading: d === tomorrow ? `${copy.tasks.tomorrow}, ${formatDate(d)}` : formatDate(d),
+          }))}
+          emptyText={copy.tasks.noUpcoming}
+          showAdd={false}
+        />
+      </section>
+
+      <CalendarSection ctx={ctx} />
     </div>
   );
 }

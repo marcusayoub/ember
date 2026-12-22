@@ -1,29 +1,28 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { copy } from "@/copy";
 import { formatShortDate } from "@/domain/dates";
-import { Button, Input, Notice } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
 import { TickButton } from "@/components/ui/TickButton";
 import { archiveHabitAction, pauseHabitAction, setHabitDayAction } from "@/app/(app)/actions";
 
+/** Pause and archive switch at once and save in the background; a failed save rolls back with a toast. */
 export function PauseArchive({ habitId, paused, archived }: { habitId: number; paused: boolean; archived: boolean }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const call = (fn: () => Promise<{ error?: string }>) =>
+  const [state, set] = useOptimistic({ paused, archived }, (s, patch: Partial<{ paused: boolean; archived: boolean }>) => ({ ...s, ...patch }));
+  const [, start] = useTransition();
+  const toast = useToast();
+  const call = (patch: Partial<{ paused: boolean; archived: boolean }>, fn: () => Promise<{ error?: string }>) =>
     start(async () => {
-      const r = await fn();
-      setError(r.error ?? null);
+      set(patch);
+      const r = await fn().catch(() => ({ error: copy.app.saveFailed }));
+      if (r.error) toast({ message: r.error, tone: "alert" });
     });
   return (
     <div className="flex flex-wrap gap-2">
-      <Button disabled={pending} onClick={() => call(() => pauseHabitAction(habitId, !paused))}>
-        {paused ? copy.habits.resume : copy.habits.pause}
-      </Button>
-      <Button disabled={pending} onClick={() => call(() => archiveHabitAction(habitId, !archived))}>
-        {archived ? copy.habits.resume : copy.habits.archive}
-      </Button>
-      {error && <Notice tone="alert">{error}</Notice>}
+      <Button onClick={() => call({ paused: !state.paused }, () => pauseHabitAction(habitId, !state.paused))}>{state.paused ? copy.habits.resume : copy.habits.pause}</Button>
+      <Button onClick={() => call({ archived: !state.archived }, () => archiveHabitAction(habitId, !state.archived))}>{state.archived ? copy.habits.resume : copy.habits.archive}</Button>
     </div>
   );
 }
@@ -35,17 +34,19 @@ export interface PastDay {
 }
 
 /** Edit the last 7 days. Yes/no days toggle; measured days take an exact total. */
-export function PastDays({ habitId, days, kind, unit }: { habitId: number; days: PastDay[]; kind: "yes_no" | "measured"; unit: string | null }) {
+export function PastDays({ habitId, days: given, kind, unit }: { habitId: number; days: PastDay[]; kind: "yes_no" | "measured"; unit: string | null }) {
+  // Yes or no days switch at once; a failed save rolls back with a toast naming the day.
+  const [days, set] = useOptimistic(given, (list, c: { date: string; amount: number }) => list.map((d) => (d.date === c.date ? { ...d, amount: c.amount, complete: c.amount > 0 } : d)));
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const save = (date: string, amount: number) =>
     start(async () => {
-      const r = await setHabitDayAction(habitId, date, amount);
-      setError(r.error ?? null);
+      if (kind === "yes_no") set({ date, amount });
+      const r = await setHabitDayAction(habitId, date, amount).catch(() => ({ error: copy.app.saveFailed }));
+      if (r.error) toast({ message: r.error === copy.app.saveFailed ? copy.app.saveFailedNamed(formatShortDate(date)) : r.error, tone: "alert" });
     });
   return (
     <div className="flex flex-col gap-2">
-      {error && <Notice tone="alert">{error}</Notice>}
       <ul className="grid grid-cols-1 gap-px bg-line sm:grid-cols-7">
         {days.map((d) => (
           <li key={d.date} className="flex items-center justify-between gap-2 bg-surface px-2 py-1 sm:flex-col sm:py-2">
@@ -53,7 +54,6 @@ export function PastDays({ habitId, days, kind, unit }: { habitId: number; days:
             {kind === "yes_no" ? (
               <TickButton
                 done={d.complete}
-                disabled={pending}
                 label={d.complete ? copy.habits.doneOn(formatShortDate(d.date)) : copy.habits.notDoneOn(formatShortDate(d.date))}
                 onClick={() => save(d.date, d.complete ? 0 : 1)}
               />

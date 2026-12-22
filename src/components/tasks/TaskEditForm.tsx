@@ -8,9 +8,11 @@ import { type ActionResult, deleteTaskAction, updateTaskAction } from "@/app/(ap
 export function TaskEditForm({
   task,
   milestones,
+  categories,
 }: {
-  task: { id: number; title: string; scheduledDate: string; milestoneId: number | null };
+  task: { id: number; title: string; scheduledDate: string; milestoneId: number | null; categoryId: number | null };
   milestones: Array<{ id: number; title: string; goalTitle: string }>;
+  categories: Array<{ id: number; name: string }>;
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(updateTaskAction.bind(null, task.id), {});
   const [deleting, start] = useTransition();
@@ -19,7 +21,17 @@ export function TaskEditForm({
       <Field label={copy.tasks.title} htmlFor="title">
         <Input id="title" name="title" defaultValue={task.title} required maxLength={300} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Field label={copy.tasks.categories.category} htmlFor="categoryId">
+        <Select id="categoryId" name="categoryId" defaultValue={task.categoryId ? String(task.categoryId) : ""}>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+          <option value="">{copy.tasks.categories.none}</option>
+        </Select>
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={copy.tasks.date} htmlFor="scheduledDate">
           <Input id="scheduledDate" name="scheduledDate" type="date" defaultValue={task.scheduledDate} required />
         </Field>

@@ -4,6 +4,7 @@ import { goalProgress, milestoneProgress, nextMilestone } from "@/domain/alignme
 import { isDateStr } from "@/domain/dates";
 import type { Ctx } from "../clock";
 import { goals, LIFE_AREAS, milestones, tasks } from "../db/schema";
+import { directWriter, type Writer } from "../actions/writer";
 import { ServiceError } from "./tasks";
 
 export type GoalRow = typeof goals.$inferSelect;
@@ -31,49 +32,57 @@ export const milestoneInput = z.object({
   targetDate: optionalDate,
 });
 
-export function createGoal(ctx: Ctx, input: z.input<typeof goalInput>): GoalRow {
+export function createGoal(ctx: Ctx, input: z.input<typeof goalInput>, w: Writer = directWriter(ctx.db)): GoalRow {
   const d = goalInput.parse(input);
-  return ctx.db.insert(goals).values({ title: d.title, area: d.area, why: d.why, targetDate: d.targetDate ?? null, status: d.status ?? "active" }).returning().get();
+  return w.insert("goals", { title: d.title, area: d.area, why: d.why, targetDate: d.targetDate ?? null, status: d.status ?? "active" }) as GoalRow;
 }
 
-export function updateGoal(ctx: Ctx, id: number, input: Partial<z.input<typeof goalInput>>): void {
+export function updateGoal(ctx: Ctx, id: number, input: Partial<z.input<typeof goalInput>>, w: Writer = directWriter(ctx.db)): void {
   const d = goalInput.partial().parse(input);
   const patch = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
-  if (Object.keys(patch).length) ctx.db.update(goals).set(patch).where(eq(goals.id, id)).run();
+  if (!ctx.db.select({ id: goals.id }).from(goals).where(eq(goals.id, id)).get()) throw new ServiceError("goal_not_found");
+  if (Object.keys(patch).length) w.update("goals", id, patch);
 }
 
 export function deleteGoal(ctx: Ctx, id: number): void {
   ctx.db.delete(goals).where(eq(goals.id, id)).run();
 }
 
-export function createMilestone(ctx: Ctx, input: z.input<typeof milestoneInput>): MilestoneRow {
+export function createMilestone(ctx: Ctx, input: z.input<typeof milestoneInput>, w: Writer = directWriter(ctx.db)): MilestoneRow {
   const d = milestoneInput.parse(input);
   if (!ctx.db.select().from(goals).where(eq(goals.id, d.goalId)).get()) throw new ServiceError("goal_not_found");
   const last = ctx.db.select({ p: milestones.position }).from(milestones).where(eq(milestones.goalId, d.goalId)).orderBy(desc(milestones.position)).get();
-  return ctx.db
-    .insert(milestones)
-    .values({ goalId: d.goalId, title: d.title, measure: d.measure, targetDate: d.targetDate ?? null, position: (last?.p ?? -1) + 1 })
-    .returning()
-    .get();
+  return w.insert("milestones", { goalId: d.goalId, title: d.title, measure: d.measure, targetDate: d.targetDate ?? null, position: (last?.p ?? -1) + 1 }) as MilestoneRow;
 }
 
-export function updateMilestone(ctx: Ctx, id: number, input: Partial<Omit<z.input<typeof milestoneInput>, "goalId">>): void {
+function assertMilestone(ctx: Ctx, id: number): void {
+  if (!ctx.db.select({ id: milestones.id }).from(milestones).where(eq(milestones.id, id)).get()) throw new ServiceError("milestone_not_found");
+}
+
+export function updateMilestone(ctx: Ctx, id: number, input: Partial<Omit<z.input<typeof milestoneInput>, "goalId">>, w: Writer = directWriter(ctx.db)): void {
   const d = milestoneInput.omit({ goalId: true }).partial().parse(input);
   const patch = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
-  if (Object.keys(patch).length) ctx.db.update(milestones).set(patch).where(eq(milestones.id, id)).run();
+  assertMilestone(ctx, id);
+  if (Object.keys(patch).length) w.update("milestones", id, patch);
+}
+
+export function getMilestone(ctx: Ctx, id: number): MilestoneRow | null {
+  return ctx.db.select().from(milestones).where(eq(milestones.id, id)).get() ?? null;
 }
 
 /** Achievement is marked by hand: finishing the listed tasks does not prove the outcome. */
-export function setMilestoneAchieved(ctx: Ctx, id: number, achieved: boolean): void {
-  ctx.db
-    .update(milestones)
-    .set({ achievedAt: achieved ? ctx.now.toISOString() : null })
-    .where(eq(milestones.id, id))
-    .run();
+export function setMilestoneAchieved(ctx: Ctx, id: number, achieved: boolean, w: Writer = directWriter(ctx.db)): void {
+  assertMilestone(ctx, id);
+  w.update("milestones", id, { achievedAt: achieved ? ctx.now.toISOString() : null });
 }
 
-export function deleteMilestone(ctx: Ctx, id: number): void {
-  ctx.db.delete(milestones).where(eq(milestones.id, id)).run();
+/** Unlinks the milestone's tasks first, through the writer, so Undo can relink them. */
+export function deleteMilestone(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): void {
+  ctx.db.transaction(() => {
+    const linked = ctx.db.select({ id: tasks.id }).from(tasks).where(eq(tasks.milestoneId, id)).all();
+    for (const t of linked) w.update("tasks", t.id, { milestoneId: null });
+    w.delete("milestones", id);
+  });
 }
 
 export interface MilestoneView extends MilestoneRow {

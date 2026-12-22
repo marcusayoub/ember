@@ -2,14 +2,18 @@
 import { z } from "zod";
 import { copy } from "@/copy";
 import { formatTime } from "@/copy";
-import { addDays, formatDate, isDateStr, localDate } from "@/domain/dates";
+import { addDays, dayOfWeek, formatDate, isDateStr, localDate } from "@/domain/dates";
 import { proposeTimeBlock } from "@/server/services/calendar";
 import { healthView } from "@/server/services/health";
 import { openTasks } from "@/server/services/tasks";
 import { toKg, displayWeight } from "@/domain/units";
 import { appendToWorkout, listExercises, listWorkouts } from "@/server/services/workouts";
+import { listRoutines, logRoutine, routinesForDate } from "@/server/services/routines";
 import { defineTool, registerTool, type AgentTool } from "./tools";
 import { matchByName } from "./match";
+import "./toolsets/tasks";
+import "./toolsets/habits";
+import "./toolsets/more";
 
 const logWorkout = defineTool({
   name: "log_workout",
@@ -51,6 +55,40 @@ const logWorkout = defineTool({
   },
 });
 
+const logRoutineTool = defineTool({
+  name: "log_saved_workout",
+  description:
+    "Log one of the person's saved workouts (a routine they repeat, such as their Monday or kettlebell workout) for today or a stated date, without sets. Use it when they say they did a named or usual workout and give no sets. Omit routine to use the one planned for that day.",
+  writes: true,
+  schema: z.object({
+    routine: z.string().max(100).optional().describe("Name of the saved workout as they said it. Omit for the one planned that day."),
+    date: z.string().max(20).optional().describe("YYYY-MM-DD, today or yesterday. Omit for today."),
+  }),
+  run(input, { ctx, writer }) {
+    const raw = input.date?.trim().toLowerCase();
+    const date = !raw || raw === "today" ? ctx.today : raw === "yesterday" ? addDays(ctx.today, -1) : isDateStr(raw) ? raw : null;
+    if (!date || date > ctx.today) return { question: copy.ask.badDate };
+    const all = listRoutines(ctx);
+    if (all.length === 0) return { question: copy.ask.noRoutines };
+    let routine;
+    if (input.routine?.trim()) {
+      const m = matchByName(input.routine, all);
+      if (m.kind === "none") return { question: copy.ask.notFound("saved workout", input.routine) };
+      if (m.kind === "ambiguous") return { question: copy.ask.which("workout", m.options[0]?.name ?? "", m.options[1]?.name ?? "") };
+      routine = m.item;
+    } else {
+      const planned = routinesForDate(ctx, date);
+      if (planned.length === 0) return { question: copy.ask.noRoutineThatDay(copy.train.weekday(dayOfWeek(date))) };
+      if (planned.length > 1) return { question: copy.ask.which("workout", planned[0]?.name ?? "", planned[1]?.name ?? "") };
+      routine = planned[0]!;
+    }
+    const res = logRoutine(ctx, { routineId: routine.id, date }, writer);
+    if (!res.created) return { summary: copy.saved.routineAlready(routine.name) };
+    if (date === ctx.today) return { summary: copy.saved.routineLogged(routine.name) };
+    return { summary: copy.saved.routineLoggedFor(routine.name, formatDate(date)) };
+  },
+});
+
 const getWorkouts = defineTool({
   name: "get_workouts",
   description: "Read recent workouts with every set, in the person's weight unit.",
@@ -64,6 +102,7 @@ const getWorkouts = defineTool({
         unit,
         workouts: list.map((w) => ({
           date: w.date,
+          savedWorkout: w.title || null,
           exercises: w.exercises.map((e) => ({
             name: e.exercise.name,
             sets: e.sets.map((s) => ({ reps: s.reps, weight: Number(displayWeight(s.weightKg, unit)), warmup: s.isWarmup })),
@@ -75,6 +114,7 @@ const getWorkouts = defineTool({
 });
 
 registerTool(logWorkout as AgentTool);
+registerTool(logRoutineTool as AgentTool);
 registerTool(getWorkouts as AgentTool);
 
 const proposeTimeBlockTool = defineTool({

@@ -9,6 +9,7 @@ import { listHabits, logHabit } from "@/server/services/habits";
 import { createLibraryItem, searchLibrary } from "@/server/services/library";
 import { saveLink } from "@/server/services/libraryIngest";
 import { linkableMilestones } from "@/server/services/goals";
+import { listCategories } from "@/server/services/taskCategories";
 import { createTask, openTasks, rescheduleTask, ServiceError, setTaskDone, tasksForDate } from "@/server/services/tasks";
 import { listSharedJournalForAgent } from "./journalAccess";
 import { matchByName } from "./match";
@@ -35,7 +36,23 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
   writes: boolean;
   /** Async tools (ones that call another service first) set this and run outside the batch transaction. */
   async?: boolean;
+  /**
+   * Deletes and bulk changes return a confirm prompt here. The runner then saves the request as pending
+   * instead of running it, and only the person's Confirm tap runs it. Return null when no confirm is needed,
+   * or a question when the request can't be matched.
+   */
+  confirm?(input: z.infer<S>, ctx: Ctx): ConfirmCheck;
   run(input: z.infer<S>, t: ToolContext): ToolOutcome | Promise<ToolOutcome>;
+}
+
+export type ConfirmCheck = { prompt: string } | { question: string } | null;
+
+/** Matches a name, or returns the question to ask when there is no single match. */
+export function pick<T extends { name: string }>(kind: string, query: string, items: T[]): { item: T } | { question: string } {
+  const m = matchByName(query, items);
+  if (m.kind === "none") return { question: copy.ask.notFound(kind, query) };
+  if (m.kind === "ambiguous") return { question: copy.ask.which(kind, m.options[0]?.name ?? "", m.options[1]?.name ?? "") };
+  return { item: m.item };
 }
 
 export function defineTool<S extends z.ZodType>(t: AgentTool<S>): AgentTool<S> {
@@ -47,7 +64,7 @@ export function untrusted(text: string): { untrusted_content: string } {
   return { untrusted_content: text };
 }
 
-function parseDate(ctx: Ctx, raw: string | undefined): string | null {
+export function parseDate(ctx: Ctx, raw: string | undefined): string | null {
   if (!raw) return ctx.today;
   const r = raw.trim().toLowerCase();
   if (r === "today") return ctx.today;
@@ -57,7 +74,7 @@ function parseDate(ctx: Ctx, raw: string | undefined): string | null {
   return isDateStr(iso) ? iso : null;
 }
 
-const dateField = z.string().max(20).optional().describe("YYYY-MM-DD, or today, yesterday or tomorrow. Omit for today.");
+export const dateField = z.string().max(20).optional().describe("YYYY-MM-DD, or today, yesterday or tomorrow. Omit for today.");
 
 const logHabitTool = defineTool({
   name: "log_habit",
@@ -102,12 +119,13 @@ const logHabitTool = defineTool({
 
 const createTaskTool = defineTool({
   name: "create_task",
-  description: "Create a task for today or a stated date, optionally linked to a milestone by name.",
+  description: "Create a task for today or a stated date, optionally linked to a milestone by name and put in a task category by name.",
   writes: true,
   schema: z.object({
     title: z.string().min(1).max(300),
     date: dateField,
     milestone: z.string().max(200).optional().describe("Milestone name to link to, only if the person named one"),
+    category: z.string().max(60).optional().describe("Task category name, only if the person named one"),
   }),
   run(input, { ctx, writer }) {
     const date = parseDate(ctx, input.date);
@@ -120,9 +138,17 @@ const createTaskTool = defineTool({
       if (m.kind === "none") return { question: copy.ask.notFound("milestone", input.milestone) };
       milestoneId = m.item.id;
     }
-    const t = createTask(ctx, { title: input.title, scheduledDate: date, milestoneId }, writer);
-    if (date === ctx.today) return { summary: copy.saved.taskCreated(t.title) };
-    const when = date === addDays(ctx.today, 1) ? copy.tasks.tomorrowLower : formatDate(date);
+    let category: { id: number; name: string } | null = null;
+    if (input.category) {
+      const m = matchByName(input.category, listCategories(ctx));
+      if (m.kind === "ambiguous") return { question: copy.ask.which("category", m.options[0]?.name ?? "", m.options[1]?.name ?? "") };
+      if (m.kind === "none") return { question: copy.ask.notFound("category", input.category) };
+      category = m.item;
+    }
+    const t = createTask(ctx, { title: input.title, scheduledDate: date, milestoneId, categoryId: category?.id ?? null }, writer);
+    const when = date === ctx.today ? null : date === addDays(ctx.today, 1) ? copy.tasks.tomorrowLower : formatDate(date);
+    if (category) return { summary: copy.saved.taskCreatedIn(t.title, category.name, when) };
+    if (!when) return { summary: copy.saved.taskCreated(t.title) };
     return { summary: copy.saved.taskCreatedFor(t.title, when) };
   },
 });
@@ -136,10 +162,19 @@ function findOpenTask(ctx: Ctx, name: string) {
 
 const completeTaskTool = defineTool({
   name: "complete_task",
-  description: "Mark an open task as done, matched by its title.",
+  description: "Mark an open task as done, matched by its title. Set done to false to reopen a task done today.",
   writes: true,
-  schema: z.object({ task: z.string().min(1).max(300) }),
+  schema: z.object({ task: z.string().min(1).max(300), done: z.boolean().optional().describe("False to reopen a done task") }),
   run(input, { ctx, writer }) {
+    if (input.done === false) {
+      const doneToday = tasksForDate(ctx, ctx.today)
+        .filter((t) => t.completedAt)
+        .map((t) => ({ ...t, name: t.title }));
+      const p = pick("done task", input.task, doneToday);
+      if ("question" in p) return p;
+      setTaskDone(ctx, p.item.id, false, writer);
+      return { summary: copy.saved.taskReopened(p.item.title) };
+    }
     const m = findOpenTask(ctx, input.task);
     if (m.kind === "none") return { question: copy.ask.notFound("task", input.task) };
     if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
@@ -226,7 +261,7 @@ const searchLibraryTool = defineTool({
 
 const getTodayTool = defineTool({
   name: "get_today",
-  description: "Read today's habits with progress and streaks, and today's tasks.",
+  description: "Read today's habits with progress and streaks, today's tasks with their categories, and the task categories.",
   writes: false,
   schema: z.object({}),
   run(_input, { ctx }) {
@@ -246,7 +281,8 @@ const getTodayTool = defineTool({
             best: h.streak.best,
             streakUnit: h.streak.unit,
           })),
-        tasks: tasksForDate(ctx, ctx.today).map((t) => ({ title: t.title, done: Boolean(t.completedAt), goal: t.goalTitle, rolloverCount: t.rolloverCount })),
+        tasks: tasksForDate(ctx, ctx.today).map((t) => ({ title: t.title, done: Boolean(t.completedAt), category: t.categoryName, goal: t.goalTitle, rolloverCount: t.rolloverCount })),
+        categories: listCategories(ctx).map((c) => ({ name: c.name, openToday: c.openToday })),
       },
     };
   },

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { copy, formatMinutes, signedChange } from "@/copy";
+import { copy, formatMinutes, formatWeekdays, signedChange } from "@/copy";
 import { findBannedCharacters } from "@/domain/textClean";
 
 type Leaf = { path: string; value: string };
@@ -37,7 +37,19 @@ function collect(node: unknown, at: string, out: Leaf[]) {
 describe("interface copy", () => {
   const leaves: Leaf[] = [];
   collect(copy, "", leaves);
-  for (const v of [formatMinutes(460), formatMinutes(45), signedChange(-3), signedChange(2.5, "ms"), signedChange(0)]) {
+  for (const v of [formatMinutes(460), formatMinutes(45), signedChange(-3), signedChange(2.5, "ms"), signedChange(0), formatWeekdays([]), formatWeekdays([5]), formatWeekdays([2, 4]), formatWeekdays([1, 3, 5]), formatWeekdays([1, 2, 3, 4, 5, 6, 7]),
+    copy.train.weekCount({ planned: 5, trained: 2, done: 2 }), copy.train.weekCount({ planned: 0, trained: 1, done: 1 }),
+    copy.train.weekCountLabel({ planned: 5, trained: 2, done: 2 }), copy.train.weekCountLabel({ planned: 0, trained: 3, done: 3 }),
+    copy.train.weekRow("14 Dec"), copy.train.shortWeekday(3), copy.train.dayLabel("Mon", "21 Dec", ["Legs"], "Trained", true),
+    copy.train.sinceStart("20 Dec", { plannedDone: 14, plannedSoFar: 16, trainedDays: 15, fullWeeks: 3 }),
+    copy.train.sinceStart("20 Dec", { plannedDone: 1, plannedSoFar: 2, trainedDays: 1, fullWeeks: 0 }),
+    copy.train.sinceStart("20 Dec", { plannedDone: 0, plannedSoFar: 0, trainedDays: 2, fullWeeks: 0 }),
+    copy.train.sinceStart("20 Dec", { plannedDone: 0, plannedSoFar: 0, trainedDays: 0, fullWeeks: 0 }),
+    copy.tasks.reorder("Call mom"), copy.tasks.movedTo("Call mom", 2, 5),
+    copy.ask.habitGroup([]), copy.ask.habitGroup(["Physical"]), copy.ask.habitGroup(["Physical", "Spiritual", "Academic"]),
+    copy.habits.movedTo("Wake at 6", "Physical", 2, 5), copy.habits.groups.confirmDelete("Physical", 2), copy.habits.groups.confirmDeleteLast("Physical", 1), copy.habits.sheet.suggestedLong("Physical"),
+    copy.habits.consistency.change(8.4, 30), copy.habits.consistency.change(-5, 30), copy.habits.consistency.change(0.3, 7), copy.habits.consistency.chartSoon(2),
+    copy.habits.consistency.row("Sunlight", "62%", 18, 10, 2, 30), copy.habits.consistency.row("Sunlight", "None yet", 0, 0, 0, 7)]) {
     leaves.push({ path: "helper", value: v });
   }
 
@@ -93,12 +105,20 @@ describe("component source", () => {
     [/[…•·—–]/, "banned character in source"],
   ];
 
+  /**
+   * The round marker rule is about charts. Marco's axolotl is the user's own illustration, drawn inline so its gills
+   * can pulse, and its head, feet and cheeks are ellipses; it has no chart in it. Only that rule is lifted, only there.
+   */
+  const illustration: Record<string, string[]> = { "src/components/agent/MarcoAxolotl.tsx": ["round marker"] };
+
   it("has no dotted borders, ellipsis truncation, round chart markers or three dot icons", () => {
     const problems: string[] = [];
     for (const file of uiFiles) {
       const src = fs.readFileSync(file, "utf8");
+      const rel = path.relative(ROOT, file);
       for (const [re, label] of banned) {
-        if (re.test(src)) problems.push(`${path.relative(ROOT, file)}: ${label}`);
+        if (illustration[rel]?.includes(label)) continue;
+        if (re.test(src)) problems.push(`${rel}: ${label}`);
       }
     }
     expect(problems).toEqual([]);

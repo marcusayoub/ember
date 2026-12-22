@@ -6,6 +6,7 @@ import { HabitForm } from "@/components/habits/HabitForm";
 import { PageTitle, Panel, SectionHeading } from "@/components/ui";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
+import { listGroups } from "@/server/services/habitGroups";
 import { EDIT_WINDOW_DAYS, getHabit } from "@/server/services/habits";
 import { updateHabitAction } from "../../actions";
 
@@ -25,7 +26,7 @@ export default async function HabitPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>{h.name}</PageTitle>
+      <PageTitle back={{ href: "/habits", label: copy.nav.habits }}>{h.name}</PageTitle>
       <dl className="grid grid-cols-2 gap-px bg-line">
         <div className="bg-bg p-3">
           <dt className="label text-muted">{copy.habits.current}</dt>
@@ -48,9 +49,11 @@ export default async function HabitPage({ params }: { params: Promise<{ id: stri
           action={action}
           submitLabel={copy.habits.saveChanges}
           showVersionNote
+          groups={listGroups(ctx)}
           initial={{
             name: h.name,
-            area: h.area,
+            groupId: h.groupId,
+            note: h.note,
             kind: h.version.kind,
             target: h.version.target,
             unit: h.version.unit,

@@ -1,5 +1,8 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode, TextareaHTMLAttributes } from "react";
+
+import { copy } from "@/copy";
+import { Icon } from "./Icon";
 
 export { Icon, type IconName } from "./Icon";
 
@@ -27,22 +30,33 @@ export function SectionHeading({ children, done, action, id }: { children: React
   );
 }
 
-export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/** Page title. back links to the parent page by a fixed path, since the home screen app has no browser back button. */
+export function PageTitle({ children, action, back }: { children: ReactNode; action?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3 border-b border-line pb-2">
-      <h1 className="heading text-display font-extrabold">{children}</h1>
-      {action}
+    <div className="mb-4 border-b border-line pb-2">
+      {back && (
+        <Link href={back.href} aria-label={copy.nav.back(back.label)} className="label -ml-1 flex h-11 w-fit items-center gap-1 text-muted hover:text-text">
+          <Icon name="back" size={16} />
+          {back.label}
+        </Link>
+      )}
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="heading text-display font-extrabold">{children}</h1>
+        {action}
+      </div>
     </div>
   );
 }
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost" | "done";
 
 const variants: Record<Variant, string> = {
   primary: "bg-neon text-bg hover:brightness-110 font-semibold",
   secondary: "bg-surface text-text border border-line hover:border-muted",
   danger: "bg-bg text-alert border border-alert hover:bg-alert hover:text-bg",
   ghost: "bg-transparent text-text hover:bg-surface",
+  /** Something already done that a tap takes back, such as a logged workout. */
+  done: "bg-bg text-neon border border-neon hover:bg-surface",
 };
 
 export function Button({ variant = "secondary", className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
@@ -91,7 +105,7 @@ export function Field({ label, htmlFor, hint, error, children }: { label: string
 
 const control = "min-h-11 w-full border border-line bg-bg px-3 py-2 text-body text-text placeholder:text-muted focus:border-neon focus:outline-none";
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input className={cx(control, className)} {...rest} />;
 }
 
@@ -126,6 +140,27 @@ export function Sweep({ label }: { label: string }) {
     <div role="status" aria-label={label} className="relative h-[3px] w-24 overflow-hidden bg-line">
       <span className="sweep absolute inset-y-0 left-0 w-1/3 bg-neon" />
     </div>
+  );
+}
+
+/**
+ * The handle that drags an item to a new place in a list, from useSortable. It takes the touch, so the page
+ * does not scroll under the finger, and a focused handle moves its item with the arrow keys.
+ */
+export function DragHandle({ label, describedBy, className, ...rest }: ComponentProps<"button"> & { label: string; describedBy?: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={describedBy}
+      className={cx(
+        "flex h-12 w-10 shrink-0 cursor-grab touch-none select-none items-center justify-center text-muted [-webkit-touch-callout:none] hover:text-text active:cursor-grabbing active:text-neon",
+        className,
+      )}
+      {...rest}
+    >
+      <Icon name="grip" size={18} />
+    </button>
   );
 }
 

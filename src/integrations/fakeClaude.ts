@@ -1,4 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { guessGroup } from "@/domain/habitGroups";
+import { SUGGEST_GROUP_SYSTEM } from "@/server/services/habitSuggest";
 import type { LlmClient, LlmRequest } from "./claude";
 
 /**
@@ -57,6 +59,25 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     return out;
   }
 
+  // Whole message phrasings Marco's demo understands, checked before splitting into clauses.
+  let whole: RegExpMatchArray | null;
+  if ((whole = transcript.match(/^\s*add\s+['"]?(.+?)['"]?\s+to\s+(?:my\s+)?([A-Za-z][\w /]{1,40})\s*$/i)) && !/^(a\s+)?task\b/i.test(whole[1] ?? "")) {
+    out.push(toolUse("create_task", { title: whole[1], category: whole[2] }));
+    return out;
+  }
+  if ((whole = transcript.match(/^\s*check\s+off\s+(?:my\s+)?(.+?)\s*$/i))) {
+    out.push(toolUse("log_habit", { habit: whole[1], complete: true }));
+    return out;
+  }
+  if ((whole = transcript.match(/^\s*(?:delete|remove)\s+(?:the\s+task\s+|my\s+)?(.+?)\s*$/i)) && toolNames.has("delete_task")) {
+    out.push(toolUse("delete_task", { task: whole[1] }));
+    return out;
+  }
+  if ((whole = transcript.match(/^\s*move\s+everything\s+(?:left\s+)?(?:today\s+)?to\s+tomorrow\s*$/i)) && toolNames.has("move_tasks")) {
+    out.push(toolUse("move_tasks", { all_open_today: true, date: "tomorrow" }));
+    return out;
+  }
+
   for (const c of clauses(transcript)) {
     const l = c.toLowerCase();
     let m: RegExpMatchArray | null;
@@ -101,6 +122,12 @@ export function fakeClaude(): LlmClient {
   return {
     kind: "fake",
     async create(req) {
+      // A habit's group: a keyword guess from the user's own group names.
+      if (req.system === SUGGEST_GROUP_SYSTEM) {
+        const ask = lastUser(req);
+        const { habit, groups } = JSON.parse(typeof ask?.content === "string" ? ask.content : "{}") as { habit?: string; groups?: string[] };
+        return message([text(guessGroup(habit ?? "", groups ?? []) ?? "None")], "end_turn");
+      }
       const user = lastUser(req);
       const toolNames = new Set((req.tools ?? []).map((t) => t.name));
       // After tool results, finish with a short reply built from what the tools said.
@@ -110,8 +137,19 @@ export function fakeClaude(): LlmClient {
         for (const r of results) {
           const raw = typeof r.content === "string" ? r.content : "";
           try {
-            const parsed = JSON.parse(raw) as { summary?: string; question?: string; results?: Array<{ id: number; title: string }> };
-            if (parsed.question) lines.push(parsed.question);
+            const parsed = JSON.parse(raw) as {
+              summary?: string;
+              question?: string;
+              confirm_shown?: boolean;
+              results?: Array<{ id: number; title: string }>;
+              tasks?: Array<{ title: string; done: boolean }>;
+            };
+            if (parsed.confirm_shown) lines.push("Tap Confirm to go ahead");
+            else if (parsed.question) lines.push(parsed.question);
+            else if (parsed.tasks) {
+              const open = parsed.tasks.filter((t) => !t.done).map((t) => t.title);
+              lines.push(open.length ? `Still open today: ${open.join(", ")}` : "Nothing is left open today");
+            }
             else if (parsed.results) {
               lines.push(parsed.results.length ? parsed.results.slice(0, 3).map((x) => `[${x.title}](/library/${x.id})`).join(", ") : "Nothing in the library matches");
             } else if (parsed.summary) lines.push(parsed.summary);

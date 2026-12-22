@@ -12,7 +12,7 @@ export default function ActivityPage() {
   const batches = recentBatches(ctx.db, ctx.now).filter((b) => b.summary.length > 0);
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{copy.activity.title}</PageTitle>
+      <PageTitle back={{ href: "/more", label: copy.nav.more }}>{copy.activity.title}</PageTitle>
       <p className="whitespace-pre-line text-small text-muted">{copy.activity.intro}</p>
       {batches.length === 0 ? (
         <p className="text-body text-muted">{copy.activity.empty}</p>
@@ -22,7 +22,9 @@ export default function ActivityPage() {
             <Panel as="li" key={b.id} inner="p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="label text-muted">{copy.activity.at(formatTime(new Date(b.createdAt), ctx.settings.timezone))}</p>
+                  <p className="label text-muted">
+                    {copy.activity.at(formatTime(new Date(b.createdAt), ctx.settings.timezone))}, {b.source === "app" ? copy.activity.you : copy.activity.marco}
+                  </p>
                   <ul className={b.undoneAt ? "text-muted line-through" : "text-text"}>
                     {b.summary.map((s, i) => (
                       <li key={i} className="whitespace-pre-line text-body">

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   if (!isSetUp(getDb())) redirect("/setup");
-  if (await hasSession()) redirect("/");
+  if (await hasSession()) redirect("/habits");
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <div>

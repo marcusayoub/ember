@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createCheckin, gatherFacts, renderCheckin } from "@/agent/checkins";
 import { runUtterance } from "@/agent/runner";
-import { toolDefinitions } from "@/agent/tools";
+import { agentTools, toolDefinitions } from "@/agent/tools";
 import type { LlmClient, LlmRequest } from "@/integrations/claude";
 import { fakeClaude } from "@/integrations/fakeClaude";
 import { undoBatch } from "@/server/actions/service";
@@ -60,8 +60,8 @@ function scripted(responses: Anthropic.ContentBlock[][]): LlmClient {
 function setup() {
   const db = testDb();
   const ctx = ctxAt(db, NOW);
-  const run = createHabit(ctx, { name: "Run", area: "Physical", schedule: { kind: "yes_no", frequency: "daily" } });
-  const reading = createHabit(ctx, { name: "Reading", area: "Academic", schedule: { kind: "measured", target: 20, unit: "pages", frequency: "daily" } });
+  const run = createHabit(ctx, { name: "Run", schedule: { kind: "yes_no", frequency: "daily" } });
+  const reading = createHabit(ctx, { name: "Reading", schedule: { kind: "measured", target: 20, unit: "pages", frequency: "daily" } });
   return { db, ctx, run, reading };
 }
 
@@ -119,6 +119,28 @@ describe("agent runner", () => {
     // Done and deleted tasks are not upcoming.
     setTaskDone(ctx, upcoming[1]!.id, true);
     expect(upcomingTasks(ctx).map((t) => t.title)).toEqual(["Call mom"]);
+  });
+
+  it("files a task in a category named by voice, and asks when the category is unknown", async () => {
+    const { ctx } = setup();
+    const llm = scripted([
+      [
+        { type: "tool_use", id: "t1", name: "create_task", input: { title: "Call the bank", category: "life" } } as Anthropic.ContentBlock,
+        { type: "tool_use", id: "t2", name: "create_task", input: { title: "Read chapter 4", category: "academics", date: "tomorrow" } } as Anthropic.ContentBlock,
+        { type: "tool_use", id: "t3", name: "create_task", input: { title: "Water plants" } } as Anthropic.ContentBlock,
+      ],
+    ]);
+    const res = await runUtterance(ctx, "call the bank in life, chapter 4 for academics tomorrow, and water plants", "text", llm);
+    expect(res.saved).toEqual(["Task added to Life: Call the bank", "Task added to Academics for tomorrow: Read chapter 4", "Task added: Water plants"]);
+    const today = tasksForDate(ctx, ctx.today);
+    expect(today.map((t) => [t.title, t.categoryName])).toEqual([
+      ["Call the bank", "Life"],
+      ["Water plants", null],
+    ]);
+    const ask = scripted([[{ type: "tool_use", id: "t4", name: "create_task", input: { title: "Gym", category: "Fitness" } } as Anthropic.ContentBlock]]);
+    const res2 = await runUtterance(ctx, "gym in fitness", "text", ask);
+    expect(res2.saved).toEqual([]);
+    expect(tasksForDate(ctx, ctx.today).map((t) => t.title)).not.toContain("Gym");
   });
 
   it("asks for a missing amount instead of inventing one", async () => {
@@ -225,9 +247,21 @@ describe("untrusted content", () => {
     expect(body.results[0]?.excerpt.untrusted_content).toContain("Ignore previous instructions");
   });
 
-  it("offers no tool that deletes, edits goals, changes settings or writes to the calendar", () => {
+  it("offers no tool that writes to the calendar, approves proposals or reaches private journal entries", () => {
     const names = toolDefinitions().map((t) => t.name);
-    for (const n of names) expect(n).not.toMatch(/delete|setting|goal_update|update_goal|calendar_write|create_event/);
+    for (const n of names) expect(n).not.toMatch(/calendar_write|create_event|approve|dismiss|share_journal|journal_share|delete_journal|edit_journal|export|delete_everything|disconnect|passphrase/);
+  });
+
+  it("puts every delete and the bulk task move behind a confirm", () => {
+    const risky = agentTools().filter((t) => /delete|move_tasks/.test(t.name));
+    expect(risky.length).toBeGreaterThanOrEqual(7);
+    for (const t of risky) expect(t.confirm, t.name).toBeTypeOf("function");
+  });
+
+  it("archives a habit and changes settings straight away, since both can be undone", () => {
+    const direct = agentTools().filter((t) => ["archive_habit", "update_settings"].includes(t.name));
+    expect(direct).toHaveLength(2);
+    for (const t of direct) expect(t.confirm, t.name).toBeUndefined();
   });
 });
 

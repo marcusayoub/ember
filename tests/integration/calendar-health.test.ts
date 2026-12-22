@@ -107,7 +107,9 @@ describe("calendar proposals", () => {
 
   it("no agent module references the code that writes to Google", () => {
     const dir = path.join(process.cwd(), "src/agent");
-    for (const f of fs.readdirSync(dir)) {
+    const files = fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) {
       const src = fs.readFileSync(path.join(dir, f), "utf8");
       expect(src, f).not.toMatch(/approveProposal|insertEvent|getGoogle/);
     }

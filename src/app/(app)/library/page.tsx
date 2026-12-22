@@ -24,7 +24,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const daily = q ? null : dailyItem(ctx);
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle
+      <PageTitle back={{ href: "/more", label: copy.nav.more }}
         action={
           <LinkButton href="/library/new" variant="primary">
             <Icon name="plus" size={16} />

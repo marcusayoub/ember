@@ -1,4 +1,4 @@
-import { addDays, zonedDateTimeToUtc } from "@/domain/dates";
+import { addDays, isValidTimeZone, zonedDateTimeToUtc } from "@/domain/dates";
 import type { Interval } from "@/domain/freeSlots";
 import { ReauthRequired } from "./tokens";
 
@@ -21,6 +21,10 @@ export interface CalendarEvent {
   start: Date;
   end: Date;
   allDay: boolean;
+  /** Where the event is, as written in Google. Untrusted text, shown as data. */
+  location?: string | null;
+  /** The zone the event was planned in: the event's own, else its calendar's. */
+  timeZone?: string | null;
 }
 
 export interface TokenResponse {
@@ -51,6 +55,8 @@ export interface GoogleCalendar {
 }
 
 const API = "https://www.googleapis.com/calendar/v3";
+
+const zoneOrNull = (tz: string | undefined) => (tz && isValidTimeZone(tz) ? tz : null);
 
 export function liveGoogle(clientId: string, clientSecret: string, redirectUri: string, fetchImpl: typeof fetch = fetch): GoogleCalendar {
   const tokenCall = async (body: Record<string, string>): Promise<TokenResponse> => {
@@ -103,7 +109,10 @@ export function liveGoogle(clientId: string, clientSecret: string, redirectUri: 
     },
     async listEvents(token, calendarId, from, to) {
       const p = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "250" });
-      const { status, body } = await api<{ items?: Array<{ id: string; summary?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }> }>(
+      const { status, body } = await api<{
+        timeZone?: string;
+        items?: Array<{ id: string; summary?: string; status?: string; location?: string; start?: { dateTime?: string; date?: string; timeZone?: string }; end?: { dateTime?: string; date?: string } }>;
+      }>(
         token,
         `/calendars/${encodeURIComponent(calendarId)}/events?${p}`,
       );
@@ -120,6 +129,8 @@ export function liveGoogle(clientId: string, clientSecret: string, redirectUri: 
             start: new Date(e.start?.dateTime ?? `${e.start?.date}T00:00:00Z`),
             end: new Date(e.end?.dateTime ?? `${e.end?.date ?? e.start?.date}T00:00:00Z`),
             allDay,
+            location: e.location?.trim().slice(0, 500) || null,
+            timeZone: zoneOrNull(e.start?.timeZone ?? body.timeZone),
           };
         });
     },
@@ -148,10 +159,28 @@ export function fakeGoogle(tz: () => string): GoogleCalendar {
   const inserted = new Map<string, CalendarEvent>();
   const daily = (date: string): CalendarEvent[] => {
     const z = tz();
-    const mk = (id: string, title: string, s: string, e: string, cal = "primary") => ({ id: `${id}${date.replace(/\D/g, "")}`, calendarId: cal, title, start: zonedDateTimeToUtc(date, s, z), end: zonedDateTimeToUtc(date, e, z), allDay: false });
+    const mk = (id: string, title: string, s: string, e: string, cal = "primary", extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
+      id: `${id}${date.replace(/\D/g, "")}`,
+      calendarId: cal,
+      title,
+      start: zonedDateTimeToUtc(date, s, z),
+      end: zonedDateTimeToUtc(date, e, z),
+      allDay: false,
+      location: null,
+      timeZone: z,
+      ...extra,
+    });
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
-    if (dow === 0 || dow === 6) return [mk("brunch", "Brunch with family", "11:00", "12:30")];
-    return [mk("standup", "Team standup", "09:30", "09:45", "work"), mk("lecture", "Statistics lecture", "13:00", "14:30"), mk("gym", "Gym class", "18:00", "19:00")];
+    if (dow === 0 || dow === 6) return [mk("brunch", "Brunch with family", "11:00", "12:30", "primary", { location: "Marina Walk" })];
+    // Every extra event sits before the block window or inside busy time, so free slots stay the same.
+    return [
+      mk("run", "MORNING RUN", "05:00", "05:45"),
+      mk("standup", "Team standup", "09:30", "09:45", "work"),
+      mk("lecture", "Statistics lecture", "13:00", "14:30", "primary", { location: "Room 204, Main building" }),
+      mk("office", "Office hours with Professor Hamdan about the final project and the reading list", "13:30", "14:15"),
+      mk("gym", "Gym class", "18:00", "19:00", "primary", { location: "Campus gym" }),
+      mk("call", "Call with Sam", "18:30", "19:00", "primary", { timeZone: "America/Los_Angeles" }),
+    ];
   };
   const eventsBetween = (from: Date, to: Date) => {
     const out: CalendarEvent[] = [];

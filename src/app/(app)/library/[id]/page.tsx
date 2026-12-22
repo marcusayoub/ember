@@ -21,7 +21,7 @@ export default async function LibraryItemPage({ params, searchParams }: { params
   const editing = sp.edit === "1";
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle action={<Tag>{copy.library[item.type]}</Tag>}>
+      <PageTitle back={{ href: "/library", label: copy.nav.library }} action={<Tag>{copy.library[item.type]}</Tag>}>
         <span className="block break-words normal-case">{item.title}</span>
       </PageTitle>
       {item.status === "unreadable" && <Notice tone="alert">{copy.library.statusUnreadable(copy.library.reasons[item.statusDetail ?? "network"] ?? copy.library.reasons.network!)}</Notice>}
@@ -30,7 +30,7 @@ export default async function LibraryItemPage({ params, searchParams }: { params
         <LibraryForm type={item.type} itemId={item.id} values={item} areas={LIFE_AREAS} goals={goals} />
       ) : (
         <>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-small">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-small">
             {item.author && (
               <>
                 <dt className="text-muted">{copy.library.author}</dt>

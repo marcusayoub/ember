@@ -15,7 +15,7 @@ export default async function NewLibraryItemPage({ searchParams }: { searchParam
   const goals = listGoals(makeCtx(getDb()), { status: "active" }).map((g) => ({ id: g.id, title: g.title }));
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{copy.library.add}</PageTitle>
+      <PageTitle back={{ href: "/library", label: copy.nav.library }}>{copy.library.add}</PageTitle>
       <nav aria-label={copy.library.typeLabel} className="flex border-b border-line">
         {LIBRARY_TYPES.map((t) => (
           <Link key={t} href={`/library/new?type=${t}`} aria-current={t === type ? "page" : undefined} className={cx("label relative flex h-11 items-center px-3", t === type ? "text-text" : "text-muted hover:text-text")}>

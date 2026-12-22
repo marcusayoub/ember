@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "pp_session";
-const PUBLIC_PATHS = ["/login", "/setup", "/offline", "/api/health"];
+const PUBLIC_PATHS = ["/login", "/setup", "/offline", "/privacy", "/api/health"];
 
 function sameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get("origin");

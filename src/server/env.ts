@@ -19,6 +19,12 @@ export function env() {
     googleClientSecret: e.GOOGLE_CLIENT_SECRET ?? "",
     whoopClientId: e.WHOOP_CLIENT_ID ?? "",
     whoopClientSecret: e.WHOOP_CLIENT_SECRET ?? "",
+    /**
+     * Whoop only accepts https redirect addresses, so it can use its own address (such as the Tailscale one)
+     * while everything else stays on APP_URL. Empty means APP_URL.
+     */
+    whoopRedirectUri: e.WHOOP_REDIRECT_URI || `${(e.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/api/oauth/whoop/callback`,
+    whoopOwnOrigin: Boolean(e.WHOOP_REDIRECT_URI),
     vapidPublicKey: e.VAPID_PUBLIC_KEY ?? "",
     vapidPrivateKey: e.VAPID_PRIVATE_KEY ?? "",
     vapidSubject: e.VAPID_SUBJECT ?? "",
@@ -29,3 +35,12 @@ export function env() {
 }
 
 export type Env = ReturnType<typeof env>;
+
+/**
+ * Where Whoop's Connect button starts. With its own redirect address, the flow starts on that address,
+ * so the state cookie is set on the same host Whoop sends the person back to.
+ */
+export function whoopStartHref(): string {
+  const e = env();
+  return e.whoopOwnOrigin ? `${new URL(e.whoopRedirectUri).origin}/api/oauth/whoop/start` : "/api/oauth/whoop/start";
+}

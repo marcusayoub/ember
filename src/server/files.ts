@@ -28,3 +28,24 @@ export function removeFile(name: string | null): void {
   const full = resolveFile(name);
   if (full) fs.rmSync(full, { force: true });
 }
+
+/** Marks a file as just let go of, so the orphan sweep keeps it for the whole undo window from now. */
+export function touchFile(name: string | null, now: Date): void {
+  if (!name) return;
+  const full = resolveFile(name);
+  if (full) fs.utimesSync(/*turbopackIgnore: true*/ full, now, now);
+}
+
+/** Removes files no row refers to that were last touched before the cutoff. Returns how many went. */
+export function removeOrphanFiles(referenced: Set<string>, cutoff: Date): number {
+  let removed = 0;
+  for (const name of fs.readdirSync(/*turbopackIgnore: true*/ filesDir())) {
+    if (referenced.has(name)) continue;
+    const full = resolveFile(name);
+    if (full && fs.statSync(/*turbopackIgnore: true*/ full).mtime < cutoff) {
+      fs.rmSync(full, { force: true });
+      removed += 1;
+    }
+  }
+  return removed;
+}

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 const PASS = "correct horse battery staple";
 
@@ -22,7 +22,7 @@ test("first run asks for a passphrase and signs in", async () => {
   await page.fill("#passphrase", PASS);
   await page.fill("#confirm", PASS);
   await page.getByRole("button", { name: "Create and sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3399/");
+  await expect(page).toHaveURL("http://localhost:3399/habits");
   await expect(page.getByText("Demo data").first()).toBeVisible();
   // Signing out and back in works with the same passphrase.
   await page.goto("/settings");
@@ -30,18 +30,22 @@ test("first run asks for a passphrase and signs in", async () => {
   await expect(page).toHaveURL(/\/login/);
   await page.fill("#passphrase", PASS);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3399/");
+  await expect(page).toHaveURL("http://localhost:3399/habits");
 });
 
-test("home at 390 by 844 shows every habit and the first three tasks without scrolling", async () => {
+test("habits at 390 by 844 shows every habit due today without scrolling", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const inView = async (name: RegExp | string) => {
-    const box = await page.getByRole("button", { name }).first().boundingBox();
-    expect(box, String(name)).not.toBeNull();
-    expect(box!.y + box!.height, String(name)).toBeLessThanOrEqual(844);
-  };
-  for (const h of ["Run", "Reading", "Morning prayer", "Deep work", "Stretch"]) await inView(new RegExp(`(Mark|Clear today for|Log amount for) ${h}( done)?$`));
+  await page.goto("/habits");
+  for (const h of ["Run", "Reading", "Morning prayer", "Deep work", "Stretch"]) {
+    const box = await page.getByRole("button", { name: new RegExp(`(Mark|Clear today for|Log amount for) ${h}( done)?$`) }).first().boundingBox();
+    expect(box, h).not.toBeNull();
+    expect(box!.y + box!.height, h).toBeLessThanOrEqual(844);
+  }
+});
+
+test("tasks at 390 by 844 shows the first three tasks without scrolling", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tasks");
   const tasks = page.locator("#tasks-heading").locator("xpath=ancestor::section[1]").getByRole("button", { name: /^Mark .* done$/ });
   for (let i = 0; i < 3; i++) {
     const box = await tasks.nth(i).boundingBox();
@@ -49,8 +53,37 @@ test("home at 390 by 844 shows every habit and the first three tasks without scr
   }
 });
 
-test("a failed save rolls back with an error message", async () => {
+test("the bottom bar reaches every main page and inner pages lead back", async () => {
   await page.goto("/");
+  await expect(page).toHaveURL(/\/habits$/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  for (const [name, path] of [["Tasks", "/tasks"], ["Goals", "/goals"], ["Journal", "/journal"], ["Train", "/train"], ["Habits", "/habits"]]) {
+    await nav.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+  }
+  // Edit lists every habit; tapping one opens its sheet, which leads to its past days.
+  await page.getByRole("button", { name: "Edit habits" }).click();
+  await page.getByRole("button", { name: /^Reading/ }).click();
+  await page.getByRole("dialog", { name: "Edit habit" }).getByRole("link", { name: "Edit past days" }).click();
+  await expect(page).toHaveURL(/\/habits\/\d+$/);
+  await page.getByRole("link", { name: "Back to Habits" }).click();
+  await expect(page).toHaveURL(/\/habits$/);
+  // Today's habits are headed by the date, not "Today". The test clock is Wednesday 16 Dec 2026.
+  await expect(page.locator("#habits-heading")).toHaveText("Wednesday 16 Dec");
+  await page.getByRole("link", { name: "More", exact: true }).click();
+  for (const [name, path] of [["Library", "/library"], ["Activity", "/activity"], ["Settings", "/settings"]]) {
+    await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await page.getByRole("link", { name: "Back to More" }).click();
+    await expect(page).toHaveURL(/\/more$/);
+  }
+  await page.goto("/calendar");
+  await expect(page).toHaveURL(/\/tasks#calendar$/);
+});
+
+test("a failed save rolls back with an error message", async () => {
+  await page.goto("/habits");
   // Fail the next server action request, as if the connection dropped.
   await page.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
   await page.getByRole("button", { name: "Mark Run done" }).click();
@@ -60,7 +93,7 @@ test("a failed save rolls back with an error message", async () => {
 });
 
 test("complete a habit", async () => {
-  await page.goto("/");
+  await page.goto("/habits");
   const tick = page.getByRole("button", { name: "Mark Stretch done" });
   await expect(tick).toBeVisible();
   await tick.click();
@@ -82,38 +115,140 @@ test("create a goal with a milestone and a linked task", async () => {
   await milestone.getByRole("button", { name: "Add task" }).click();
   await expect(milestone.getByText("Outline chapter one")).toBeVisible();
   await expect(milestone.getByText("0 of 1 tasks")).toBeVisible();
-  // The linked task shows on Home because it is scheduled today.
-  await page.goto("/");
+  // The linked task shows in Tasks because it is scheduled today.
+  await page.goto("/tasks");
   await expect(page.getByText("Outline chapter one")).toBeVisible();
 });
 
-test("log by text and undo it", async () => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Type", exact: true }).click();
-  await page.fill("#agent-text", "add a task to call the bank");
-  await page.keyboard.press("Enter");
-  const undo = page.getByRole("button", { name: "Undo", exact: true });
-  await expect(undo).toBeVisible({ timeout: 15_000 });
-  const todayTasks = page.locator("section", { has: page.locator("#tasks-heading") });
-  await expect(todayTasks.getByText(/call the bank/i)).toBeVisible();
-  await undo.click();
-  await expect(page.getByText("Undone")).toBeVisible();
-  await page.goto("/");
-  await expect(todayTasks.getByText(/call the bank/i)).toHaveCount(0);
-});
-
 test("a task moved to a later day is listed as upcoming", async () => {
-  await page.goto("/");
+  await page.goto("/tasks");
   await page.locator("section", { has: page.locator("#tasks-heading") }).getByRole("link", { name: "Buy groceries" }).click();
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
   await page.fill("#scheduledDate", "2026-12-18");
   await page.getByRole("button", { name: "Save" }).click();
-  await page.goto("/");
+  await page.goto("/tasks");
   await expect(page.locator("section", { has: page.locator("#tasks-heading") }).getByText("Buy groceries")).toHaveCount(0);
-  await page.getByRole("link", { name: /^Upcoming/ }).click();
-  await expect(page).toHaveURL(/\/tasks$/);
-  await expect(page.getByRole("heading", { name: "18 Dec 2026" })).toBeVisible();
-  await expect(page.getByText("Buy groceries")).toBeVisible();
+  const upcoming = page.locator("section", { has: page.locator("#upcoming-heading") });
+  await expect(upcoming.getByRole("heading", { name: "18 Dec 2026" })).toBeVisible();
+  await expect(upcoming.getByText("Buy groceries")).toBeVisible();
+});
+
+test("task categories open and close, take tasks inline, move them, and can be managed", async () => {
+  await page.goto("/tasks");
+  const header = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+  // A category's own section: the Today section around all of them holds #tasks-heading, so it is left out.
+  const section = (name: string) => page.locator("section", { has: header(name), hasNot: page.locator("#tasks-heading") });
+
+  // Open or closed is remembered across a reload.
+  await expect(header("Life")).toHaveAttribute("aria-expanded", "true");
+  await expect(section("Life").getByText("File expense receipts")).toBeVisible();
+  await header("Life").click();
+  await expect(header("Life")).toHaveAttribute("aria-expanded", "false");
+  await expect(section("Life").getByText("File expense receipts")).toBeHidden();
+  await page.reload();
+  await expect(header("Life")).toHaveAttribute("aria-expanded", "false");
+  await header("Life").click();
+  await expect(section("Life").getByText("File expense receipts")).toBeVisible();
+
+  // One tap add at the bottom of a category, staying in the field for the next one.
+  await expect(header("Academics")).toContainText("1 open");
+  const add = page.getByPlaceholder("New task in Academics");
+  await add.fill("Read chapter 5");
+  await add.press("Enter");
+  await expect(section("Academics").getByText("Read chapter 5")).toBeVisible();
+  await expect(header("Academics")).toContainText("2 open");
+  await expect(add).toBeFocused();
+
+  // Move a task to another category from its page.
+  await section("Academics").getByRole("link", { name: "Read chapter 5" }).click();
+  await page.selectOption("#categoryId", { label: "Life" });
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved").first()).toBeVisible();
+  await page.goto("/tasks");
+  await expect(section("Life").getByText("Read chapter 5")).toBeVisible();
+  await expect(section("Academics").getByText("Read chapter 5")).toHaveCount(0);
+
+  // Create, rename and reorder.
+  await page.getByRole("link", { name: "Manage categories" }).click();
+  await expect(page).toHaveURL(/\/tasks\/categories$/);
+  await page.fill("#new-category", "Health");
+  await page.getByRole("button", { name: "Add category" }).click();
+  const healthName = page.getByLabel("Name for Health");
+  await expect(healthName).toHaveValue("Health");
+  await healthName.fill("Fitness");
+  await page.locator("li", { has: healthName }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByLabel("Name for Fitness")).toBeVisible();
+  await page.getByRole("button", { name: "Move Fitness up" }).click();
+  await expect
+    .poll(() => page.getByLabel(/^Name for /).evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)))
+    .toEqual(["Entrepreneurship / Career", "Academics", "Fitness", "Life"]);
+
+  // Delete asks first, then moves the tasks to the category picked.
+  await page.getByRole("button", { name: "Delete Academics" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Delete Academics?" })).toContainText("It has 1 task");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Name for Academics")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Academics" }).click();
+  await page.getByLabel("Move its tasks to").selectOption({ label: "Life" });
+  await page.getByRole("button", { name: "Delete category" }).click();
+  await expect(page.getByLabel("Name for Academics")).toHaveCount(0);
+  await page.goto("/tasks");
+  await expect(header("Academics")).toHaveCount(0);
+  await expect(section("Life").getByText("Statistics module 3 quiz")).toBeVisible();
+});
+
+test("drag tasks and categories into your own order, by pointer or arrow keys, and it stays after a reload", async () => {
+  await page.goto("/tasks");
+  const header = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+  const section = (name: string) => page.locator("section", { has: header(name), hasNot: page.locator("#tasks-heading") });
+  // A row's link also shows its goal on a second line.
+  const titles = async (name: string) => (await section(name).locator("li a").allInnerTexts()).map((t) => t.split("\n")[0]!);
+  const categories = async () => (await page.locator('section[aria-labelledby^="category-"] h3 button').allInnerTexts()).map((t) => t.split("\n")[0]);
+
+  // Drag the first task in Life below the second with the handle.
+  const [first, second, ...rest] = await titles("Life");
+  const handle = page.getByRole("button", { name: `Reorder ${first}`, exact: true });
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + box.height + 8, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => titles("Life")).toEqual([second, first, ...rest]);
+  await page.reload();
+  await expect.poll(() => titles("Life")).toEqual([second, first, ...rest]);
+
+  // The arrow keys move it back, and the handle keeps focus.
+  await page.getByRole("button", { name: `Reorder ${first}`, exact: true }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => titles("Life")).toEqual([first, second, ...rest]);
+  await expect(page.getByRole("button", { name: `Reorder ${first}`, exact: true })).toBeFocused();
+
+  // Categories move the same way, tasks and all.
+  const before = await categories();
+  expect(before.at(-1)).toBe("Life");
+  // Each move saves on its own, one after another; the reload waits until every save has come back.
+  const inFlight = new Set<Request>();
+  let finished = 0;
+  const start = (r: Request) => {
+    if (r.method() === "POST") inFlight.add(r);
+  };
+  const end = (r: Request) => {
+    if (inFlight.delete(r)) finished += 1;
+  };
+  page.on("request", start);
+  page.on("requestfinished", end);
+  page.on("requestfailed", end);
+  await page.getByRole("button", { name: "Reorder Life", exact: true }).focus();
+  for (let i = 1; i < before.length; i++) await page.keyboard.press("ArrowUp");
+  const after = ["Life", ...before.slice(0, -1)];
+  await expect.poll(categories).toEqual(after);
+  await expect.poll(() => finished >= before.length - 1 && inFlight.size === 0).toBe(true);
+  page.off("request", start);
+  page.off("requestfinished", end);
+  page.off("requestfailed", end);
+  await page.reload();
+  await expect.poll(categories).toEqual(after);
+  await expect.poll(() => titles("Life")).toEqual([first, second, ...rest]);
 });
 
 test("delete a task from the list, then undo", async () => {
@@ -159,7 +294,7 @@ test("share and unshare a journal entry", async () => {
 });
 
 test("approve a time block", async () => {
-  await page.goto("/calendar");
+  await page.goto("/tasks");
   await expect(page.getByText("Deep work on the proposal").first()).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Added to Google Calendar" })).toBeVisible();
@@ -177,3 +312,472 @@ test("add and search a library item", async () => {
   await expect(page.getByRole("link", { name: /Notes on tide pools/ })).toBeVisible();
 });
 
+
+const today = () => page.locator("#habits-heading").locator("xpath=ancestor::section[1]");
+/** The habits under one group heading in today's list. */
+const inGroup = (group: string) => today().locator(":scope > div", { has: page.getByRole("heading", { level: 3, name: group, exact: true }) });
+
+test("habits: a tap anywhere on a row ticks it, the count and bar move with it, and only real streaks show", async () => {
+  await page.goto("/habits");
+  // Grouped under the user's groups, in their order.
+  await expect(today().getByRole("heading", { level: 3 })).toHaveText(["Physical", "Spiritual", "Entrepreneurship", "Academic"]);
+  await expect(inGroup("Spiritual").getByText("Before the phone")).toBeVisible();
+  const bar = page.getByRole("progressbar", { name: "Today's habits done" });
+  const before = Number(await bar.getAttribute("aria-valuenow"));
+  const due = await bar.getAttribute("aria-valuemax");
+  await expect(page.getByText(`${before} / ${due}`, { exact: true })).toBeVisible();
+
+  // A tap on the name, not the box, flips it, whichever way it starts; a second tap flips it back.
+  const wasDone = (await page.getByRole("button", { name: "Clear today for Morning prayer" }).count()) > 0;
+  const step = wasDone ? -1 : 1;
+  const name = (await inGroup("Spiritual").getByText("Morning prayer", { exact: true }).boundingBox())!;
+  await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
+  await expect(page.getByRole("button", { name: wasDone ? "Mark Morning prayer done" : "Clear today for Morning prayer" })).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-valuenow", String(before + step));
+  await expect(page.getByText(`${before + step} / ${due}`, { exact: true })).toBeVisible();
+  await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
+  await expect(page.getByRole("button", { name: wasDone ? "Clear today for Morning prayer" : "Mark Morning prayer done" })).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-valuenow", String(before));
+
+  // No "0 days, best 0", and no streak tag under 2.
+  await expect(page.getByText(/best \d/)).toHaveCount(0);
+  await expect(today().getByText(/^(0|1) (days|weeks)$/)).toHaveCount(0);
+  // The old list of every habit is gone.
+  await expect(page.getByRole("heading", { name: "All habits" })).toHaveCount(0);
+});
+
+test("habits Edit: drag a habit into another group, it stays after a reload, and groups can be added, renamed and deleted", async () => {
+  await page.goto("/habits");
+  await expect(inGroup("Physical").getByText("Stretch", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit habits" }).click();
+
+  // Drag Stretch down past the Spiritual heading, to just above Morning prayer, so it lands first in Spiritual.
+  const handle = (await page.getByRole("button", { name: "Move Stretch", exact: true }).boundingBox())!;
+  const prayer = (await page.getByRole("button", { name: /^Morning prayer/ }).boundingBox())!;
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // The held row's bottom edge ends just below the top of Morning prayer's row.
+  await page.mouse.move(x, prayer.y + 6 - handle.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await saved;
+  await page.reload();
+  await expect(inGroup("Spiritual").getByText("Stretch", { exact: true })).toBeVisible();
+  await expect(inGroup("Physical").getByText("Stretch", { exact: true })).toHaveCount(0);
+
+  // The arrow keys move it back across the heading.
+  await page.getByRole("button", { name: "Edit habits" }).click();
+  const back = page.waitForResponse((r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
+  await page.getByRole("button", { name: "Move Stretch", exact: true }).focus();
+  await page.keyboard.press("ArrowUp");
+  await back;
+  await expect(page.getByRole("button", { name: "Move Stretch", exact: true })).toBeFocused();
+
+  // Add a group, rename it, then delete it.
+  await page.fill("#new-group", "Social");
+  await page.getByRole("button", { name: "Add group" }).click();
+  const field = page.getByLabel("Name for group Social");
+  await expect(field).toBeVisible();
+  await field.fill("Friends");
+  await field.locator("xpath=ancestor::form[1]").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByLabel("Name for group Friends")).toBeVisible();
+  await page.getByRole("button", { name: "Delete group Friends" }).click();
+  await expect(page.getByText("Delete Friends?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete group", exact: true }).click();
+  await expect(page.getByLabel("Name for group Friends")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Done editing habits" }).click();
+  await expect(inGroup("Physical").getByText("Stretch", { exact: true })).toBeVisible();
+});
+
+test("add a habit: only a name is needed, Marco suggests its group, and the same sheet edits and archives it", async () => {
+  await page.goto("/habits");
+  await page.getByRole("button", { name: "Add a habit" }).click();
+  const sheet = page.getByRole("dialog", { name: "New habit" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByLabel("Name").fill("Morning run");
+  // The suggestion arrives as a picked chip, with the other groups beside it.
+  await expect(sheet.getByRole("button", { name: "Physical", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByText("Suggested", { exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Academic", exact: true })).toHaveAttribute("aria-pressed", "false");
+  // More options stays closed, so it saves as daily, yes or no.
+  await expect(sheet.getByLabel("Note")).toBeHidden();
+  await sheet.getByRole("button", { name: "Add habit", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Added habit Morning run" })).toBeVisible();
+  await expect(inGroup("Physical").getByText("Morning run", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark Morning run done" })).toBeVisible();
+
+  // Edit opens the same sheet, filled in.
+  await page.getByRole("button", { name: "Edit habits" }).click();
+  await page.getByRole("button", { name: /^Morning run/ }).click();
+  const edit = page.getByRole("dialog", { name: "Edit habit" });
+  await expect(edit.getByLabel("Name")).toHaveValue("Morning run");
+  await expect(edit.getByRole("button", { name: "Physical", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await edit.getByRole("button", { name: "More options" }).click();
+  await edit.getByLabel("Note").fill("Before breakfast");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Morning run/ })).toContainText("Before breakfast");
+
+  // Archive from the sheet takes it off the list, into Archived.
+  await page.getByRole("button", { name: /^Morning run/ }).click();
+  await page.getByRole("dialog", { name: "Edit habit" }).getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Restore Morning run" })).toBeVisible();
+  await page.getByRole("button", { name: "Done editing habits" }).click();
+  await expect(today().getByText("Morning run", { exact: true })).toHaveCount(0);
+});
+
+test("consistency: three tiles, the chart, and each habit's days under its group, for 7, 30 and 90 days", async () => {
+  await page.goto("/habits");
+  const section = page.locator("#consistency");
+  await section.scrollIntoViewIfNeeded();
+  // 30 days by default.
+  await expect(section.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
+  await expect(section.getByRole("heading", { name: "30 day average" })).toBeVisible();
+  await expect(section.getByText(/^(Up|Down) \d+ from the 30 days before$|^Same as the 30 days before$/)).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Strongest" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Needs most work" })).toBeVisible();
+  await expect(section.getByRole("img", { name: /^Share of due habits done each day/ })).toBeVisible();
+  // The old "Today: X / Y" line is gone; the count at the top of the page says it.
+  await expect(section.getByText(/^Today:/)).toHaveCount(0);
+
+  // Strips sit under their groups, each name whole.
+  const grid = section.getByRole("group", { name: "Each habit by day" });
+  await expect(grid.getByRole("heading", { level: 3 }).first()).toHaveText("Physical");
+  await expect(grid.getByRole("img", { name: /^Morning prayer, \d+%, \d+ done, \d+ not done, over 30 days$/ })).toBeVisible();
+
+  // 90 days reaches back to Stretch's ten paused days.
+  await section.getByRole("button", { name: "90 days" }).click();
+  await expect(page).toHaveURL(/range=90$/);
+  await expect(grid.getByRole("img", { name: /^Stretch, \d+%, \d+ done, \d+ not done, 10 paused, over 90 days$/ })).toBeVisible();
+  await section.getByRole("button", { name: "7 days" }).click();
+  await expect(section.getByRole("heading", { name: "7 day average" })).toBeVisible();
+  await expect(grid.getByRole("img", { name: /over 7 days$/ }).first()).toBeVisible();
+
+  // Nothing in the section is smaller than 11px, and the chart is drawn at least at its own size.
+  const sizes = await section.evaluate((el) => {
+    const small = [...el.querySelectorAll("*")].filter((n) => n.childNodes.length && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim()) && parseFloat(getComputedStyle(n).fontSize) < 11);
+    const svg = el.querySelector("svg");
+    return { small: small.map((n) => n.textContent), chart: svg ? svg.getBoundingClientRect().width : 0 };
+  });
+  expect(sizes.small).toEqual([]);
+  expect(sizes.chart).toBeGreaterThanOrEqual(320);
+});
+
+test("a long habit name never makes a page wider than the phone", async () => {
+  // A page wider than the screen zooms out on iPhone, and then nothing scrolls.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits/new");
+  await page.fill("#name", "List Measurable Tasks / One must do / One risk / One thing to enjoy (Keep Short)");
+  await page.getByRole("button", { name: "Create habit" }).click();
+  await expect(page).not.toHaveURL(/\/habits\/new$/);
+  for (const path of ["/habits"]) {
+    await page.goto(path);
+    await expect(page.getByText(/List Measurable Tasks/).first()).toBeVisible();
+    const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(scroll, path).toBeLessThanOrEqual(client);
+  }
+});
+
+test("log a saved workout in one tap, with sets and reps optional", async () => {
+  // The test clock is Wednesday 16 Dec 2026.
+  await page.goto("/train/routines/new");
+  await page.fill("#name", "Chest + Triceps");
+  await page.getByRole("checkbox", { name: "Wed" }).check();
+  await page.fill("#details", "+ Rear Delts / Rotator Cuff\nSauna");
+  await page.getByRole("button", { name: "Create saved workout" }).click();
+  await expect(page).toHaveURL(/\/train\/routines$/);
+  await expect(page.getByRole("main").getByText("Chest + Triceps")).toBeVisible();
+
+  // Train shows today's planned workout with one tap to log it.
+  await page.goto("/train");
+  const today = page.locator("section", { has: page.locator("#today-heading") });
+  await today.getByRole("button", { name: "Log Chest + Triceps for today" }).click();
+  await expect(today.getByText("Logged")).toBeVisible();
+  await page.reload();
+  await expect(today.getByText("Logged")).toBeVisible();
+  // This week fills Wednesday, with the saved workout named under it.
+  const week = page.locator("section", { has: page.locator("#week-heading") });
+  await expect(week.getByText("Wed 16 Dec, today, Chest + Triceps, Trained")).toBeAttached();
+  await expect(week.getByText("Chest + Triceps", { exact: true })).toBeVisible();
+  await expect(page.locator("section", { has: page.locator("#recent-heading") }).getByText("Chest + Triceps").first()).toBeVisible();
+
+  // The log page starts on the day's saved workout; with nothing chosen it asks for something.
+  await page.goto("/train/new");
+  await expect(page.locator("#w-routine")).toHaveValue(/\d+/);
+  await page.selectOption("#w-routine", { label: "Other" });
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByText("Choose a workout, add an exercise or write a note")).toBeVisible();
+  await page.selectOption("#w-routine", { label: "Chest + Triceps, Wed" });
+  await expect(page.getByText("Sauna")).toBeVisible();
+  await page.fill("#w-date", "2026-12-15");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page).toHaveURL(/\/train$/);
+  const recent = page.locator("section", { has: page.locator("#recent-heading") });
+  await expect(recent.getByRole("link", { name: /15 Dec 2026.*Chest \+ Triceps/ })).toBeVisible();
+});
+
+test("every change offers Undo: unlog a workout and bring it back, undo a one tap log and a deleted journal entry", async () => {
+  const toast = (text: string) => page.getByRole("status").filter({ hasText: text });
+  await page.goto("/train");
+  const today = page.locator("section", { has: page.locator("#today-heading") });
+  const logged = today.getByRole("button", { name: "Logged today, tap to unlog Chest + Triceps" });
+  const logIt = today.getByRole("button", { name: "Log Chest + Triceps for today" });
+
+  // Tapping Logged takes it off today; Undo in the toast puts it back.
+  await logged.click();
+  await expect(logIt).toBeVisible();
+  await toast("Removed Chest + Triceps from today").getByRole("button", { name: "Undo" }).click();
+  await expect(logged).toBeVisible();
+  await page.reload();
+  await expect(logged).toBeVisible();
+
+  // A one tap log can be undone from its toast too.
+  await logged.click();
+  await expect(logIt).toBeVisible();
+  await logIt.click();
+  await expect(logged).toBeVisible();
+  await toast("Logged Chest + Triceps").getByRole("button", { name: "Undo" }).click();
+  await expect(logIt).toBeVisible();
+  await page.reload();
+  await expect(logIt).toBeVisible();
+
+  // A deleted journal entry comes back from the toast on the page the delete leads to.
+  await page.goto("/journal");
+  await page.fill("#journal-text", "Notes to bring back");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(toast("Saved a journal entry")).toBeVisible();
+  await page.reload();
+  const entry = page.locator("li, article").filter({ hasText: "Notes to bring back" }).last();
+  await entry.getByRole("link", { name: /^Edit entry from/ }).click();
+  await page.getByRole("button", { name: "Delete entry" }).click();
+  await expect(page).toHaveURL(/\/journal$/);
+  await expect(page.getByText("Notes to bring back")).toHaveCount(0);
+  await toast("Deleted a journal entry").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Notes to bring back")).toBeVisible();
+
+  // Activity keeps each change for a day, marked as yours, with its own Undo.
+  await page.goto("/activity");
+  await expect(page.getByText("Removed Chest + Triceps from today").first()).toBeVisible();
+  await expect(page.getByText(/, You$/).first()).toBeVisible();
+});
+
+test("Marco adds a task to a category and checks off a habit, the app updates, and Undo reverses it", async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/tasks");
+  // The old voice button is gone.
+  await expect(page.getByRole("button", { name: "Record", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
+  await expect(chat).toBeVisible();
+  await expect(page.locator("#marco-input")).toBeFocused();
+
+  await page.fill("#marco-input", "add email Kayla to Entrepreneurship");
+  await page.keyboard.press("Enter");
+  await expect(chat.getByText("Task added to Entrepreneurship / Career: email Kayla")).toBeVisible({ timeout: 15_000 });
+
+  await page.fill("#marco-input", "check off morning prayer");
+  await page.keyboard.press("Enter");
+  await expect(chat.getByText(/^Morning prayer (was already )?done$/)).toBeVisible({ timeout: 15_000 });
+
+  // Escape closes the panel and the page behind already shows the new task in its category.
+  await page.keyboard.press("Escape");
+  await expect(chat).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Open Marco/ })).toBeFocused();
+  const career = page.locator("section", { has: page.getByRole("button", { name: /Entrepreneurship \/ Career/ }), hasNot: page.locator("#tasks-heading") });
+  await expect(career.getByText("email Kayla")).toBeVisible();
+
+  // The chat is still there when it opens again, and Undo reverses the add.
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  const added = chat.locator('[role="log"] > ul > li').filter({ hasText: "email Kayla" }).last();
+  await added.getByRole("button", { name: "Undo" }).click();
+  await expect(added.getByText("Undone")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(career.getByText("email Kayla")).toHaveCount(0);
+});
+
+test("Marco asks before deleting, and nothing changes until Confirm", async () => {
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
+  await page.fill("#marco-input", "add Pay rent to Life");
+  await page.keyboard.press("Enter");
+  await expect(chat.getByText("Task added to Life: Pay rent")).toBeVisible({ timeout: 15_000 });
+
+  await page.fill("#marco-input", "delete pay rent");
+  await page.keyboard.press("Enter");
+  const card = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole("button", { name: "Cancel" }).click();
+  await expect(card.getByText("Cancelled, nothing changed")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const life = page.locator("section", { has: page.getByRole("button", { name: /^Life/ }), hasNot: page.locator("#tasks-heading") });
+  await expect(life.getByText("Pay rent")).toBeVisible();
+
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await page.fill("#marco-input", "delete pay rent");
+  await page.keyboard.press("Enter");
+  const second = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
+  await second.getByRole("button", { name: "Confirm" }).click();
+  await expect(second.getByText("Task deleted: Pay rent")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(life.getByText("Pay rent")).toHaveCount(0);
+
+  // Undo on the confirmed delete brings it back.
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await second.getByRole("button", { name: "Undo" }).click();
+  await expect(second.getByText("Undone")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(life.getByText("Pay rent")).toBeVisible();
+});
+
+test("Marco is full screen on a phone, keeps the chat after a reload, and New chat clears it", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Marco" });
+  // The panel slides up as it opens, so measure once it has settled.
+  await expect.poll(async () => chat.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: /Open Marco/ }).click();
+  await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await expect(chat.getByText("What can I do for you?")).toBeVisible();
+  await expect(chat.getByText("Task deleted: Pay rent")).toHaveCount(0);
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("Marco's button is the axolotl: it bobs while Marco works and gets a ring when a reply lands", async () => {
+  await page.goto("/habits");
+  const button = page.getByRole("button", { name: /Open Marco/ });
+  const axolotl = button.locator("svg.marco-axolotl");
+  await expect(axolotl).toBeVisible();
+  // A picture beside the word Marco, so it adds nothing to the button's name.
+  await expect(axolotl).toHaveAttribute("aria-hidden", "true");
+  // At rest it breathes: the glow and the gill pulse, both one breath every 4.5 seconds, in step.
+  const running = () =>
+    axolotl.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).getTiming().duration}`).sort());
+  await expect.poll(running).toEqual(["breathe 4500", "gill-pulse 4500"]);
+  const apart = await axolotl.evaluate((el) => {
+    const [a, b] = el.getAnimations({ subtree: true }).map((x) => Number(x.currentTime));
+    return Math.abs(a! - b!);
+  });
+  expect(apart).toBeLessThan(50);
+
+  // Hold the reply back a moment, close the chat while Marco works, then let it land.
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/agent", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await button.click();
+  await page.fill("#marco-input", "what is due today");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAccessibleName(/working/);
+  await expect.poll(running).toEqual(["bob 1100", "breathe 1100", "gill-pulse 1100"]);
+  release();
+  await expect(button).toHaveAccessibleName(/new reply/, { timeout: 15_000 });
+  await expect(axolotl).toHaveClass(/marco-done/);
+  await expect(button).toHaveClass(/ring-neon/);
+  // The button is not filled, so the axolotl stays in view.
+  await expect(button).not.toHaveClass(/(^|\s)bg-neon(\s|$)/);
+  await page.unroute("**/api/agent");
+  await button.click();
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAccessibleName(/^Marco\s*Open Marco$/);
+});
+
+test("health shows today with the sleep ring, the 7 day line and three tiles, and fits a phone", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/train/health");
+  const today = page.locator("section[aria-labelledby='health-today-heading']");
+  await expect(today.getByRole("heading", { name: /^(Today|Yesterday)$/ })).toBeVisible();
+  await expect(today.getByRole("img", { name: /^Sleep performance (\d+%|No data)$/ })).toBeVisible();
+  await expect(today.getByText("Sleep performance, last 7 days")).toBeVisible();
+  for (const name of ["HRV", "Resting heart rate", "Strain"]) await expect(today.getByRole("heading", { name, exact: true })).toBeVisible();
+  // The old 30 day charts are gone.
+  await expect(page.getByText("Last 30 days")).toHaveCount(0);
+  const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(scroll).toBeLessThanOrEqual(client);
+});
+
+test("calendar: up next counts down on its own, today is a timeline with Now, overlaps side by side, and every event opens", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The browser clock is faked so the countdown can be moved on without waiting. The server's clock is pinned at 09:00 London.
+  await page.clock.install();
+  await page.goto("/tasks#calendar");
+  // A change of hash alone does not load a new page, and the fake clock needs one.
+  await page.reload();
+  const cal = page.locator("#calendar");
+  await expect(cal.getByText("Wednesday 16 Dec")).toBeVisible();
+  const next = cal.getByTestId("up-next");
+  await expect(next).toContainText("Statistics lecture");
+  await expect(next).toContainText("in 4h");
+  await page.clock.fastForward("01:01:00");
+  await expect(next).toContainText("in 2h 59m");
+
+  const timeline = cal.getByRole("region", { name: "Today by the hour" });
+  // The box opens scrolled so Now is inside it.
+  await timeline.scrollIntoViewIfNeeded();
+  await expect(timeline.getByTestId("now-line")).toBeInViewport();
+  const inside = await timeline.evaluate((box) => {
+    const b = box.getBoundingClientRect();
+    const n = box.querySelector("[data-testid=now-line]")!.getBoundingClientRect();
+    return n.top >= b.top && n.bottom <= b.bottom;
+  });
+  expect(inside).toBe(true);
+  // The run before 6 is folded away; an all capitals title shows in sentence case.
+  await cal.getByRole("button", { name: "1 earlier event, tap to show" }).click();
+  await expect(timeline.getByRole("button", { name: /^Morning run 05:00 to 05:45$/ })).toBeVisible();
+  await expect(cal.getByRole("button", { name: "Hide the early hours" })).toBeVisible();
+
+  // The lecture and the office hours overlap, so they sit side by side.
+  const lecture = await timeline.getByRole("button", { name: /^Statistics lecture 13:00/ }).boundingBox();
+  const office = await timeline.getByRole("button", { name: /^Office hours with Professor Hamdan/ }).boundingBox();
+  expect(lecture && office).toBeTruthy();
+  expect(office!.x).toBeGreaterThanOrEqual(lecture!.x + lecture!.width - 2);
+
+  // Tapping shows the full title, time and location.
+  await timeline.getByRole("button", { name: /^Office hours with Professor Hamdan/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Event details" });
+  await expect(sheet.getByRole("heading", { name: "Office hours with Professor Hamdan about the final project and the reading list" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await timeline.getByRole("button", { name: /^Statistics lecture 13:00/ }).click();
+  await expect(sheet).toContainText("Room 204, Main building");
+  await page.keyboard.press("Escape");
+  // An event planned in Los Angeles also shows its time there.
+  await timeline.getByRole("button", { name: /^Call with Sam 18:30/ }).click();
+  await expect(sheet).toContainText("In Los Angeles time");
+  await expect(sheet).toContainText("10:30 to 11:00");
+  await page.keyboard.press("Escape");
+
+  // The next 6 days are collapsed rows that open into a list.
+  await expect(cal.getByText("Next 6 days")).toBeVisible();
+  const thursday = cal.locator("summary", { hasText: "Thu 17 Dec" });
+  await expect(thursday).toContainText(/\d+ events/);
+  await expect(cal.locator("summary", { hasText: "Tue 22 Dec" })).toBeVisible();
+  await thursday.click();
+  await expect(cal.locator("details[open]").getByRole("button", { name: /Statistics lecture/ })).toBeVisible();
+
+  // The time zone picker lists every zone, the current one first, and searches by city.
+  await cal.getByRole("button", { name: "London time, change the time zone" }).click();
+  const picker = page.getByRole("dialog", { name: "Time zone" });
+  await expect(picker.getByRole("button").nth(1)).toHaveText("Europe/London");
+  await picker.getByRole("searchbox", { name: "Search time zones" }).fill("dubai");
+  await expect(picker.getByRole("button", { name: "Asia/Dubai" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+
+  const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(scroll).toBeLessThanOrEqual(client);
+});

@@ -172,8 +172,12 @@ export async function approveProposal(ctx: Ctx, id: number): Promise<ApproveResu
   }
 }
 
-export function dismissProposal(ctx: Ctx, id: number): void {
-  ctx.db.update(calendarProposals).set({ status: "dismissed" }).where(and(eq(calendarProposals.id, id), eq(calendarProposals.status, "pending"))).run();
+/** Only a pending proposal can be dismissed. Returns its title, or null when there was nothing to dismiss. */
+export function dismissProposal(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): string | null {
+  const p = ctx.db.select().from(calendarProposals).where(and(eq(calendarProposals.id, id), eq(calendarProposals.status, "pending"))).get();
+  if (!p) return null;
+  w.update("calendar_proposals", id, { status: "dismissed" });
+  return p.title;
 }
 
 export async function listCalendars(ctx: Ctx) {

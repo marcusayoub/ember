@@ -15,6 +15,48 @@
       "when": 1797619227484,
       "tag": "0001_library_fts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797768585314,
+      "tag": "0002_workout_routines",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797775889115,
+      "tag": "0003_task_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797777481480,
+      "tag": "0004_pending_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797832537875,
+      "tag": "0005_task_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797834374889,
+      "tag": "0006_undo_everything",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797835807514,
+      "tag": "0007_habit_groups",
+      "breakpoints": true
     }
   ]
 }

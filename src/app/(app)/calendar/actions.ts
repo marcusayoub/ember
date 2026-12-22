@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { copy, formatTime } from "@/copy";
-import { formatDate, localDate } from "@/domain/dates";
+import { formatDate, isValidTimeZone, localDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
+import { undoable } from "@/server/actions/undoable";
 import { approveProposal, dismissProposal } from "@/server/services/calendar";
 import { assertSession } from "@/server/session";
+import { updateSettings } from "@/server/settings";
 
 const id = z.number().int().positive();
 
@@ -39,6 +41,22 @@ export async function approveProposalAction(proposalId: number): Promise<{ messa
 
 export async function dismissProposalAction(proposalId: number): Promise<void> {
   await assertSession();
-  dismissProposal(makeCtx(getDb()), id.parse(proposalId));
+  await undoable((c, w) => {
+    const title = dismissProposal(c, id.parse(proposalId), w);
+    return copy.undo.proposalDismissed(title ?? "");
+  });
   revalidatePath("/", "layout");
+}
+
+/** Sets the app's one time zone from the calendar's picker. Same setting as Settings, same undo. */
+export async function setTimezoneAction(timezone: string): Promise<{ ok: boolean }> {
+  await assertSession();
+  const parsed = z.string().max(100).refine(isValidTimeZone).safeParse(timezone);
+  if (!parsed.success) return { ok: false };
+  await undoable((c, w) => {
+    updateSettings(c.db, { timezone: parsed.data }, w);
+    return copy.undo.settingsSaved;
+  });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

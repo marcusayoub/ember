@@ -16,7 +16,7 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
   const list = listWorkouts(ctx, { date });
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{formatDate(date)}</PageTitle>
+      <PageTitle back={{ href: "/train", label: copy.nav.train }}>{formatDate(date)}</PageTitle>
       {list.length === 0 ? <p className="text-body text-muted">{copy.train.nothingOnDay}</p> : list.map((w) => <WorkoutSummary key={w.id} workout={w} unit={ctx.settings.weightUnit} />)}
       {date <= ctx.today && (
         <div>

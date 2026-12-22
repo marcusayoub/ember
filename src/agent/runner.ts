@@ -1,15 +1,23 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { eq, lt } from "drizzle-orm";
+import { z } from "zod";
 import { copy } from "@/copy";
 import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
-import { inBatch, openBatch } from "@/server/actions/service";
-import { createJournalEntry } from "@/server/services/journal";
+import { inBatch, openBatch, type BatchHandle } from "@/server/actions/service";
+import { pendingActions } from "@/server/db/schema";
 import type { LlmClient } from "@/integrations/claude";
 import "./toolset";
-import { systemPrompt } from "./prompt";
+import { addPrivateJournalEntry } from "./journalAccess";
+import { systemBlocks } from "./prompt";
 import { agentTools, toolDefinitions, type AgentTool, type ToolOutcome } from "./tools";
 
 const isAsync = (t: AgentTool) => t.async === true;
+
+export interface PendingConfirm {
+  id: number;
+  prompt: string;
+}
 
 export interface AgentResult {
   kind: "journal" | "agent" | "failed" | "not_connected" | "empty";
@@ -17,49 +25,91 @@ export interface AgentResult {
   batchId: number | null;
   saved: string[];
   questions: string[];
+  /** Deletes and bulk changes waiting for the person's Confirm tap. */
+  confirms: PendingConfirm[];
   reply: string;
 }
 
 const JOURNAL_PREFIX = /^\s*journal\b[\s,.:;!]*/i;
-const MAX_TURNS = 6;
+const MAX_TURNS = 10;
+export const PENDING_TTL_MS = 10 * 60_000;
+
+/** Earlier turns sent by the chat panel: plain words only, never tool calls or journal text. */
+export const chatHistorySchema = z
+  .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().min(1).max(4000) }))
+  .max(20)
+  .default([]);
+export type ChatHistory = z.infer<typeof chatHistorySchema>;
 
 export function isJournalTranscript(text: string): boolean {
   return JOURNAL_PREFIX.test(text);
 }
 
+/** Turns chat history into API messages. They must start with the person, and journal text never goes back to the model. */
+function historyMessages(history: ChatHistory): Anthropic.MessageParam[] {
+  const turns = history.filter((h) => !(h.role === "user" && isJournalTranscript(h.text)));
+  const first = turns.findIndex((h) => h.role === "user");
+  if (first < 0) return [];
+  return turns.slice(first).map((h) => ({ role: h.role, content: h.text }));
+}
+
+function clearExpired(ctx: Ctx): void {
+  const cutoff = new Date(ctx.now.getTime() - PENDING_TTL_MS).toISOString();
+  ctx.db.delete(pendingActions).where(lt(pendingActions.createdAt, cutoff)).run();
+}
+
+/** Runs one tool against a batch, inside a transaction unless it calls another service first. */
+async function runTool(ctx: Ctx, batch: BatchHandle, tool: AgentTool, input: unknown): Promise<ToolOutcome> {
+  if (tool.writes && !isAsync(tool)) {
+    return inBatch(ctx.db, batch, (w) => {
+      w.setTool(tool.name);
+      return tool.run(input, { ctx, writer: w }) as ToolOutcome;
+    });
+  }
+  batch.writer.setTool(tool.name);
+  return tool.run(input, { ctx, writer: batch.writer });
+}
+
 /**
- * Handles one utterance. A transcript beginning with "journal" is saved here by plain code,
- * as a private entry, before any model call. Everything else goes to the agent, and every write
- * lands in one batch that Undo reverses.
+ * Handles one chat message. A message beginning with "journal" is saved here by plain code,
+ * as a private entry, before any model call. Everything else goes to the model with the earlier turns,
+ * and every write lands in one batch that Undo reverses. Deletes and bulk changes are saved as pending,
+ * never run, until the person confirms them through confirmPending.
  */
-export async function runUtterance(ctx: Ctx, text: string, source: "voice" | "text", llm: LlmClient | null): Promise<AgentResult> {
-  const transcript = text.trim().slice(0, 10_000);
-  const base = { transcript, batchId: null, saved: [], questions: [], reply: "" };
+export async function runChat(
+  ctx: Ctx,
+  opts: { text: string; history?: ChatHistory; source: "voice" | "text" },
+  llm: LlmClient | null,
+): Promise<AgentResult> {
+  const transcript = opts.text.trim().slice(0, 10_000);
+  const base = { transcript, batchId: null, saved: [], questions: [], confirms: [], reply: "" };
   if (!transcript) return { ...base, kind: "empty" };
 
   if (isJournalTranscript(transcript)) {
     const body = transcript.replace(JOURNAL_PREFIX, "").trim();
     if (!body) return { ...base, kind: "empty" };
     // The batch stores no transcript for journal entries.
-    const batch = openBatch(ctx.db, { transcript: null, source });
+    const batch = openBatch(ctx.db, { transcript: null, source: opts.source });
     inBatch(ctx.db, batch, (w) => {
       w.setTool("journal");
-      createJournalEntry(ctx, { text: body }, w);
+      addPrivateJournalEntry(ctx, { text: body }, w);
     });
     batch.addSummary(copy.agent.journalSaved);
     return { ...base, transcript: "", kind: "journal", batchId: batch.id(), saved: [copy.agent.journalSaved] };
   }
 
   if (!llm) return { ...base, kind: "not_connected" };
+  clearExpired(ctx);
 
-  const batch = openBatch(ctx.db, { transcript, source });
+  const batch = openBatch(ctx.db, { transcript, source: opts.source });
   const saved: string[] = [];
   const questions: string[] = [];
+  const confirms: PendingConfirm[] = [];
   const tools = agentTools();
   const definitions = toolDefinitions();
   const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${ctx.today}T12:00:00Z`));
-  const system = systemPrompt({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit });
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: transcript }];
+  const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit });
+  const messages: Anthropic.MessageParam[] = [...historyMessages(opts.history ?? []), { role: "user", content: transcript }];
   let reply = "";
 
   try {
@@ -89,16 +139,24 @@ export async function runUtterance(ctx: Ctx, text: string, source: "voice" | "te
           continue;
         }
         try {
-          let outcome: ToolOutcome;
-          if (tool.writes && !isAsync(tool)) {
-            outcome = inBatch(ctx.db, batch, (w) => {
-              w.setTool(tool.name);
-              return tool.run(parsed.data, { ctx, writer: w }) as ToolOutcome;
-            });
-          } else {
-            batch.writer.setTool(tool.name);
-            outcome = await tool.run(parsed.data, { ctx, writer: batch.writer });
+          // Deletes and bulk changes stop here. The request is kept for the person's Confirm tap.
+          const check = tool.confirm?.(parsed.data, ctx) ?? null;
+          if (check && "question" in check) {
+            questions.push(check.question);
+            results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ question: check.question }) });
+            continue;
           }
+          if (check) {
+            const row = ctx.db
+              .insert(pendingActions)
+              .values({ tool: tool.name, input: parsed.data as Record<string, unknown>, prompt: check.prompt, transcript, createdAt: ctx.now.toISOString() })
+              .returning({ id: pendingActions.id })
+              .get();
+            confirms.push({ id: row.id, prompt: check.prompt });
+            results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ confirm_shown: true, prompt: check.prompt }) });
+            continue;
+          }
+          const outcome = await runTool(ctx, batch, tool, parsed.data);
           if (outcome.summary) {
             saved.push(outcome.summary);
             batch.addSummary(outcome.summary);
@@ -116,8 +174,38 @@ export async function runUtterance(ctx: Ctx, text: string, source: "voice" | "te
       messages.push({ role: "user", content: results });
     }
   } catch {
-    return { kind: "failed", transcript, batchId: batch.id(), saved, questions, reply: "" };
+    return { kind: "failed", transcript, batchId: batch.id(), saved, questions, confirms, reply: "" };
   }
 
-  return { kind: "agent", transcript, batchId: batch.id(), saved, questions, reply: cleanAgentText(reply) };
+  return { kind: "agent", transcript, batchId: batch.id(), saved, questions, confirms, reply: cleanAgentText(reply) };
+}
+
+/** One message with no earlier turns. Used by check ins and tests. */
+export function runUtterance(ctx: Ctx, text: string, source: "voice" | "text", llm: LlmClient | null): Promise<AgentResult> {
+  return runChat(ctx, { text, source }, llm);
+}
+
+export type ConfirmResult =
+  | { kind: "done"; batchId: number | null; summary: string | null; question: string | null }
+  | { kind: "expired" };
+
+/** Runs a pending delete or bulk change. Only the person's Confirm request reaches this; no agent tool can. */
+export async function confirmPending(ctx: Ctx, id: number): Promise<ConfirmResult> {
+  clearExpired(ctx);
+  const row = ctx.db.select().from(pendingActions).where(eq(pendingActions.id, id)).get();
+  // Removing the row first means a double tap cannot run it twice.
+  const removed = ctx.db.delete(pendingActions).where(eq(pendingActions.id, id)).run();
+  if (!row || removed.changes === 0) return { kind: "expired" };
+  const tool = agentTools().find((t) => t.name === row.tool);
+  const parsed = tool?.schema.safeParse(row.input);
+  if (!tool || !parsed?.success) return { kind: "expired" };
+  const batch = openBatch(ctx.db, { transcript: row.transcript, source: "text" });
+  const outcome = await runTool(ctx, batch, tool, parsed.data);
+  if (outcome.summary) batch.addSummary(outcome.summary);
+  return { kind: "done", batchId: batch.id(), summary: outcome.summary ?? null, question: outcome.question ?? null };
+}
+
+/** Drops a pending request. Nothing changes. */
+export function cancelPending(ctx: Ctx, id: number): void {
+  ctx.db.delete(pendingActions).where(eq(pendingActions.id, id)).run();
 }

@@ -21,7 +21,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>{goal.title}</PageTitle>
+      <PageTitle back={{ href: "/goals", label: copy.nav.goals }}>{goal.title}</PageTitle>
       <p className="text-muted">
         {[copy.areas[goal.area], goal.targetDate ? copy.goals.due(formatDate(goal.targetDate)) : copy.goals.noDate, copy.goals.progress(goal.progress.achieved, goal.progress.total)].join(", ")}
       </p>

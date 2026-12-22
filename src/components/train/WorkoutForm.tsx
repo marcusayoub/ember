@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { copy } from "@/copy";
-import { formatDate } from "@/domain/dates";
+import { copy, formatWeekdays } from "@/copy";
+import { dayOfWeek, formatDate } from "@/domain/dates";
 import { MUSCLE_GROUPS } from "@/domain/training";
 import { createExerciseAction, deleteWorkoutAction, lastSessionAction, saveWorkoutAction } from "@/app/(app)/train/actions";
 import { Button, cx, Field, Icon, Input, Notice, Panel, Select, Textarea } from "@/components/ui";
@@ -28,23 +29,44 @@ interface ExerciseBlock {
   last?: { date: string; sets: Array<{ reps: number; weight: number; isWarmup: boolean }> } | null;
 }
 
+export interface RoutineOption {
+  id: number;
+  name: string;
+  details: string;
+  days: number[];
+}
+
 let keySeq = 0;
+
+/** The saved workout usually done on a date's weekday, if exactly one is. */
+function plannedFor(routines: RoutineOption[], date: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const day = dayOfWeek(date);
+  const on = routines.filter((r) => r.days.includes(day));
+  return on.length === 1 ? on[0]!.id : null;
+}
 
 export function WorkoutForm({
   workoutId,
   initial,
   catalog: initialCatalog,
+  routines,
   unit,
 }: {
   workoutId: number | null;
-  initial: { date: string; notes: string; exercises: Array<{ exercise: ExerciseOption; sets: Array<{ reps: number; weight: number; isWarmup: boolean }> }> };
+  initial: { date: string; notes: string; routineId: number | null; exercises: Array<{ exercise: ExerciseOption; sets: Array<{ reps: number; weight: number; isWarmup: boolean }> }> };
   catalog: ExerciseOption[];
+  routines: RoutineOption[];
   unit: "kg" | "lb";
 }) {
   const router = useRouter();
   const [catalog, setCatalog] = useState(initialCatalog);
   const [date, setDate] = useState(initial.date);
   const [notes, setNotes] = useState(initial.notes);
+  // A new workout starts on the day's planned saved workout and follows the date until one is picked.
+  const [routineId, setRoutineId] = useState<number | null>(workoutId ? initial.routineId : (initial.routineId ?? plannedFor(routines, initial.date)));
+  const [picked, setPicked] = useState(workoutId !== null || initial.routineId !== null);
+  const routine = routines.find((r) => r.id === routineId) ?? null;
   const [blocks, setBlocks] = useState<ExerciseBlock[]>(() =>
     initial.exercises.map((e) => ({ key: ++keySeq, exercise: e.exercise, sets: e.sets.map((s) => ({ reps: String(s.reps), weight: String(s.weight), isWarmup: s.isWarmup })) })),
   );
@@ -52,7 +74,7 @@ export function WorkoutForm({
   const [creating, setCreating] = useState(false);
   const [newGroup, setNewGroup] = useState<string>(MUSCLE_GROUPS[0]);
   const [newBodyweight, setNewBodyweight] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const matches = useMemo(() => {
@@ -112,14 +134,15 @@ export function WorkoutForm({
           .map((s) => ({ reps: Math.max(0, Math.round(Number(s.reps))), weight: Math.max(0, Number(s.weight || 0)), isWarmup: s.isWarmup })),
       }))
       .filter((e) => e.sets.length > 0 && e.sets.every((s) => Number.isFinite(s.reps) && Number.isFinite(s.weight)));
-    if (exercises.length === 0) {
-      setError(true);
+    if (routineId === null && exercises.length === 0 && !notes.trim()) {
+      setError(copy.train.needSomething);
       return;
     }
+    setError(null);
     start(async () => {
-      const res = await saveWorkoutAction(workoutId, { date, notes, exercises });
+      const res = await saveWorkoutAction(workoutId, { date, notes, routineId, exercises });
       if (res.error || !res.id) {
-        setError(true);
+        setError(res.empty ? copy.train.needSomething : copy.app.saveFailed);
         return;
       }
       router.push("/train");
@@ -129,16 +152,49 @@ export function WorkoutForm({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-2">
+        <Field label={copy.train.workout} htmlFor="w-routine">
+          <Select
+            id="w-routine"
+            value={routineId === null ? "" : String(routineId)}
+            onChange={(e) => {
+              setPicked(true);
+              setRoutineId(e.target.value ? Number(e.target.value) : null);
+            }}
+          >
+            {routines.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.days.length ? `${r.name}, ${formatWeekdays(r.days)}` : r.name}
+              </option>
+            ))}
+            <option value="">{copy.train.otherWorkout}</option>
+          </Select>
+        </Field>
+        {routine?.details.trim() && <p className="prewrap border-l-2 border-line pl-3 text-small text-muted">{routine.details.trim()}</p>}
+        <Link href="/train/routines" className="label inline-flex h-11 items-center text-muted underline underline-offset-4 hover:text-text">
+          {routines.length ? copy.train.editSaved : copy.train.newSaved}
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={copy.train.date} htmlFor="w-date">
-          <Input id="w-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input
+            id="w-date"
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              if (!picked) setRoutineId(plannedFor(routines, e.target.value));
+            }}
+          />
         </Field>
         <Field label={copy.train.notes} htmlFor="w-notes">
           <Textarea id="w-notes" rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </div>
 
-      {blocks.length === 0 && <p className="text-body text-muted">{copy.train.noExercises}</p>}
+      <p className="label text-muted">{copy.train.setsOptional}</p>
+      {blocks.length === 0 && routineId === null && <p className="text-body text-muted">{copy.train.noExercises}</p>}
 
       {blocks.map((b) => (
         <Panel key={b.key} inner="p-3 space-y-3">
@@ -153,14 +209,14 @@ export function WorkoutForm({
               <Icon name="close" size={18} />
             </button>
           </div>
-          <div aria-hidden="true" className="grid grid-cols-[3rem_1fr_1fr_5.5rem_2.75rem] gap-2">
+          <div aria-hidden="true" className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_2.75rem] gap-2">
             <span />
             <span className="label text-muted">{copy.train.reps}</span>
             <span className="label text-muted">{copy.train.weight(unit)}</span>
           </div>
           <ol className="space-y-2">
             {b.sets.map((s, i) => (
-              <li key={i} className="grid grid-cols-[3rem_1fr_1fr_5.5rem_2.75rem] items-center gap-2">
+              <li key={i} className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_2.75rem] items-center gap-2">
                 <span className="label text-muted">{copy.train.set(i + 1)}</span>
                 <Input type="number" inputMode="numeric" min={0} aria-label={`${copy.train.reps}, ${copy.train.set(i + 1)}`} placeholder={copy.train.reps} value={s.reps} onChange={(e) => updateSet(b.key, i, { reps: e.target.value })} />
                 <Input type="number" inputMode="decimal" min={0} step="any" aria-label={`${copy.train.weight(unit)}, ${copy.train.set(i + 1)}`} placeholder={copy.train.weight(unit)} value={s.weight} onChange={(e) => updateSet(b.key, i, { weight: e.target.value })} />
@@ -227,7 +283,7 @@ export function WorkoutForm({
         )}
       </Panel>
 
-      {error && <Notice tone="alert">{copy.app.saveFailed}</Notice>}
+      {error && <Notice tone="alert">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" disabled={pending} onClick={save}>
           {copy.train.saveWorkout}

@@ -6,7 +6,7 @@ import { createGoalAction } from "../../actions";
 export default function NewGoalPage() {
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{copy.goals.newGoal}</PageTitle>
+      <PageTitle back={{ href: "/goals", label: copy.nav.goals }}>{copy.goals.newGoal}</PageTitle>
       <Panel>
         <GoalForm action={createGoalAction} submitLabel={copy.goals.create} withMilestone />
       </Panel>
