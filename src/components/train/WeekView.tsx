@@ -5,7 +5,7 @@ import type { Consistency, ConsistencyDay, ConsistencyWeek, DayState } from "@/d
 
 /** Filled when trained, outlined when planned, faint on a rest day, fainter before the start. Squares only. */
 const BOX: Record<DayState, string> = {
-  done: "border-neon bg-neon",
+  done: "border-accent bg-accent",
   missed: "border-muted",
   due: "border-muted",
   planned: "border-muted",
@@ -39,7 +39,7 @@ function WeekStrip({ week }: { week: ConsistencyWeek }) {
           <span aria-hidden="true" className={cx("label block text-center", d.today ? "text-text" : "text-muted")}>
             {copy.train.shortWeekday(d.weekday)}
           </span>
-          <span aria-hidden="true" className={cx("mt-1 block aspect-square w-full border-2", BOX[d.state], d.today && "outline-2 outline-offset-2 outline-text")} />
+          <span aria-hidden="true" className={cx("mt-1 block aspect-square w-full rounded-check border-2", BOX[d.state], d.today && "outline-2 outline-offset-2 outline-text")} />
           {d.plan.map((name) => (
             <span key={name} aria-hidden="true" className="wrap-fade mt-1.5 block text-label text-muted">
               {name}
@@ -63,7 +63,7 @@ function WeekRows({ weeks }: { weeks: ConsistencyWeek[] }) {
           </span>
           <span aria-hidden="true" className="grid grid-cols-7 gap-1">
             {w.days.map((d) => (
-              <span key={d.date} className={cx("block aspect-square border-2", BOX[d.state])} />
+              <span key={d.date} className={cx("block aspect-square rounded-check border-2", BOX[d.state])} />
             ))}
           </span>
           <span className="text-right text-small">

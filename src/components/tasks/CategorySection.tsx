@@ -40,7 +40,7 @@ export function CategorySection({
   };
   const count =
     open > 0 ? (
-      <Tag tone="neon">{copy.tasks.categories.open(open)}</Tag>
+      <Tag tone="accent">{copy.tasks.categories.open(open)}</Tag>
     ) : shown.length > 0 ? (
       <span className="flex items-center gap-1 text-small text-muted">
         <Icon name="check" size={14} />
@@ -54,7 +54,7 @@ export function CategorySection({
       ref={item?.ref}
       style={item?.style}
       aria-labelledby={`${bodyId}-heading`}
-      className={`border-b ${item?.lifted ? "border-neon bg-bg outline-1 outline-neon" : "border-line"}`}
+      className={`border-b ${item?.lifted ? "border-accent bg-bg outline-1 outline-accent" : "border-line"}`}
     >
       <div className="flex items-center">
         <h3 id={`${bodyId}-heading`} className="min-w-0 flex-1">

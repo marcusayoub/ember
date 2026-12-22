@@ -19,12 +19,12 @@ export function TickButton({ done, label, className = "", ...rest }: { done: boo
   return (
     <button type="button" aria-pressed={done} aria-label={label} className={`flex h-11 w-11 shrink-0 items-center justify-center ${className}`} {...rest}>
       <span className="relative flex h-7 w-7 items-center justify-center">
-        {playing && <span key={`ring${play}`} aria-hidden="true" className="tick-ring pointer-events-none absolute inset-0 border-2 border-neon" />}
+        {playing && <span key={`ring${play}`} aria-hidden="true" className="tick-ring pointer-events-none absolute inset-0 rounded-check border-2 border-accent" />}
         <span
           key={`box${play}`}
-          className={`motion-fast flex h-7 w-7 items-center justify-center border-2 transition-colors ${done ? "glow border-neon bg-neon text-bg" : "border-muted text-transparent"} ${playing ? "tick-pop" : ""}`}
+          className={`motion-fast flex h-7 w-7 items-center justify-center rounded-check border-2 transition-colors ${done ? "glow border-accent bg-accent text-bg" : "border-muted text-transparent"} ${playing ? "tick-pop" : ""}`}
         >
-          <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true" focusable="false" className={playing ? "tick-draw" : undefined}>
+          <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={playing ? "tick-draw" : undefined}>
             <path d="M4 12l5 5L20 6" />
           </svg>
         </span>

@@ -489,7 +489,7 @@ export function Marco() {
 
   const busy = phase !== "idle";
   const buttonState: MarcoMood = phase === "thinking" || phase === "transcribing" ? "thinking" : unread || flash ? "done" : "idle";
-  const iconButton = "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line text-muted hover:border-text hover:text-text disabled:opacity-40";
+  const iconButton = "flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-line text-muted hover:border-text hover:text-text disabled:opacity-40";
 
   return (
     <>
@@ -501,9 +501,9 @@ export function Marco() {
         aria-expanded={open}
         aria-controls="marco-panel"
         className={cx(
-          "motion-base pointer-events-auto flex h-12 items-center gap-2 rounded-xl border border-neon bg-bg pl-2 pr-3 text-neon transition-[box-shadow,background-color] hover:bg-neon/10",
-          // A reply ready: a neon ring around the button rather than a fill, so the axolotl stays in view.
-          buttonState === "done" ? "shadow-[0_0_22px_rgb(0_245_212/0.6)] ring-2 ring-neon ring-offset-2 ring-offset-bg" : "shadow-[0_0_14px_rgb(0_245_212/0.35)]",
+          "motion-base pointer-events-auto flex h-12 items-center gap-2 rounded-pill border border-accent bg-bg pl-2 pr-3 text-accent transition-[box-shadow,background-color] hover:bg-accent/10",
+          // A reply ready: a accent ring around the button rather than a fill, so the axolotl stays in view.
+          buttonState === "done" ? "shadow-[0_0_22px_rgb(var(--accent-rgb)/0.6)] ring-2 ring-accent ring-offset-2 ring-offset-bg" : "shadow-[0_0_14px_rgb(var(--accent-rgb)/0.35)]",
         )}
       >
         {/* Keyed so each state starts its glow and gill pulse together, from the start of a breath. */}
@@ -530,11 +530,11 @@ export function Marco() {
               className="panel-in absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:left-auto sm:w-[420px] sm:border-l sm:border-line"
             >
               <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-neon text-bg" aria-hidden="true">
+                <span className="flex h-9 w-9 items-center justify-center rounded-pill molten" aria-hidden="true">
                   <Icon name="marco" size={20} />
                 </span>
                 <h2 className="heading flex-1 text-heading text-text">{copy.marco.name}</h2>
-                <button type="button" onClick={() => setMessages([])} disabled={busy || messages.length === 0} className="h-11 rounded-md px-3 label text-muted hover:text-text disabled:opacity-40">
+                <button type="button" onClick={() => setMessages([])} disabled={busy || messages.length === 0} className="h-11 rounded-pill px-3 label text-muted hover:text-text disabled:opacity-40">
                   {copy.marco.newChat}
                 </button>
                 <button type="button" onClick={() => setOpen(false)} aria-label={copy.marco.close} className={iconButton}>
@@ -565,7 +565,7 @@ export function Marco() {
                 {busy && phase !== "recording" && (
                   <div className="mt-3 flex items-center gap-3" role="status">
                     <span className="relative h-1 w-16 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                      <span className="sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-neon" />
+                      <span className="sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-accent" />
                     </span>
                     <span className="label text-muted">{phase === "transcribing" ? copy.marco.transcribing : copy.marco.thinking}</span>
                   </div>
@@ -584,7 +584,7 @@ export function Marco() {
                   {copy.marco.inputLabel}
                 </label>
                 {phase === "recording" ? (
-                  <p className="flex h-11 flex-1 items-center gap-2 rounded-md border border-alert px-3 text-body text-text" aria-live="polite">
+                  <p className="flex h-11 flex-1 items-center gap-2 rounded-field border border-alert px-3 text-body text-text" aria-live="polite">
                     <span className="pulse h-2.5 w-2.5 bg-alert" aria-hidden="true" />
                     {copy.marco.recording(seconds)}
                   </p>
@@ -604,7 +604,7 @@ export function Marco() {
                     placeholder={copy.marco.placeholder}
                     maxLength={10000}
                     autoComplete="off"
-                    className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-body text-text placeholder:text-muted focus:border-neon"
+                    className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-field border border-line bg-surface px-4 py-2.5 text-body text-text placeholder:text-muted focus:border-accent"
                   />
                 )}
                 <button
@@ -621,7 +621,7 @@ export function Marco() {
                   type="submit"
                   aria-label={copy.marco.send}
                   disabled={busy || !text.trim()}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-neon text-bg disabled:opacity-40"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill molten disabled:opacity-40"
                 >
                   <Icon name="send" size={20} />
                 </button>
@@ -644,7 +644,7 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
       <ul className="flex flex-wrap gap-2">
         {copy.marco.examples.map((ex) => (
           <li key={ex}>
-            <button type="button" onClick={() => onPick(ex)} className="min-h-11 rounded-lg border border-line px-3 py-2 text-left text-small text-text hover:border-neon">
+            <button type="button" onClick={() => onPick(ex)} className="min-h-11 rounded-pill border border-line px-4 py-2 text-left text-small text-text hover:border-accent">
               {ex}
             </button>
           </li>
@@ -654,7 +654,7 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
   );
 }
 
-const smallButton = "min-h-11 rounded-md border border-line px-3 label text-text hover:border-text disabled:opacity-40";
+const smallButton = "min-h-11 rounded-pill border border-line px-3 label text-text hover:border-text disabled:opacity-40";
 
 function UndoButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
@@ -697,14 +697,14 @@ function Message({
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <p className={cx("max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-surface px-3 py-2 text-body text-text", m.journal && "text-muted")}>
+        <p className={cx("max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-br-md bg-surface px-3 py-2 text-body text-text", m.journal && "text-muted")}>
           <span className="sr-only">{copy.marco.you}: </span>
           {m.text}
         </p>
       </div>
     );
   }
-  const bubble = "max-w-[92%] space-y-2 rounded-xl rounded-bl-sm border border-line px-3 py-2";
+  const bubble = "max-w-[92%] space-y-2 rounded-card rounded-bl-md border border-line px-3 py-2";
   if (m.kind === "notice") {
     return (
       <div className={bubble}>
@@ -734,11 +734,11 @@ function Message({
   if (m.kind === "confirm") {
     const settled = m.status === "done" || m.status === "cancelled" || m.status === "expired";
     return (
-      <div className={cx(bubble, !settled && "border-neon")}>
+      <div className={cx(bubble, !settled && "border-accent")}>
         <p className="prewrap text-body text-text">{m.prompt}</p>
         {!settled && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="min-h-11 rounded-md bg-neon px-4 label text-bg disabled:opacity-40" disabled={m.status === "busy"} onClick={() => onDecide(m, "confirm")}>
+            <button type="button" className="min-h-11 rounded-pill molten px-4 label disabled:opacity-40" disabled={m.status === "busy"} onClick={() => onDecide(m, "confirm")}>
               {copy.marco.confirmButton}
             </button>
             <button type="button" className={smallButton} disabled={m.status === "busy"} onClick={() => onDecide(m, "cancel")}>
@@ -748,7 +748,7 @@ function Message({
         )}
         {m.status === "done" && (
           <p className={cx("flex items-start gap-2 text-body", m.undo ? "text-muted line-through" : "text-text")}>
-            <Icon name="check" size={16} className="mt-1 shrink-0 text-neon" />
+            <Icon name="check" size={16} className="mt-1 shrink-0 text-accent" />
             <span className="prewrap">{m.summary}</span>
           </p>
         )}
@@ -768,7 +768,7 @@ function Message({
         <ul className={cx("space-y-1", m.undo && "text-muted line-through")}>
           {m.saved.map((s, i) => (
             <li key={i} className="flex items-start gap-2 text-body">
-              <Icon name="check" size={16} className="mt-1 shrink-0 text-neon" />
+              <Icon name="check" size={16} className="mt-1 shrink-0 text-accent" />
               <span className="prewrap">{s}</span>
             </li>
           ))}

@@ -27,7 +27,7 @@ function renderLinks(line: string) {
     const idx = m.index ?? 0;
     if (idx > last) parts.push(<Fragment key={`t${idx}`}>{line.slice(last, idx)}</Fragment>);
     parts.push(
-      <Link key={`l${idx}`} href={m[2] ?? "/library"} className="text-text underline decoration-neon underline-offset-4 hover:text-neon">
+      <Link key={`l${idx}`} href={m[2] ?? "/library"} className="text-text underline decoration-accent underline-offset-4 hover:text-accent">
         {m[1]}
       </Link>,
     );

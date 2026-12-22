@@ -15,7 +15,7 @@ export default function MorePage() {
       <ul>
         {rows.map((r) => (
           <li key={r.href} className="border-b border-line">
-            <Link href={r.href} className="flex min-h-16 items-center gap-4 py-3 hover:text-neon">
+            <Link href={r.href} className="flex min-h-16 items-center gap-4 py-3 hover:text-accent">
               <Icon name={r.icon} size={22} className="shrink-0 text-muted" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body font-semibold">{r.label}</span>

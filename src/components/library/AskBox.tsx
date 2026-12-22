@@ -41,7 +41,7 @@ export function AskBox() {
               <ul className="space-y-1">
                 {result.hits.map((h) => (
                   <li key={`${h.id}:${h.pageNumber ?? 0}`}>
-                    <Link href={h.pageNumber ? `/library/${h.id}#page=${h.pageNumber}` : `/library/${h.id}`} className="text-body text-text underline decoration-neon underline-offset-4">
+                    <Link href={h.pageNumber ? `/library/${h.id}#page=${h.pageNumber}` : `/library/${h.id}`} className="text-body text-text underline decoration-accent underline-offset-4">
                       {h.title}
                       {h.pageNumber ? `, ${copy.library.page(h.pageNumber)}` : ""}
                     </Link>

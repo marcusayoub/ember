@@ -32,7 +32,7 @@ function VsAverage({ metric, c, average }: { metric: CompareMetric; c: Compariso
 
 function Tile({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1 border border-line bg-[var(--health-6)] p-3">
+    <section className="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-[var(--health-6)] p-3">
       <h3 className="label text-muted">{title}</h3>
       {children}
     </section>
@@ -51,7 +51,7 @@ export function HealthToday({ view }: { view: View }) {
       </SectionHeading>
       {!view.isToday && <p className="text-small text-muted">{t.notSyncedToday}</p>}
 
-      <div className="flex items-center gap-5 border border-line bg-[var(--health-6)] p-4">
+      <div className="flex items-center gap-5 rounded-card border border-line bg-[var(--health-6)] p-4">
         <Ring value={perf} max={100} size={120} thickness={12} label={t.ringLabel(t.sleepPerformance, perf === null ? t.noValue : t.pct(perf))}>
           <span className="font-display text-[2rem] font-bold leading-none">{perf === null ? t.noValue : t.pct(perf)}</span>
         </Ring>
@@ -62,7 +62,7 @@ export function HealthToday({ view }: { view: View }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border border-line bg-[var(--health-6)] p-4">
+      <div className="flex flex-col gap-2 rounded-card border border-line bg-[var(--health-6)] p-4">
         <h3 className="label text-muted">{t.trendTitle}</h3>
         {trendValues.length === 0 ? (
           <p className="text-small text-muted">{t.trendNone}</p>

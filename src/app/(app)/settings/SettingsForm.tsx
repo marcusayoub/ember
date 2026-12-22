@@ -9,7 +9,7 @@ import { saveSettingsAction, type SettingsState } from "./actions";
 function Check({ name, label, defaultChecked }: { name: string; label: string; defaultChecked: boolean }) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-small">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-5 w-5 accent-[#00f5d4]" />
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-5 w-5 accent-accent" />
       {label}
     </label>
   );

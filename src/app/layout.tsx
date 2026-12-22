@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/big-shoulders-display/700";
-import "@fontsource/big-shoulders-display/800";
+import "@fontsource-variable/nunito";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#14181b",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

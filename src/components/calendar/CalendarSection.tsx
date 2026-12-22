@@ -63,7 +63,7 @@ export async function CalendarSection({ ctx }: { ctx: Ctx }) {
                   </p>
                 </div>
                 {p.status === "approved" ? (
-                  <p role="status" className="text-small text-neon">
+                  <p role="status" className="text-small text-accent">
                     {copy.calendar.approved}
                   </p>
                 ) : (

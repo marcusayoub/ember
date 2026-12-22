@@ -71,7 +71,7 @@ export function LibraryForm({
       )}
       {type === "pdf" && !editing && (
         <Field label={copy.library.file} htmlFor="lib-file">
-          <input id="lib-file" name="file" type="file" accept="application/pdf,.pdf" required className="block w-full text-small text-text file:mr-3 file:h-11 file:border file:border-line file:bg-surface file:px-3 file:text-text" />
+          <input id="lib-file" name="file" type="file" accept="application/pdf,.pdf" required className="block w-full text-small text-text file:mr-3 file:h-11 file:rounded-pill file:border file:border-line file:bg-surface file:px-4 file:text-text" />
         </Field>
       )}
       {type === "pdf" && (

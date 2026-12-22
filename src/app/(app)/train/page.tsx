@@ -79,14 +79,14 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <LiftPicker lifts={charts.lifts} value={charts.strength.lift.id} range={range} />
-                <div className="flex border border-line" role="group" aria-label={copy.train.strength}>
+                <div className="flex overflow-hidden rounded-pill border border-line" role="group" aria-label={copy.train.strength}>
                   {RANGES.map((r) => (
                     <Link
                       key={r.id}
                       href={`/train?lift=${charts.strength!.lift.id}&range=${r.id}`}
                       scroll={false}
                       aria-current={r.id === range ? "true" : undefined}
-                      className={cx("label flex h-11 items-center px-3", r.id === range ? "bg-text text-bg" : "text-muted hover:text-text")}
+                      className={cx("label flex h-11 items-center rounded-pill px-3", r.id === range ? "bg-text text-bg" : "text-muted hover:text-text")}
                     >
                       {r.label}
                     </Link>

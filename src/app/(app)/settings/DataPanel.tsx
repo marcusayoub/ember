@@ -12,7 +12,7 @@ export function DataPanel() {
       <h2 className="heading text-h3">{copy.settings.data}</h2>
       <div className="flex flex-col gap-2">
         <p className="text-small text-muted">{copy.settings.exportNote}</p>
-        <a href="/api/export" download className="deco inline-flex min-h-11 w-fit items-center border border-line bg-surface px-4 text-small uppercase tracking-wider text-text hover:border-muted">
+        <a href="/api/export" download className="inline-flex min-h-11 w-fit items-center rounded-pill border border-line bg-surface px-4 text-small uppercase tracking-wider text-text hover:border-muted">
           {copy.settings.export}
         </a>
       </div>

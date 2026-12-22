@@ -23,8 +23,8 @@ export function ShareSwitch({ id, shared }: { id: number; shared: boolean }) {
       }
       className="flex h-11 items-center gap-2"
     >
-      <span aria-hidden="true" className={cx("relative inline-block h-6 w-11 border", value ? "border-text bg-text" : "border-line bg-bg")}>
-        <span className={cx("absolute top-0.5 h-[18px] w-[18px] transition-[left]", value ? "left-[22px] bg-bg" : "left-0.5 bg-muted")} />
+      <span aria-hidden="true" className={cx("relative inline-block h-6 w-11 rounded-pill border", value ? "border-accent bg-accent" : "border-line bg-bg")}>
+        <span className={cx("absolute top-0.5 h-[18px] w-[18px] rounded-pill transition-[left]", value ? "left-[22px] bg-bg" : "left-0.5 bg-muted")} />
       </span>
       <span className={cx("label", value ? "text-text" : "text-muted")}>{value ? copy.journal.shared : copy.journal.private}</span>
     </button>

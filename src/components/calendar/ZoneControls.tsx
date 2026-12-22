@@ -118,7 +118,7 @@ export function ZoneBanner({ tz }: { tz: string }) {
     keptListeners.forEach((l) => l());
   };
   return (
-    <div role="status" className="flex flex-col gap-3 border-l-[3px] border-[var(--cal-now)] bg-[var(--cal-5)] px-3 py-3">
+    <div role="status" className="flex flex-col gap-3 rounded-field border-l-[3px] border-[var(--cal-now)] bg-[var(--cal-5)] px-3 py-3">
       <p className="text-small text-text">{copy.calendar.phoneDiffers(zoneCity(phone), zoneCity(tz))}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" disabled={pending} onClick={() => set(phone)}>

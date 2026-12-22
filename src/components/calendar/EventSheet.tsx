@@ -27,7 +27,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
         // A tap on the backdrop lands on the dialog itself.
         if (e.target === e.currentTarget) onClose();
       }}
-      className="panel-in m-0 mt-auto max-h-[85svh] w-full max-w-none border-t border-line bg-[var(--cal-5)] p-0 text-text backdrop:bg-black/70 sm:m-auto sm:max-w-md sm:border"
+      className="panel-in m-0 mt-auto max-h-[85svh] w-full max-w-none rounded-t-card border-t border-line bg-[var(--cal-5)] p-0 text-text backdrop:bg-black/70 sm:m-auto sm:max-w-md sm:rounded-card sm:border"
     >
       {open && (
         <div className="flex flex-col gap-4 px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">

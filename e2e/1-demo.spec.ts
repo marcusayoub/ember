@@ -687,9 +687,9 @@ test("Marco's button is the axolotl: it bobs while Marco works and gets a ring w
   release();
   await expect(button).toHaveAccessibleName(/new reply/, { timeout: 15_000 });
   await expect(axolotl).toHaveClass(/marco-done/);
-  await expect(button).toHaveClass(/ring-neon/);
+  await expect(button).toHaveClass(/ring-accent/);
   // The button is not filled, so the axolotl stays in view.
-  await expect(button).not.toHaveClass(/(^|\s)bg-neon(\s|$)/);
+  await expect(button).not.toHaveClass(/(^|\s)bg-accent(\s|$)/);
   await page.unroute("**/api/agent");
   await button.click();
   await page.keyboard.press("Escape");

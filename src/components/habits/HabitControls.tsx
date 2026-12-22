@@ -49,7 +49,7 @@ export function PastDays({ habitId, days: given, kind, unit }: { habitId: number
     <div className="flex flex-col gap-2">
       <ul className="grid grid-cols-1 gap-px bg-line sm:grid-cols-7">
         {days.map((d) => (
-          <li key={d.date} className="flex items-center justify-between gap-2 bg-surface px-2 py-1 sm:flex-col sm:py-2">
+          <li key={d.date} className="flex items-center justify-between gap-2 rounded-check bg-surface px-2 py-1 sm:flex-col sm:py-2">
             <span className="label text-muted">{formatShortDate(d.date)}</span>
             {kind === "yes_no" ? (
               <TickButton

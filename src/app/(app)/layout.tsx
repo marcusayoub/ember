@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ToastProvider>
       <UndoOffer offer={offer} />
       <div className="flex min-h-dvh flex-col">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-neon focus:px-3 focus:py-2 focus:text-bg">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-accent focus:px-3 focus:py-2 focus:text-bg">
           {copy.app.skipToContent}
         </a>
         <Header today={ctx.today} demo={env().demoMode} checkin={checkin} />

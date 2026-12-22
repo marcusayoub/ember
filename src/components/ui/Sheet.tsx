@@ -34,7 +34,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="sheet-in m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain border-t border-neon bg-surface p-0 text-text backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:border"
+      className="sheet-in m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-card border-t border-accent bg-surface p-0 text-text backdrop:bg-black/70 sm:m-auto sm:max-w-lg sm:rounded-card sm:border"
     >
       <div className="flex flex-col gap-4 p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3">

@@ -11,18 +11,18 @@ export default function Loading() {
         {copy.app.loading}
       </p>
       <div aria-hidden="true" className="mb-4 flex h-12 items-end border-b border-line pb-2">
-        <span className="hold block h-8 w-40 bg-line" />
+        <span className="hold block rounded-pill h-8 w-40 bg-line" />
       </div>
       {[5, 3].map((rows, s) => (
         <div key={s} aria-hidden="true" className="flex flex-col">
           <div className="flex h-8 items-center gap-3">
-            <span className="block h-6 w-[3px] bg-line" />
-            <span className="hold block h-5 w-32 bg-line" />
+            <span className="block h-6 w-[3px] rounded-pill bg-line" />
+            <span className="hold block rounded-pill h-5 w-32 bg-line" />
           </div>
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex h-12 items-center gap-3 border-b border-line">
-              <span className="ml-2 block h-7 w-7 border-2 border-line" />
-              <span className="hold block h-4 bg-line" style={{ width: `${40 + ((i * 17) % 35)}%`, animationDelay: `${i * 90}ms` }} />
+              <span className="ml-2 block h-7 w-7 rounded-check border-2 border-line" />
+              <span className="hold block rounded-pill h-4 bg-line" style={{ width: `${40 + ((i * 17) % 35)}%`, animationDelay: `${i * 90}ms` }} />
             </div>
           ))}
         </div>

@@ -32,8 +32,8 @@ export function RoutineForm({
         <legend className="label text-muted">{copy.train.savedDays}</legend>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {DAYS.map((d) => (
-            <label key={d} className="flex h-11 items-center gap-2 border border-line px-3 text-body has-[:checked]:border-text">
-              <input type="checkbox" name="days" value={d} defaultChecked={initial?.days.includes(d)} className="h-5 w-5 accent-neon" />
+            <label key={d} className="flex h-11 items-center gap-2 rounded-pill border border-line px-4 text-body has-[:checked]:border-text">
+              <input type="checkbox" name="days" value={d} defaultChecked={initial?.days.includes(d)} className="h-5 w-5 accent-accent" />
               {formatWeekdays([d])}
             </label>
           ))}

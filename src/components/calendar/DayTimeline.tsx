@@ -45,11 +45,11 @@ export function DayTimeline({ events, day, tz, now, onOpen }: { events: ViewEven
   return (
     <div className="flex flex-col gap-2">
       {(earlier.length > 0 || expanded) && (
-        <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="label min-h-11 border border-line bg-[var(--cal-5)] px-3 text-left text-[var(--cal-1)] hover:text-text">
+        <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="label min-h-11 rounded-pill border border-line bg-[var(--cal-5)] px-4 text-left text-[var(--cal-1)] hover:text-text">
           {expanded ? copy.calendar.hideEarlier : copy.calendar.earlier(earlier.length)}
         </button>
       )}
-      <div ref={scroller} role="region" aria-label={copy.calendar.timelineLabel} tabIndex={0} className="relative h-[min(60svh,34rem)] overflow-y-auto overscroll-contain border border-line bg-[var(--cal-6)]">
+      <div ref={scroller} role="region" aria-label={copy.calendar.timelineLabel} tabIndex={0} className="relative h-[min(60svh,34rem)] overflow-y-auto overscroll-contain rounded-card border border-line bg-[var(--cal-6)]">
         <div className="relative" style={{ height }}>
           {hours.map((m) => (
             <div key={m} className="absolute inset-x-0 flex" style={{ top: y(m) }} aria-hidden="true">
@@ -73,7 +73,7 @@ export function DayTimeline({ events, day, tz, now, onOpen }: { events: ViewEven
                     type="button"
                     onClick={() => onOpen(e)}
                     data-past={past || undefined}
-                    className={`block h-full w-full overflow-hidden border-l-[3px] px-2 py-1 text-left transition-opacity motion-fast ${
+                    className={`block h-full w-full overflow-hidden rounded-check border-l-[3px] px-2 py-1 text-left transition-opacity motion-fast ${
                       current ? "border-[var(--cal-now)] bg-[var(--cal-2)]" : "border-[var(--cal-1)] bg-[var(--cal-3)]"
                     } ${past ? "opacity-45" : ""}`}
                   >
@@ -81,7 +81,7 @@ export function DayTimeline({ events, day, tz, now, onOpen }: { events: ViewEven
                     <span className="cal-fade flex h-full flex-col items-start overflow-hidden">
                       <span className="text-small font-semibold break-words text-text">{title}</span>
                       {/* Too short to show the time: it is still read out, after the title. */}
-                      <span className={h >= 44 ? "text-label text-[#d2f0e6]/80" : "sr-only"}>
+                      <span className={h >= 44 ? "text-label text-text/80" : "sr-only"}>
                         {time}
                       </span>
                     </span>
@@ -93,7 +93,7 @@ export function DayTimeline({ events, day, tz, now, onOpen }: { events: ViewEven
 
           {showNow && (
             <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: nowY, transform: "translateY(-50%)" }} data-testid="now-line">
-              <span className="ml-1 bg-[var(--cal-now)] px-1 text-label font-bold leading-4 text-[var(--cal-6)]">{copy.calendar.now}</span>
+              <span className="ml-1 rounded-pill bg-[var(--cal-now)] px-1.5 text-label font-bold leading-4 text-[var(--cal-6)]">{copy.calendar.now}</span>
               <span className="h-0.5 flex-1 bg-[var(--cal-now)]" />
             </div>
           )}

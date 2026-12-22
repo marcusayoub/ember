@@ -121,7 +121,7 @@ export function NameRow({
       </div>
       {state.error && <Notice tone="alert">{state.error}</Notice>}
       {state.ok && !dirty && (
-        <p role="status" className="text-small text-neon">
+        <p role="status" className="text-small text-accent">
           {text.saved}
         </p>
       )}

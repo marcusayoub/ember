@@ -62,7 +62,7 @@ function ToastSlot({ toast, onClose }: { toast: ToastState | null; onClose: () =
             onPointerLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
             onBlur={() => setHeld(false)}
-            className={`rise-in pointer-events-auto flex min-h-12 items-center gap-3 rounded-md border bg-surface py-1 pl-3 pr-1 shadow-[0_8px_24px_rgb(0_0_0/0.6)] ${toast.tone === "alert" ? "border-alert" : "border-line"}`}
+            className={`rise-in pointer-events-auto flex min-h-12 items-center gap-3 rounded-card border bg-surface py-1 pl-3 pr-1 shadow-[0_8px_24px_rgb(0_0_0/0.6)] ${toast.tone === "alert" ? "border-alert" : "border-line"}`}
           >
             <span className={`prewrap min-w-0 flex-1 py-2 text-small ${toast.tone === "alert" ? "text-alert" : "text-text"}`}>{toast.message}</span>
             {toast.action && (
@@ -72,7 +72,7 @@ function ToastSlot({ toast, onClose }: { toast: ToastState | null; onClose: () =
                   toast.action?.run();
                   onClose();
                 }}
-                className="label flex h-11 shrink-0 items-center gap-1 rounded-md px-3 text-neon hover:bg-neon hover:text-bg"
+                className="label flex h-11 shrink-0 items-center gap-1 rounded-pill px-3 text-accent hover:bg-accent hover:text-bg"
               >
                 <Icon name="undo" size={16} />
                 {toast.action.label}

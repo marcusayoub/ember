@@ -128,7 +128,7 @@ function EditHabits({ habits, groups, onOpen }: { habits: HabitItem[]; groups: G
         {flat.map((e) => {
           const key = keyOf(e);
           const item = sort.itemProps(key);
-          const lifted = item.lifted ? "outline outline-1 outline-neon" : "";
+          const lifted = item.lifted ? "outline outline-1 outline-accent" : "";
           if (e.kind === "group") {
             if (e.groupId === null) {
               return (

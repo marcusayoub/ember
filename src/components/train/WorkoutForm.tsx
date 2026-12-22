@@ -224,7 +224,7 @@ export function WorkoutForm({
                   type="button"
                   aria-pressed={s.isWarmup}
                   onClick={() => updateSet(b.key, i, { isWarmup: !s.isWarmup })}
-                  className={cx("label h-11 border px-2", s.isWarmup ? "border-text text-text" : "border-line text-muted")}
+                  className={cx("label h-11 rounded-pill border px-3", s.isWarmup ? "border-text text-text" : "border-line text-muted")}
                 >
                   {copy.train.warmup}
                 </button>
@@ -246,7 +246,7 @@ export function WorkoutForm({
           <Input id="ex-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={copy.train.searchExercises} autoComplete="off" />
         </Field>
         {matches.length > 0 && (
-          <ul className="divide-y divide-line border border-line">
+          <ul className="divide-y divide-line overflow-hidden rounded-field border border-line">
             {matches.map((m) => (
               <li key={m.id}>
                 <button type="button" onClick={() => void addExercise(m)} className="flex h-11 w-full items-center justify-between px-3 text-left text-body hover:bg-bg">
@@ -275,7 +275,7 @@ export function WorkoutForm({
               </Select>
             </Field>
             <label className="flex h-11 items-center gap-2 text-body">
-              <input type="checkbox" checked={newBodyweight} onChange={(e) => setNewBodyweight(e.target.checked)} className="h-5 w-5 accent-neon" />
+              <input type="checkbox" checked={newBodyweight} onChange={(e) => setNewBodyweight(e.target.checked)} className="h-5 w-5 accent-accent" />
               {copy.train.bodyweight}
             </label>
             <Button onClick={() => void createAndAdd()}>{copy.train.createExercise}</Button>

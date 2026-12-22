@@ -47,7 +47,7 @@ export default async function LibraryItemPage({ params, searchParams }: { params
               <>
                 <dt className="text-muted">{copy.library.url}</dt>
                 <dd className="break-all">
-                  <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="text-text underline decoration-neon underline-offset-4">
+                  <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="text-text underline decoration-accent underline-offset-4">
                     {item.url}
                   </a>
                 </dd>

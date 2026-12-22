@@ -33,7 +33,7 @@ function UpNextCard({ events, tz, now, onOpen }: { events: ViewEvent[]; tz: stri
   const next = upNext(events, now, tz);
   if (!next) {
     return (
-      <div className="border border-line bg-[var(--cal-5)] px-4 py-4">
+      <div className="rounded-card border border-line bg-[var(--cal-5)] px-4 py-4">
         <p className="label text-[var(--cal-1)]">{copy.calendar.upNext}</p>
         <p className="mt-1 text-body text-text">{copy.calendar.nothingNext}</p>
       </div>
@@ -46,7 +46,7 @@ function UpNextCard({ events, tz, now, onOpen }: { events: ViewEvent[]; tz: stri
   const until = ms <= 0 && ms > -STARTING_GRACE_MS ? copy.calendar.startingNow : copy.calendar.inTime(untilParts(ms).h, untilParts(ms).m);
   const title = displayTitle(e.title) || copy.calendar.untitled;
   return (
-    <button type="button" onClick={() => onOpen(e)} className="group flex w-full flex-col gap-1 border border-line border-l-[3px] border-l-[var(--cal-now)] bg-[var(--cal-5)] px-4 py-4 text-left hover:bg-[var(--cal-4)]" data-testid="up-next">
+    <button type="button" onClick={() => onOpen(e)} className="group flex w-full flex-col gap-1 rounded-card border border-line border-l-[3px] border-l-[var(--cal-now)] bg-[var(--cal-5)] px-4 py-4 text-left hover:bg-[var(--cal-4)]" data-testid="up-next">
       <span className="label text-[var(--cal-1)]">{copy.calendar.upNext}</span>
       <span className="cal-fade max-h-14 overflow-hidden text-heading font-bold break-words text-text">{title}</span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -67,7 +67,7 @@ function AllDayStrip({ events, onOpen }: { events: ViewEvent[]; onOpen: (e: View
     <ul className="flex flex-wrap gap-2" aria-label={copy.calendar.allDay}>
       {events.map((e) => (
         <li key={e.key} className="max-w-full">
-          <button type="button" onClick={() => onOpen(e)} className="flex min-h-11 max-w-full items-center gap-2 border border-line bg-[var(--cal-4)] px-3 text-left text-small hover:bg-[var(--cal-3)]">
+          <button type="button" onClick={() => onOpen(e)} className="flex min-h-11 max-w-full items-center gap-2 rounded-pill border border-line bg-[var(--cal-4)] px-4 text-left text-small hover:bg-[var(--cal-3)]">
             <span className="label shrink-0 text-[var(--cal-1)]">{copy.calendar.allDay}</span>
             <span className="break-words text-text">{displayTitle(e.title) || copy.calendar.untitled}</span>
           </button>

@@ -27,7 +27,7 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={`flex h-14 flex-col items-center justify-center gap-0.5 text-label font-semibold uppercase tracking-[0.12em] ${active ? "text-text" : "text-muted hover:text-text"}`}
               >
-                <span aria-hidden="true" className={`absolute inset-x-3 top-0 h-[3px] ${active ? "bg-text" : "bg-transparent"}`} />
+                <span aria-hidden="true" className={`absolute inset-x-3 top-0 h-[3px] rounded-b-pill ${active ? "bg-text" : "bg-transparent"}`} />
                 <Icon name={item.icon} size={20} />
                 {item.label}
               </Link>

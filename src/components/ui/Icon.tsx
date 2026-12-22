@@ -45,8 +45,8 @@ export function Icon({ name, size = 24, ...rest }: { name: IconName; size?: numb
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
       {...rest}

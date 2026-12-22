@@ -40,14 +40,14 @@ export default function GoalsPage() {
                 <Panel inner="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="heading text-heading font-bold">{g.title}</h2>
-                    {g.status !== "active" && <Tag tone={g.status === "achieved" ? "neon" : "muted"}>{copy.goals[g.status]}</Tag>}
+                    {g.status !== "active" && <Tag tone={g.status === "achieved" ? "accent" : "muted"}>{copy.goals[g.status]}</Tag>}
                   </div>
                   <p className="text-small text-muted">
                     {[copy.areas[g.area], g.targetDate ? copy.goals.due(formatDate(g.targetDate)) : copy.goals.noDate].join(", ")}
                   </p>
                   <div className="flex items-center gap-3">
-                    <div className="h-1 flex-1 bg-line" aria-hidden="true">
-                      <div className={`h-1 ${pct === 1 ? "bg-neon" : "bg-text"}`} style={{ width: `${pct * 100}%` }} />
+                    <div className="h-1 flex-1 overflow-hidden rounded-pill bg-line" aria-hidden="true">
+                      <div className={`h-1 rounded-pill ${pct === 1 ? "bg-accent" : "bg-text"}`} style={{ width: `${pct * 100}%` }} />
                     </div>
                     <span className="text-small text-muted">{copy.goals.progress(g.progress.achieved, g.progress.total)}</span>
                   </div>

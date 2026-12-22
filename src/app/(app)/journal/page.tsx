@@ -28,7 +28,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
             {copy.journal.search}
           </label>
           <Input id="journal-q" name="q" defaultValue={q ?? ""} placeholder={copy.journal.search} />
-          <button type="submit" aria-label={copy.journal.search} className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface text-text">
+          <button type="submit" aria-label={copy.journal.search} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-line bg-surface text-text">
             <Icon name="search" size={18} />
           </button>
         </form>

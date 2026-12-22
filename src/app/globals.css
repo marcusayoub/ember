@@ -1,32 +1,8 @@
 @import "tailwindcss";
-
-@theme {
-  --color-bg: #000000;
-  --color-surface: #0a1112;
-  --color-line: #1c2b2d;
-  --color-text: #e6f4f1;
-  --color-muted: #8ba5a3;
-  --color-neon: #00f5d4;
-  --color-alert: #ff5c6c;
-
-  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  --font-body: "Barlow", "Helvetica Neue", Arial, sans-serif;
-
-  --text-display: 2.5rem;
-  --text-display--line-height: 2.5rem;
-  --text-heading: 1.5rem;
-  --text-heading--line-height: 1.75rem;
-  --text-body: 1rem;
-  --text-body--line-height: 1.5rem;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.25rem;
-  --text-label: 0.75rem;
-  --text-label--line-height: 1rem;
-}
+@import "./theme.css";
 
 :root {
   color-scheme: dark;
-  --step: 4px;
 
   /* Motion: the same values as src/components/ui/motion.ts. */
   --motion-fast: 120ms;
@@ -64,27 +40,9 @@ body {
   min-height: 100dvh;
 }
 
-/* Stepped corners: two 4 px steps at the top left and bottom right. */
-.deco {
-  clip-path: polygon(
-    0 calc(var(--step) * 2),
-    var(--step) calc(var(--step) * 2),
-    var(--step) var(--step),
-    calc(var(--step) * 2) var(--step),
-    calc(var(--step) * 2) 0,
-    100% 0,
-    100% calc(100% - var(--step) * 2),
-    calc(100% - var(--step)) calc(100% - var(--step) * 2),
-    calc(100% - var(--step)) calc(100% - var(--step)),
-    calc(100% - var(--step) * 2) calc(100% - var(--step)),
-    calc(100% - var(--step) * 2) 100%,
-    0 100%
-  );
-}
-
 /* Glow is reserved for completed items. */
 .glow {
-  filter: drop-shadow(0 0 6px rgb(0 245 212 / 0.7));
+  filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / 0.7));
 }
 
 /* Clip long text with a fade, never an ellipsis. */
@@ -102,8 +60,7 @@ body {
 
 .heading {
   font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: -0.01em;
 }
 
 .label {
@@ -115,7 +72,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-neon);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -127,6 +84,33 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+/* Checkboxes: 8 px corners from the theme, filled with the accent when ticked. */
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-content: center;
+  border: 2px solid var(--color-muted);
+  border-radius: var(--radius-check);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 0.7rem;
+  height: 0.4rem;
+  border-bottom: 2.5px solid var(--color-bg);
+  border-left: 2.5px solid var(--color-bg);
+  border-radius: 1px;
+  transform: translateY(-1px) rotate(-45deg);
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,
@@ -159,41 +143,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .pulse {
   animation: pulse-ring 1.4s ease-in-out infinite;
-}
-
-/*
- * The Health section has its own palette. It redefines the theme colours inside .health, so shared
- * pieces such as Panel and MetricLine take it on without knowing.
- */
-.health {
-  --health-1: #6fa898;
-  --health-2: #4c8a7b;
-  --health-3: #2a5d5a;
-  --health-4: #1c3335;
-  --health-5: #12292a;
-  --health-6: #0b1414;
-  --color-text: #d2f0e6;
-  --color-muted: var(--health-1);
-  --color-line: var(--health-4);
-  --color-surface: var(--health-6);
-  color: var(--color-text);
-}
-
-/* The Calendar section's palette, in the same way as Health. */
-.cal {
-  --cal-now: #5eead4;
-  --cal-1: #6fa898;
-  --cal-2: #4c8a7b;
-  --cal-3: #2a5d5a;
-  --cal-4: #1c3335;
-  --cal-5: #12292a;
-  --cal-6: #050b0b;
-  --color-text: #d2f0e6;
-  --color-muted: var(--cal-1);
-  --color-line: var(--cal-4);
-  --color-surface: var(--cal-5);
-  --color-neon: var(--cal-now);
-  color: var(--color-text);
 }
 
 /* A title cut at the bottom of its block fades out instead of ending in an ellipsis. */
@@ -305,13 +254,13 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 /* All of today's habits done: rows light up in turn and a line runs across the section. */
 @keyframes row-flash {
   0% {
-    background-color: rgb(0 245 212 / 0);
+    background-color: rgb(var(--accent-rgb) / 0);
   }
   30% {
-    background-color: rgb(0 245 212 / 0.16);
+    background-color: rgb(var(--accent-rgb) / 0.16);
   }
   100% {
-    background-color: rgb(0 245 212 / 0);
+    background-color: rgb(var(--accent-rgb) / 0);
   }
 }
 

@@ -102,7 +102,7 @@ export function HabitList({ habits, groups, date, hasHabits, onAdd }: { habits: 
               {copy.habits.count(done, due)}
             </p>
             {allDone && (
-              <span key={celebrate} className={`label mb-2 flex items-center gap-1 text-neon ${playing ? "stamp-in" : ""}`}>
+              <span key={celebrate} className={`label mb-2 flex items-center gap-1 text-accent ${playing ? "stamp-in" : ""}`}>
                 <Icon name="check" size={14} strokeWidth={3} />
                 {copy.habits.allDone}
               </span>
@@ -116,9 +116,9 @@ export function HabitList({ habits, groups, date, hasHabits, onAdd }: { habits: 
             aria-valuemax={due}
             aria-valuenow={done}
             aria-valuetext={copy.habits.countLong(done, due)}
-            className="relative h-1.5 overflow-hidden bg-line"
+            className="relative h-1.5 overflow-hidden rounded-pill bg-line"
           >
-            <span className={`motion-base absolute inset-y-0 left-0 bg-neon transition-[width] ${allDone ? "glow" : ""}`} style={{ width: `${(done / due) * 100}%` }} />
+            <span className={`motion-base absolute inset-y-0 left-0 rounded-pill bg-accent transition-[width] ${allDone ? "glow" : ""}`} style={{ width: `${(done / due) * 100}%` }} />
             {/* A light runs across the bar as the day completes. */}
             {playing && (
               <span key={celebrate} aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -176,7 +176,7 @@ export function HabitList({ habits, groups, date, hasHabits, onAdd }: { habits: 
                     {h.kind === "measured" && !h.complete && <span>{copy.habits.progress(h.amount, h.target, h.unit ?? "")}</span>}
                     {h.kind !== "measured" && h.week && <span>{copy.habits.weekProgress(h.week.completions, h.week.required)}</span>}
                     {h.current >= 2 && (
-                      <Tag tone="neon">
+                      <Tag tone="accent">
                         <span className="sr-only">{copy.habits.streakWord} </span>
                         {copy.habits.streakShort(h.current, h.unitLabel)}
                       </Tag>

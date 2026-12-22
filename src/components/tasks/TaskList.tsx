@@ -278,7 +278,7 @@ function SwipeRow({ children, onSwipe, done, disabled, item }: { children: React
     <li
       ref={item?.ref}
       style={item?.style}
-      className={`relative touch-pan-y overflow-hidden border-b ${item?.lifted ? "border-neon" : "border-line"}`}
+      className={`relative touch-pan-y overflow-hidden border-b ${item?.lifted ? "border-accent" : "border-line"}`}
       onPointerDown={(e) => {
         if (disabled || e.pointerType !== "touch") return;
         swiped.current = false;
@@ -317,7 +317,7 @@ function SwipeRow({ children, onSwipe, done, disabled, item }: { children: React
     >
       <div
         aria-hidden="true"
-        className={`motion-fast absolute inset-y-0 left-0 flex items-center pl-4 transition-colors ${reached ? "bg-neon text-bg" : "bg-surface text-neon"}`}
+        className={`motion-fast absolute inset-y-0 left-0 flex items-center pl-4 transition-colors ${reached ? "bg-accent text-bg" : "bg-surface text-accent"}`}
         style={{ width: Math.max(dx, 0) }}
       >
         <span className={`motion-fast transition-transform ${reached ? "scale-110" : "scale-90"}`}>

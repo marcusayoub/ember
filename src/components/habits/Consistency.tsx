@@ -17,7 +17,7 @@ const CHART_HEIGHT = 108;
 
 /** Done is turquoise, missed a dark fill, paused an outline only, and a day that was not due is left blank. */
 const cellClass: Record<CellState, string> = {
-  done: "bg-neon",
+  done: "bg-accent",
   missed: "bg-line",
   paused: "border border-muted",
   not_due: "",
@@ -27,7 +27,7 @@ const pctText = (v: number | null) => (v === null ? t.none : t.pct(v));
 
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1 border border-line bg-surface p-3">
+    <section className="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-surface p-3">
       <h3 className="label break-words text-muted">{title}</h3>
       {children}
     </section>
@@ -60,7 +60,7 @@ function HabitStrip({ row, days }: { row: ConsistencyRow; days: number }) {
       </div>
       <div role="img" aria-label={t.row(row.name, pctText(row.pct), count("done"), count("missed"), count("paused"), days)} className={cx("flex h-4", days > 30 ? "gap-px" : "gap-[2px]")}>
         {row.cells.map((state, i) => (
-          <span key={i} className={cx("min-w-0 flex-1", cellClass[state])} />
+          <span key={i} className={cx("min-w-0 flex-1 rounded-cell", cellClass[state])} />
         ))}
       </div>
     </li>
@@ -95,7 +95,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
         id="consistency-heading"
         action={
           ranges.length > 1 && (
-            <div className="flex border border-line" role="group" aria-label={t.rangeGroup}>
+            <div className="flex overflow-hidden rounded-pill border border-line" role="group" aria-label={t.rangeGroup}>
               {ranges.map((r) => (
                 <button
                   key={r}
@@ -106,7 +106,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
                     setRange(r);
                     window.history.replaceState(window.history.state, "", `/habits?range=${r}`);
                   }}
-                  className={cx("label motion-fast flex h-11 min-w-11 items-center justify-center px-3 tabular-nums transition-colors", r === current ? "bg-text text-bg" : "text-muted hover:text-text")}
+                  className={cx("label motion-fast flex h-11 min-w-11 items-center justify-center rounded-pill px-3 tabular-nums transition-colors", r === current ? "bg-text text-bg" : "text-muted hover:text-text")}
                 >
                   {t.rangeShort(r)}
                 </button>
@@ -142,7 +142,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
               height={CHART_HEIGHT}
               color="var(--color-muted)"
               width={1}
-              overlay={{ points: data.days.map((d) => ({ date: d.date, value: d.rolling })), color: "var(--color-neon)", width: 3 }}
+              overlay={{ points: data.days.map((d) => ({ date: d.date, value: d.rolling })), color: "var(--color-accent)", width: 3 }}
               reference={{ value: 50, label: t.reference }}
               highlight={today ? { date: today, color: "var(--color-text)" } : undefined}
             />
@@ -152,7 +152,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
                 {t.daily}
               </span>
               <span className="flex items-center gap-2">
-                <span className="block h-[3px] w-5 bg-neon" />
+                <span className="block h-[3px] w-5 rounded-pill bg-accent" />
                 {t.rolling}
               </span>
             </div>
@@ -181,7 +181,7 @@ export function ConsistencySection({ byRange, range: initial, groups }: { byRang
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-small text-muted" aria-hidden="true">
             {(["done", "missed", "paused"] as const).map((s) => (
               <span key={s} className="flex items-center gap-2">
-                <span className={cx("block h-4 w-3 shrink-0", cellClass[s])} />
+                <span className={cx("block h-4 w-3 shrink-0 rounded-cell", cellClass[s])} />
                 {t[s]}
               </span>
             ))}

@@ -9,7 +9,7 @@ import { healthConnection } from "@/server/services/health";
 import { disconnectAction, saveCalendarsAction } from "./actions";
 
 function ModeTag({ mode }: { mode: "live" | "fake" | "off" }) {
-  if (mode === "live") return <Tag tone="neon">{copy.app.connected}</Tag>;
+  if (mode === "live") return <Tag tone="accent">{copy.app.connected}</Tag>;
   if (mode === "fake") return <Tag tone="alert">{copy.app.demoLabel}</Tag>;
   return <Tag>{copy.app.notConnected}</Tag>;
 }
@@ -51,7 +51,7 @@ export async function Connections({ ctx }: { ctx: Ctx }) {
             <legend className="label mb-2 text-muted">{copy.calendar.calendars}</legend>
             {calendars.map((c) => (
               <label key={c.id} className="flex h-11 items-center gap-3 text-body">
-                <input type="checkbox" name="calendar" value={c.id} defaultChecked={ctx.settings.selectedCalendars.includes(c.id)} className="h-5 w-5 accent-neon" />
+                <input type="checkbox" name="calendar" value={c.id} defaultChecked={ctx.settings.selectedCalendars.includes(c.id)} className="h-5 w-5 accent-accent" />
                 {c.summary}
               </label>
             ))}

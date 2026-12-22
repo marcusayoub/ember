@@ -99,7 +99,7 @@ export function HabitSheet({ habit, groups, onClose }: { habit?: HabitItem; grou
             <span id={ids.group} className="label text-muted">
               {copy.habits.group}
             </span>
-            {suggestedName && <span className="label text-neon">{s.suggested}</span>}
+            {suggestedName && <span className="label text-accent">{s.suggested}</span>}
           </div>
           <div role="group" aria-labelledby={ids.group} className="flex flex-wrap gap-2">
             {groups.map((g) => {
@@ -113,7 +113,7 @@ export function HabitSheet({ habit, groups, onClose }: { habit?: HabitItem; grou
                     setPicked(true);
                     setGroup(on ? null : g.id);
                   }}
-                  className={`motion-fast flex h-11 items-center border px-3 transition-colors ${on ? "border-neon bg-neon text-bg" : "border-line text-text hover:border-muted"}`}
+                  className={`motion-fast flex h-11 items-center rounded-pill border px-4 transition-colors ${on ? "border-transparent molten font-semibold" : "border-line text-text hover:border-muted"}`}
                 >
                   {g.name}
                 </button>
