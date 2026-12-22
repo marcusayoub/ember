@@ -53,7 +53,7 @@ function ToastSlot({ toast, onClose }: { toast: ToastState | null; onClose: () =
     return () => window.clearTimeout(timer);
   }, [toast, held, onClose]);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(11.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
       <div role="status" aria-live="polite" className="w-full max-w-md">
         {toast && (
           <div

@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-const paths = {
+export const iconPaths = {
   mic: "M9 3h6v10H9z M5 11v2a7 7 0 0 0 14 0v-2 M12 20v2 M8 22h8",
   stop: "M6 6h12v12H6z",
   keyboard: "M2 6h20v12H2z M6 10h2 M10 10h2 M14 10h4 M6 14h12",
@@ -34,7 +34,7 @@ const paths = {
   marco: "M3 4h18v12H11l-5 4v-4H3z M7 8h10 M7 12h6",
 } as const;
 
-export type IconName = keyof typeof paths;
+export type IconName = keyof typeof iconPaths;
 
 export function Icon({ name, size = 24, ...rest }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
   return (
@@ -51,7 +51,7 @@ export function Icon({ name, size = 24, ...rest }: { name: IconName; size?: numb
       focusable="false"
       {...rest}
     >
-      <path d={paths[name]} />
+      <path d={iconPaths[name]} />
     </svg>
   );
 }

@@ -577,6 +577,48 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * The bottom navigation bar (src/components/ui/meniscus-liquid-tab-bar.tsx). Icons rise into the bead as it
+ * reaches them and take the accent; the selected tab's icon stays accent with a soft glow.
+ */
+.mn-dock {
+  --mn-bead: 56px;
+  --mn-rise: 39px;
+  --mn-r: 16px;
+}
+
+.mn-tab {
+  --mn-t: 0;
+}
+
+.mn-icon {
+  transform: translate(-50%, -50%) translateY(calc(var(--mn-t) * var(--mn-rise) * -1));
+  will-change: transform;
+}
+
+.mn-tab[data-selected="true"] .mn-icon {
+  color: var(--color-nav-icon-on) !important;
+  filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / 0.7));
+}
+
+.mn-label {
+  opacity: 0;
+  transform: translateY(calc((1 - var(--mn-t)) * 7px));
+}
+
+.mn-tab[data-selected="true"] .mn-label,
+.mn-dock[data-dragging] .mn-label {
+  opacity: var(--mn-t);
+}
+
+/* The bead is never filled with the accent: a dark well lit from below, with an accent ring and halo. */
+.mn-bead {
+  background: radial-gradient(circle at 50% 100%, rgb(var(--accent-rgb) / 0.35), var(--color-nav-plate-lo) 70%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-accent),
+    0 0 18px rgb(var(--accent-rgb) / 0.45);
+}
+
 /* Loading placeholders keep the shape of what is coming. */
 @keyframes hold {
   0%,

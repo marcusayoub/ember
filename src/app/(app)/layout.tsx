@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {copy.app.skipToContent}
         </a>
         <Header today={ctx.today} demo={env().demoMode} checkin={checkin} />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-[calc(10rem+env(safe-area-inset-bottom))]">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-[calc(12rem+env(safe-area-inset-bottom))]">
           {children}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30">
