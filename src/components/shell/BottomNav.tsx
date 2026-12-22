@@ -8,9 +8,9 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 const items: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/habits", label: copy.nav.habits, icon: "habits" },
   { href: "/tasks", label: copy.nav.tasks, icon: "tasks" },
+  { href: "/train", label: copy.nav.train, icon: "train" },
   { href: "/goals", label: copy.nav.goals, icon: "goals" },
   { href: "/journal", label: copy.nav.journal, icon: "journal" },
-  { href: "/train", label: copy.nav.train, icon: "train" },
 ];
 
 export function BottomNav() {

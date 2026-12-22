@@ -50,7 +50,7 @@ Mental wellbeing was part of the original intent but was not chosen as a life ar
 
 **[Decided, changed 20 Dec 2026]** There is no Home page. The app opens on Habits, and habits and tasks each have their own page.
 
-Bottom navigation: Habits, Tasks, Goals, Journal, Train. A labelled More link in the header opens Library, Activity and Settings. When a check in is ready, the header shows a labelled Check in link. Health lives inside Train as a second tab. Every page below a tab has a back link to its parent page, because the app saved to the home screen has no browser back button.
+Bottom navigation: Habits, Tasks, Train, Goals, Journal, with Train in the middle. A labelled More link in the header opens Library, Activity and Settings. When a check in is ready, the header shows a labelled Check in link. Health lives inside Train as a second tab. Every page below a tab has a back link to its parent page, because the app saved to the home screen has no browser back button.
 
 Habits page, top to bottom (changed 21 Dec 2026):
 
