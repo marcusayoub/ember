@@ -1,5 +1,5 @@
 import { and, eq, ne } from "drizzle-orm";
-import { addDays, localDate } from "@/domain/dates";
+import { addDays, localDate, zonedDateTimeToUtc } from "@/domain/dates";
 import { firstSlot, overlaps, type Interval } from "@/domain/freeSlots";
 import { getGoogle } from "@/integrations/registry";
 import type { CalendarEvent } from "@/integrations/google";
@@ -117,9 +117,24 @@ async function findSlot(ctx: Ctx, token: string, minutes: number, fromDate: stri
 export type ProposeResult = { kind: "proposed"; id: number; start: Date; end: Date } | { kind: "no_slot" } | { kind: "not_connected" };
 
 /** Creates a pending proposal in free time. Nothing is written to Google here. */
-export async function proposeTimeBlock(ctx: Ctx, input: { title: string; minutes: number; date?: string; taskId?: number | null }, w: Writer = directWriter(ctx.db)): Promise<ProposeResult> {
+/**
+ * Proposes a block: at a stated time (at, HH:MM local) or in the first free slot of the day. Approving checks the
+ * calendar again and moves a block whose time has been taken, so a stated time needs no check here.
+ */
+export async function proposeTimeBlock(
+  ctx: Ctx,
+  input: { title: string; minutes: number; date?: string; at?: string; taskId?: number | null },
+  w: Writer = directWriter(ctx.db),
+): Promise<ProposeResult> {
   if (!getGoogle() || !hasTokens(ctx.db, "google")) return { kind: "not_connected" };
-  const slot = await withGoogle(ctx, (t) => findSlot(ctx, t, input.minutes, input.date ?? ctx.today));
+  const day = input.date ?? ctx.today;
+  let slot: { start: Date; end: Date } | null;
+  if (input.at) {
+    const start = zonedDateTimeToUtc(day, input.at, ctx.settings.timezone);
+    slot = start < ctx.now ? null : { start, end: new Date(start.getTime() + input.minutes * 60_000) };
+  } else {
+    slot = await withGoogle(ctx, (t) => findSlot(ctx, t, input.minutes, day));
+  }
   if (!slot) return { kind: "no_slot" };
   const row = createProposal(ctx, { taskId: input.taskId ?? null, title: input.title, startAt: slot.start.toISOString(), endAt: slot.end.toISOString() }, w);
   return { kind: "proposed", id: row.id, start: slot.start, end: slot.end };

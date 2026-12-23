@@ -129,13 +129,18 @@ registerTool(getWorkouts as AgentTool);
 const proposeTimeBlockTool = defineTool({
   name: "propose_time_block",
   description:
-    "Suggest a calendar time block in free time. This only creates a proposal that the person must approve in the app; it never writes to their calendar. Optionally name a task to link it to.",
+    "Suggest a calendar time block, at the time the person said or in free time. This only creates a proposal that the person must approve in the app; it never writes to their calendar. Optionally name a task to link it to.",
   writes: true,
   async: true,
   schema: z.object({
     title: z.string().min(1).max(200),
     minutes: z.number().int().min(10).max(480),
-    date: z.string().max(20).optional().describe("YYYY-MM-DD, today or tomorrow. The first free slot from that day is used."),
+    date: z.string().max(20).optional().describe("YYYY-MM-DD, today or tomorrow. Without at, the first free slot from that day is used."),
+    at: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional()
+      .describe("HH:MM in 24 hours, only when the person said a time, such as 16:00 for at 4 in the afternoon"),
     task: z.string().max(300).optional().describe("Title of an open task this block is for"),
   }),
   async run(input, { ctx, writer }) {
@@ -148,7 +153,7 @@ const proposeTimeBlockTool = defineTool({
       if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
       if (m.kind === "match") taskId = m.item.id;
     }
-    const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes, date, taskId }, writer);
+    const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes, date, at: input.at, taskId }, writer);
     if (res.kind === "not_connected") return { question: copy.calendar.notConnectedAgent };
     if (res.kind === "no_slot") return { question: copy.calendar.noSlot };
     const tz = ctx.settings.timezone;

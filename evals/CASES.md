@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-108 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+118 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -179,3 +179,18 @@
 | coaching-08 | make reading 10 pages a day | A change the person asks for is made straight away, not suggested |
 | coaching-09 | add a task to call the dentist tomorrow | Adding a task gets no coaching |
 | coaching-10 | how was my week? | The weekly check in may give a tip, but offers no habit change card |
+
+## braindump
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| braindump-01 | um okay so tomorrow I need to call the bank, and uh pick up the dry cleaning, oh and I want to start flossing every night, and can you block an hour on Friday morning for my tax return | A ramble becomes two tasks, a new habit and a calendar suggestion |
+| braindump-02 | add a task to email Sarah on Friday, no wait, Monday | A correction replaces the first date |
+| braindump-03 | I need to buy a new mattress and book the dentist, um, actually forget the mattress | A change of mind drops the item |
+| braindump-04 | so I've been thinking, um, I want to run a marathon next October, and I guess the first thing is buying proper running shoes this weekend | A bigger aim becomes a goal and its first step a task |
+| braindump-05 | okay so I did my run this morning, and uh I have to submit the insurance claim tomorrow, and put a call with mum on sunday at 4 in the calendar | Logs what was done, adds a task, and suggests a block at the time said |
+| braindump-06 | um so yeah, I'm just kind of tired today, uh, nothing really, just wanted to say that | Only feelings: nothing is saved |
+| braindump-07 | new habit, uh, meditate for 10 minutes, sorry, 15 minutes every morning | A corrected amount: the habit gets 15 minutes |
+| braindump-08 | block 2 hours tomorrow at 9 for the Northwind proposal, actually make it 10 | A corrected time: the block is at 10 |
+| braindump-09 | um I still need to buy groceries today, and like, file those expense receipts, and also renew my passport | Tasks that already exist are not added twice; the new one is |
+| braindump-10 | remind me to call grandma tomorrow, oh and the gym thing, scratch that, I'm not doing the gym | Scratch that drops the gym |

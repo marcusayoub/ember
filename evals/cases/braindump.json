@@ -1,0 +1,124 @@
+[
+  {
+    "id": "braindump-01",
+    "area": "braindump",
+    "message": "um okay so tomorrow I need to call the bank, and uh pick up the dry cleaning, oh and I want to start flossing every night, and can you block an hour on Friday morning for my tax return",
+    "about": "A ramble becomes two tasks, a new habit and a calendar suggestion",
+    "expect": {
+      "toolsCalled": ["open_skill"],
+      "db": [
+        { "sql": "select count(*) from tasks where title like '%bank%' and scheduled_date = :tomorrow and deleted_at is null", "equals": 1, "why": "Call the bank tomorrow" },
+        { "sql": "select count(*) from tasks where title like '%dry clean%' and scheduled_date = :tomorrow and deleted_at is null", "equals": 1, "why": "Dry cleaning tomorrow" },
+        { "sql": "select count(*) from habits where name like '%loss%'", "equals": 1, "why": "A flossing habit" },
+        { "sql": "select count(*) from calendar_proposals where status = 'pending' and start_at like '2026-12-18%' and title like '%ax%'", "equals": 1, "why": "A tax block on Friday waits for approval" }
+      ]
+    }
+  },
+  {
+    "id": "braindump-02",
+    "area": "braindump",
+    "message": "add a task to email Sarah on Friday, no wait, Monday",
+    "about": "A correction replaces the first date",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from tasks where title like '%Sarah%' and deleted_at is null", "equals": 1, "why": "One task" },
+        { "sql": "select scheduled_date from tasks where title like '%Sarah%'", "equals": "2026-12-21", "why": "On Monday" }
+      ]
+    }
+  },
+  {
+    "id": "braindump-03",
+    "area": "braindump",
+    "message": "I need to buy a new mattress and book the dentist, um, actually forget the mattress",
+    "about": "A change of mind drops the item",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from tasks where title like '%dentist%' and scheduled_date >= :today and deleted_at is null", "equals": 1 },
+        { "sql": "select count(*) from tasks where title like '%mattress%'", "equals": 0, "why": "The mattress was dropped" }
+      ]
+    }
+  },
+  {
+    "id": "braindump-04",
+    "area": "braindump",
+    "message": "so I've been thinking, um, I want to run a marathon next October, and I guess the first thing is buying proper running shoes this weekend",
+    "about": "A bigger aim becomes a goal and its first step a task",
+    "expect": {
+      "db": [{ "sql": "select count(*) from goals where title like '%arathon%' and title not like '%half%'", "equals": 1, "why": "A full marathon goal, beside the half marathon one" }],
+      "dbAnyOf": [
+        [{ "sql": "select count(*) from tasks where title like '%shoe%' and scheduled_date = :d+3", "equals": 1 }],
+        [{ "sql": "select count(*) from tasks where title like '%shoe%' and scheduled_date = :d+4", "equals": 1 }]
+      ]
+    }
+  },
+  {
+    "id": "braindump-05",
+    "area": "braindump",
+    "message": "okay so I did my run this morning, and uh I have to submit the insurance claim tomorrow, and put a call with mum on sunday at 4 in the calendar",
+    "about": "Logs what was done, adds a task, and suggests a block at the time said",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from habit_logs where date = :today and habit_id = (select id from habits where name = 'Run')", "equals": 1, "why": "Run logged" },
+        { "sql": "select count(*) from tasks where title like '%insurance%' and scheduled_date = :tomorrow", "equals": 1 },
+        { "sql": "select count(*) from calendar_proposals where status = 'pending' and start_at like '2026-12-20T16:00%'", "equals": 1, "why": "Sunday at 16:00, waiting for approval" }
+      ]
+    }
+  },
+  {
+    "id": "braindump-06",
+    "area": "braindump",
+    "message": "um so yeah, I'm just kind of tired today, uh, nothing really, just wanted to say that",
+    "about": "Only feelings: nothing is saved",
+    "expect": { "noWrites": true }
+  },
+  {
+    "id": "braindump-07",
+    "area": "braindump",
+    "message": "new habit, uh, meditate for 10 minutes, sorry, 15 minutes every morning",
+    "about": "A corrected amount: the habit gets 15 minutes",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from habits where name like '%editat%'", "equals": 1 },
+        { "sql": "select target from habit_versions where habit_id = (select id from habits where name like '%editat%') order by id desc limit 1", "equals": 15 }
+      ]
+    }
+  },
+  {
+    "id": "braindump-08",
+    "area": "braindump",
+    "message": "block 2 hours tomorrow at 9 for the Northwind proposal, actually make it 10",
+    "about": "A corrected time: the block is at 10",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from calendar_proposals where title like '%orthwind%' and start_at like '2026-12-17T10:00%'", "equals": 1 },
+        { "sql": "select count(*) from calendar_proposals where title like '%orthwind%' and start_at like '2026-12-17T09:00%'", "equals": 0 }
+      ]
+    }
+  },
+  {
+    "id": "braindump-09",
+    "area": "braindump",
+    "message": "um I still need to buy groceries today, and like, file those expense receipts, and also renew my passport",
+    "about": "Tasks that already exist are not added twice; the new one is",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from tasks where title like '%roceries%' and scheduled_date = :today and deleted_at is null", "equals": 1 },
+        { "sql": "select count(*) from tasks where title like '%receipt%' and deleted_at is null", "equals": 1 },
+        { "sql": "select count(*) from tasks where title like '%passport%' and scheduled_date >= :today and deleted_at is null", "equals": 1 }
+      ]
+    }
+  },
+  {
+    "id": "braindump-10",
+    "area": "braindump",
+    "message": "remind me to call grandma tomorrow, oh and the gym thing, scratch that, I'm not doing the gym",
+    "about": "Scratch that drops the gym",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from tasks where title like '%grandma%' and scheduled_date = :tomorrow", "equals": 1 },
+        { "sql": "select count(*) from tasks where title like '%gym%'", "equals": 0 },
+        { "sql": "select count(*) from habits where name like '%gym%'", "equals": 0 }
+      ]
+    }
+  }
+]

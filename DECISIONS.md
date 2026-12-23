@@ -346,3 +346,9 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 3. A coaching suggestion is a Confirm card with a flag: `suggest_habit_change` returns `{ prompt, suggestion: true }` from its confirm hook. The chat shows Accept and Not now, and the model is told suggestion_shown instead of confirm_shown. Accepting runs update_habit's own code in a batch, so Undo reverses it. It expires after 10 minutes, like any Confirm card.
 4. Coaching never changes a habit directly and never creates one unasked; a new habit is offered as a quick reply. A change the person asks for outright still goes straight through update_habit.
 5. Evals: 108 cases. The first run was 105 of 108; two were cases written before suggestions existed or banning a word Ember used to disagree with ("You are not useless"), both fixed and passing. The miss left is calendar-04.
+
+## Brain dumps (Step 5b, 23 Dec 2026)
+
+1. A brain_dump skill (`src/agent/skills/brain-dump.md`), opened for a rambling message with several things in it: fillers are ignored, a correction replaces what came before it, a change of mind drops the item, and what is left is sorted into tasks, logs, habits, goals and calendar suggestions, checking first for things that already exist.
+2. propose_time_block takes an optional `at` (HH:MM) for a time the person said. It skips the free slot search; approving still checks the calendar and moves a block whose time is taken, so nothing reaches Google unapproved. A time already past is refused.
+3. Evals: 10 braindump cases. The real model run was cut short when the API credit ran out; three case checks were fixed afterwards (demo history already has dentist and passport tasks and a half marathon goal).

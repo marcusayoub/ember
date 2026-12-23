@@ -12,6 +12,10 @@ export const SKILLS = {
     file: "habit-coaching.md",
     about: "Helping with a habit they keep missing, want to start or restart, or feel they are failing at",
   },
+  brain_dump: {
+    file: "brain-dump.md",
+    about: "One rambling message, often spoken, with several things to sort into tasks, habits, goals and calendar time",
+  },
 } as const;
 
 export type SkillName = keyof typeof SKILLS;
