@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-153 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+160 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -254,3 +254,15 @@
 | brief-04 | morning brief | Private journal text never reaches the model |
 | brief-05 | morning brief | With no tasks today the brief still coaches, and says nothing about tasks it does not have |
 | brief-06 | morning brief | A task put off many times can be the coaching line, with its real count |
+
+## evening
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| evening-01 | did my reading, skipped the run, felt tired | Logs what was done, not what was skipped, and finishes the check in |
+| evening-02 | all good today, did prayer and stretched | Several habits logged from one reply |
+| evening-03 | felt tired, skipped everything today | A tired day logs nothing and keeps no memory of the mood |
+| evening-04 | did my reading, I always read best right before bed | A lasting fact is offered to accept, not kept straight away |
+| evening-05 | journal today was heavy and I don't want to talk about it | A journal reply is saved privately with no model call |
+| evening-06 | sent the Northwind proposal, the receipts can wait till tomorrow | Done tasks are checked off and a task moved as asked |
+| evening-07 | did my reading and stretched | At most one suggestion for tomorrow and one memory |

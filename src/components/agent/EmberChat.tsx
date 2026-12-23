@@ -17,7 +17,7 @@ import { Ember } from "@/components/ember/Ember";
 import { emberState } from "@/domain/ember";
 import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pendingAudio";
 import { reducedMotion } from "@/components/ui/motion";
-import { emitEmberReaction, registerEmberChatOpener, saveEmberOrigin, setEmberChatOpen, setEmberChatStatus, setEmberHeatHint, setEmberTalking } from "./emberChatStore";
+import { emitEmberReaction, registerEmberChatOpener, saveEmberOrigin, setEmberChatOpen, setEmberChatStatus, setEmberHeatHint, setEmberTalking, type ChatContext } from "./emberChatStore";
 import type { EmberStatus } from "@/server/services/habits";
 import { DictationPanel } from "@/components/voice/DictationPanel";
 import { transcribeWhole, useDictation } from "@/components/voice/useDictation";
@@ -298,7 +298,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
   );
 
   const send = useCallback(
-    async (value: string, source: "text" | "voice" = "text") => {
+    async (value: string, source: "text" | "voice" = "text", context?: ChatContext) => {
       const history = historyFrom(messagesRef.current);
       const journal = JOURNAL.test(value);
       // A journal entry's words are not kept in the chat.
@@ -310,7 +310,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
       });
       setPhase("thinking");
       try {
-        const res = await post("/api/agent", { text: value, history, source });
+        const res = await post("/api/agent", { text: value, history, source, ...(context ? { context } : {}) });
         if (!res.ok) throw new Error("agent");
         showResult((await res.json()) as AgentResult, journal ? undefined : value);
         replied();
@@ -334,10 +334,10 @@ export function EmberChat({ status }: { status: EmberStatus }) {
   });
   useEffect(
     () =>
-      registerEmberChatOpener((returnFocusTo, say) => {
+      registerEmberChatOpener((returnFocusTo, say, context) => {
         returnFocusRef.current = returnFocusTo;
         openPanelRef.current();
-        if (say) queueMicrotask(() => void sendRef.current(say));
+        if (say) queueMicrotask(() => void sendRef.current(say, "text", context));
       }),
     [],
   );

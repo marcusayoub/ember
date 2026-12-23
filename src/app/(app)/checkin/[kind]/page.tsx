@@ -3,6 +3,9 @@ import { copy } from "@/copy";
 import { createCheckin, getCheckin, type CheckinKind } from "@/agent/checkins";
 import { AvoidanceChoices, CompleteCheckin } from "@/components/checkin/CheckinControls";
 import { BriefBlocks } from "@/components/checkin/BriefBlocks";
+import { EveningReply } from "@/components/checkin/EveningReply";
+import { resolveBlocks } from "@/agent/reply";
+import type { ReplyBlock } from "@/domain/replyBlocks";
 import { PageTitle, Panel, SectionHeading } from "@/components/ui";
 import { addDays } from "@/domain/dates";
 import { getLlm } from "@/integrations/registry";
@@ -24,6 +27,15 @@ export default async function CheckinPage({ params }: { params: Promise<{ kind: 
   }
   if (!checkin) notFound();
   const label = kind === "morning" ? copy.checkin.morning : copy.checkin.night;
+  // What is still open right now, worked out each time the page opens.
+  const left: ReplyBlock[] =
+    kind === "night"
+      ? resolveBlocks(ctx, { blocks: [{ type: "rows", kind: "habits" }, { type: "rows", kind: "tasks" }] }).flatMap((b) => {
+          if (b.type !== "rows") return [];
+          const rows = b.rows.filter((r) => !r.done);
+          return rows.length ? [{ ...b, rows }] : [];
+        })
+      : [];
   const avoid = checkin.content.avoidanceTaskIds
     .map((tid) => getTask(ctx, tid))
     .filter((t): t is NonNullable<typeof t> => Boolean(t && !t.completedAt && !t.deletedAt && t.scheduledDate <= ctx.today));
@@ -45,6 +57,19 @@ export default async function CheckinPage({ params }: { params: Promise<{ kind: 
         </Panel>
       )}
       {checkin.content.source === "template" && !checkin.content.blocks && <p className="text-small text-muted">{copy.checkin.fromTemplate}</p>}
+      {kind === "night" && (
+        <>
+          {left.length > 0 && (
+            <section aria-labelledby="left-heading" className="space-y-2">
+              <SectionHeading id="left-heading">{copy.checkin.leftToday}</SectionHeading>
+              <BriefBlocks blocks={left} />
+            </section>
+          )}
+          <Panel inner="p-4">
+            <EveningReply />
+          </Panel>
+        </>
+      )}
       {avoid.length > 0 && (
         <section aria-labelledby="avoid-heading" className="space-y-3">
           <SectionHeading id="avoid-heading">{copy.checkin.avoidanceTitle}</SectionHeading>

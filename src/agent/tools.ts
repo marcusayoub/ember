@@ -59,6 +59,8 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
 export interface DraftStepView {
   label: string;
   fields: Partial<Record<"title" | "name" | "date" | "at" | "minutes", string | number>>;
+  /** A calendar block, which still waits for approval on Calendar after the draft is approved. */
+  calendar?: boolean;
 }
 
 /**

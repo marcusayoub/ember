@@ -37,6 +37,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 7. Step 8: a draft lasts until the end of the day. A step can only have its title, name, date, time or minutes edited, and a draft can never hold a delete. While a draft is waiting, Ember may describe the plan ("I put the receipts first"), and the reply adds "Nothing has changed yet, tap Approve all".
 8. Step 9: "adjust today's workout" changes the workout for that day only (a new one-day plan, shown on Train as "Changed for today"). The saved workout is changed only when you say "from now on". Draft steps for workouts can be removed but their sets cannot be edited on the card yet. A goal you only mention in a ramble is saved directly; a breakdown happens only when you ask for one.
 9. Step 10: the brief's coaching line is checked in code. If it has a number that is not in the facts, it is left out and the brief shows facts only. The check in already made today stays as it was; the new brief starts with the next morning check in. The evening check in is unchanged until Step 11.
+10. Step 11: the evening answer is typed on the check in page (Ember's own mic still works in the chat). A memory from the evening is only offered, never kept until you tap Accept; a passing mood like being tired is never offered.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -115,6 +116,15 @@ Phone test: today's check in was already made the old way, so the new brief star
 **Step 11: An evening check-in I can answer.**
 Phone test: at the evening time, open it and reply "did my reading, skipped the run, felt tired". Habits update with Undo.
 > Step 11 of EMBER_PLAN.md. Turn the evening check-in into a short conversation: it shows what's left today, and my reply goes to Ember as a normal message (cards, Undo, Confirm as usual). Ember may suggest one thing for tomorrow and a memory, each as something I accept. Private journal rules stay as they are.
+
+**Done (23 Dec 2026).** The evening check in is now a short conversation:
+- It shows what's still open today (habits and tasks, live) and asks "How did today go?".
+- Your answer goes to Ember as a normal message, marked as the evening reply. Ember logs what you say you did (with cards and Undo, and Confirm for deletes as usual), then may offer one thing for tomorrow (a one-step plan to approve) and one lasting fact to remember (with Accept and Not now). Then it marks the check in done.
+- A reply that starts with "journal" is still saved privately before any model call.
+- Draft cards now mention calendar approval only when the plan has a calendar block.
+
+Evals: 160 cases, 159 pass (evening 7 of 7; calendar-04 is left for Step 13).
+Phone test: at the evening time (or open Habits and tap the night check in), check "Left today". Type "did my reading, skipped the run, felt tired" and tap Send to Ember. Ember opens: Reading is logged, the check in is finished, and Ember may offer something for tomorrow. Tap Undo to take the logging back.
 
 **Step 12: Weekly review.**
 Phone test: on Sunday evening (or by asking "do my weekly review"), get the review and a draft for next week.

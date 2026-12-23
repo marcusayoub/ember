@@ -389,3 +389,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 4. Plan my day and Talk to Ember are a choices block; on the check in page, choosing opens the chat through the shared store (`openEmberChat(el, say)`), sending Plan my day and only opening for Talk to Ember.
 5. Evals: a brief area. A brief case builds the morning brief with the real model instead of sending a message, then is graded like a reply (blocks, words, never sent to the model). 6 of 6.
 6. Tips keep one sentence per line. The demo's fake model writes a tip from the longest streak still due, with its real numbers.
+
+## Evening check in conversation (Step 11, 23 Dec 2026)
+
+1. The night page shows what is still open (habit and task rows, worked out when the page opens) and an answer box. Sending opens the chat through the shared store with `context: "evening"`; the agent route accepts it (Zod), and the runner adds EVENING_NOTE after the cached instructions, so the cache holds.
+2. EVENING_NOTE: log what they did, offer at most one thing for tomorrow (draft_plan, one step) and at most one memory (suggest_memory), then finish_checkin. The journal bypass is unchanged.
+3. suggest_memory: a memory tool (refused after a journal read, health numbers refused) whose confirm returns a suggestion card; Accept runs remember, so Undo reverses it.
+4. Draft steps carry `calendar` when they are calendar blocks, and the card's calendar note shows only then.
+5. Evals: an evening area (cases can set `context`). 160 cases, 159 on the full run; calendar-04 is still for Step 13.

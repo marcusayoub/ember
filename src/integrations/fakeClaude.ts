@@ -268,6 +268,18 @@ export function fakeClaude(): LlmClient {
         return message([text(facts.join("\n"))], "end_turn");
       }
       const transcript = typeof user?.content === "string" ? user.content : "";
+      // The evening check in reply: log what was done, offer one thing for tomorrow, and finish the check in.
+      const systemText = Array.isArray(req.system) ? req.system.map((b) => b.text).join("\n") : (req.system ?? "");
+      if (systemText.includes("reply to the evening check in") && toolNames.has("finish_checkin") && /did my reading/i.test(transcript)) {
+        return message(
+          [
+            toolUse("log_habit", { habit: "Reading", complete: true }),
+            toolUse("draft_plan", { title: "For tomorrow", steps: [{ tool: "create_task", input: { title: "Run before work", date: "tomorrow" }, label: "Run before work, tomorrow" }] }),
+            toolUse("finish_checkin", { kind: "night" }),
+          ],
+          "tool_use",
+        );
+      }
       const plan = planFromTranscript(transcript, toolNames);
       if (plan.length === 0) return message([text("I could not tell what to save\nTry naming the habit, task or exercise")], "end_turn");
       return message(plan, "tool_use");

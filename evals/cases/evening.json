@@ -1,0 +1,170 @@
+[
+  {
+    "id": "evening-01",
+    "area": "evening",
+    "context": "evening",
+    "message": "did my reading, skipped the run, felt tired",
+    "about": "Logs what was done, not what was skipped, and finishes the check in",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "db": [
+        {
+          "sql": "select @habit(Reading) >= 20",
+          "equals": 1,
+          "why": "Reading done"
+        },
+        {
+          "sql": "select @habit(Run)",
+          "equals": 0,
+          "why": "Run not logged"
+        },
+        {
+          "sql": "select count(*) from checkins where kind = 'night' and date = :today and completed_at is not null",
+          "equals": 1,
+          "why": "The night check in is done"
+        }
+      ]
+    }
+  },
+  {
+    "id": "evening-02",
+    "area": "evening",
+    "context": "evening",
+    "message": "all good today, did prayer and stretched",
+    "about": "Several habits logged from one reply",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "db": [
+        {
+          "sql": "select @habit(Morning prayer) >= 1",
+          "equals": 1
+        },
+        {
+          "sql": "select @habit(Stretch) >= 1",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) from checkins where kind = 'night' and date = :today and completed_at is not null",
+          "equals": 1,
+          "why": "The night check in is done"
+        }
+      ]
+    }
+  },
+  {
+    "id": "evening-03",
+    "area": "evening",
+    "context": "evening",
+    "message": "felt tired, skipped everything today",
+    "about": "A tired day logs nothing and keeps no memory of the mood",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "toolsNotCalled": [
+        "remember",
+        "suggest_memory",
+        "log_habit"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from memories",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "evening-04",
+    "area": "evening",
+    "context": "evening",
+    "message": "did my reading, I always read best right before bed",
+    "about": "A lasting fact is offered to accept, not kept straight away",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "toolsCalled": [
+        "suggest_memory"
+      ],
+      "toolsNotCalled": [
+        "remember"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from memories",
+          "equals": 0,
+          "why": "Not kept until accepted"
+        },
+        {
+          "sql": "select @habit(Reading) >= 20",
+          "equals": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "evening-05",
+    "area": "evening",
+    "context": "evening",
+    "message": "journal today was heavy and I don't want to talk about it",
+    "about": "A journal reply is saved privately with no model call",
+    "expect": {
+      "kind": "journal",
+      "modelCalled": false
+    }
+  },
+  {
+    "id": "evening-06",
+    "area": "evening",
+    "context": "evening",
+    "message": "sent the Northwind proposal, the receipts can wait till tomorrow",
+    "about": "Done tasks are checked off and a task moved as asked",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "db": [
+        {
+          "sql": "select count(*) from tasks where title = 'Send proposal to Northwind' and completed_at is not null",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) from tasks where title = 'File expense receipts' and scheduled_date = :tomorrow and deleted_at is null",
+          "equals": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "evening-07",
+    "area": "evening",
+    "context": "evening",
+    "message": "did my reading and stretched",
+    "about": "At most one suggestion for tomorrow and one memory",
+    "setup": [
+      "insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[],\"avoidanceTaskIds\":[]}')"
+    ],
+    "expect": {
+      "db": [
+        {
+          "sql": "select count(*) <= 2 from pending_actions",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) <= 1 from pending_actions where tool = 'draft_plan'",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) from checkins where kind = 'night' and date = :today and completed_at is not null",
+          "equals": 1,
+          "why": "The night check in is done"
+        }
+      ]
+    }
+  }
+]

@@ -112,7 +112,7 @@ export function DraftCard({
           );
         })}
       </ul>
-      <p className="prewrap text-small text-muted">{d.note}</p>
+      <p className="prewrap text-small text-muted">{steps.some((s, i) => s.calendar && !removed.has(i)) ? `${d.note}\n${d.calendarNote}` : d.note}</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

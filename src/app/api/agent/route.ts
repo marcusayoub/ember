@@ -13,6 +13,8 @@ const body = z.object({
   text: z.string().min(1).max(10_000),
   history: chatHistorySchema,
   source: z.enum(["voice", "text"]).default("text"),
+  /** Set when the message is the reply to the evening check in. */
+  context: z.enum(["evening"]).optional(),
 });
 
 /** One chat message to Ember, with up to 20 earlier turns of plain text. */

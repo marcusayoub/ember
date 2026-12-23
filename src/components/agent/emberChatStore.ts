@@ -11,7 +11,8 @@ export type EmberChatStatus = "idle" | "thinking" | "done";
 
 let status: EmberChatStatus = "idle";
 const listeners = new Set<() => void>();
-let opener: ((returnFocusTo: HTMLElement | null, say?: string) => void) | null = null;
+export type ChatContext = "evening";
+let opener: ((returnFocusTo: HTMLElement | null, say?: string, context?: ChatContext) => void) | null = null;
 
 export function setEmberChatStatus(next: EmberChatStatus): void {
   if (next === status) return;
@@ -31,7 +32,7 @@ export function useEmberChatStatus(): EmberChatStatus {
 }
 
 /** Set by the chat; returns a function that clears it. */
-export function registerEmberChatOpener(open: (returnFocusTo: HTMLElement | null, say?: string) => void): () => void {
+export function registerEmberChatOpener(open: (returnFocusTo: HTMLElement | null, say?: string, context?: ChatContext) => void): () => void {
   opener = open;
   return () => {
     if (opener === open) opener = null;
@@ -39,8 +40,8 @@ export function registerEmberChatOpener(open: (returnFocusTo: HTMLElement | null
 }
 
 /** Opens the chat, sending `say` first if given, such as Plan my day from the morning brief; when it closes, focus goes back to `returnFocusTo`. */
-export function openEmberChat(returnFocusTo: HTMLElement | null, say?: string): void {
-  opener?.(returnFocusTo, say);
+export function openEmberChat(returnFocusTo: HTMLElement | null, say?: string, context?: ChatContext): void {
+  opener?.(returnFocusTo, say, context);
 }
 
 /** Where the round button's Ember was on screen when it was tapped, so the Ember page can grow out of it and shrink back. */

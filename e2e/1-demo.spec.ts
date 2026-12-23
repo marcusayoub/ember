@@ -828,6 +828,28 @@ test("the morning brief shows facts as tiles and rows with a coaching tip, and P
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("the evening check in: a reply goes to Ember, which logs it, offers one thing for tomorrow and finishes the check in", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/checkin/night");
+  await expect(page.getByRole("heading", { name: "Left today" })).toBeVisible();
+  await page.getByLabel("How did today go?").fill("did my reading, skipped the run, felt tired");
+  await shot("18-evening");
+  await page.getByRole("button", { name: "Send to Ember" }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  const logged = savedCard(chat, "Reading", /Added|Checked off/);
+  await expect(logged).toBeVisible({ timeout: 15_000 });
+  await expect(chat.getByText("Night check in", { exact: true })).toBeVisible();
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "For tomorrow" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible();
+  await shot("19-evening-reply");
+  await draft.getByRole("button", { name: "Not now" }).click();
+  await logged.getByRole("button", { name: /^Undo/ }).click();
+  await expect(logged.getByText("Undone")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");

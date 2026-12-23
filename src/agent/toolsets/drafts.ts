@@ -55,7 +55,7 @@ const draftPlan = defineTool({
     }
     return {
       prompt: cleanAgentText(input.title),
-      draft: { steps: input.steps.map((s) => ({ label: cleanAgentText(s.label), fields: draftFields(s as DraftStep) })) },
+      draft: { steps: input.steps.map((s) => ({ label: cleanAgentText(s.label), fields: draftFields(s as DraftStep), ...(s.tool === "propose_time_block" ? { calendar: true } : {}) })) },
     };
   },
   async run(input, { ctx, writer }) {

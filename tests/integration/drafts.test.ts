@@ -59,8 +59,8 @@ describe("drafts", () => {
     expect(r.saved).toEqual([]);
     expect(r.confirms).toHaveLength(1);
     expect(r.confirms[0]!.draft?.steps).toEqual([
-      { label: "10:00 Northwind proposal, 90 minutes", fields: { title: "Northwind proposal", date: "today", at: "10:00", minutes: 90 } },
-      { label: "14:00 Statistics quiz, 60 minutes", fields: { title: "Statistics quiz", date: "today", at: "14:00", minutes: 60 } },
+      { label: "10:00 Northwind proposal, 90 minutes", fields: { title: "Northwind proposal", date: "today", at: "10:00", minutes: 90 }, calendar: true },
+      { label: "14:00 Statistics quiz, 60 minutes", fields: { title: "Statistics quiz", date: "today", at: "14:00", minutes: 60 }, calendar: true },
       { label: "Move File expense receipts to tomorrow", fields: { date: "tomorrow" } },
     ]);
     expect(JSON.stringify(seen.at(-1)?.messages)).toContain("draft_shown");

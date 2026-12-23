@@ -41,6 +41,23 @@ const remember = defineTool({
   },
 });
 
+/** Offers a fact to remember as a card with Accept and Not now; accepting runs remember, so Undo covers it. */
+const suggestMemory = defineTool({
+  name: "suggest_memory",
+  description:
+    "Offer one lasting fact to remember, as a card the person accepts with a tap, instead of keeping it straight away. Use it in the evening check in, for something they said that will help later. Same rules as remember: never journal content, health numbers, passing moods or one off plans.",
+  writes: true,
+  memory: true,
+  schema: z.object({ text, topic: memoryTopic.optional() }),
+  confirm(input) {
+    if (isHealthNumber(input.text)) return { question: copy.ask.healthMemory };
+    return { prompt: copy.ember.suggest.memory(input.text), suggestion: true };
+  },
+  run(input, deps) {
+    return remember.run(input, deps);
+  },
+});
+
 const updateMemoryTool = defineTool({
   name: "update_memory",
   description: "Change one of the things you remember about the person, when they correct it. Name the memory by its words.",
@@ -78,4 +95,4 @@ const forget = defineTool({
   },
 });
 
-for (const t of [remember, updateMemoryTool, forget]) registerTool(t as unknown as AgentTool);
+for (const t of [remember, suggestMemory, updateMemoryTool, forget]) registerTool(t as unknown as AgentTool);

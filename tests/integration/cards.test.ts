@@ -84,6 +84,7 @@ describe("action cards", () => {
       ["finish_checkin", {}],
       ["suggest_habit_change", { habit: "Run", note: "After coffee" }],
       ["remember", { text: "Trains before work", topic: "routine" }],
+      ["suggest_memory", { text: "Reads before bed", topic: "routine" }],
       ["update_memory", { memory: "Trains before work", text: "Trains before work, around 6:30" }],
       ["forget", { memory: "Trains before work" }],
       ["draft_plan", { title: "Plan", steps: [{ tool: "create_task", input: { title: "Draft card task" }, label: "Add Draft card task" }] }],

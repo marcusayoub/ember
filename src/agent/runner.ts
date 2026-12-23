@@ -102,7 +102,7 @@ async function runTool(ctx: Ctx, batch: BatchHandle, tool: AgentTool, input: unk
  */
 export async function runChat(
   ctx: Ctx,
-  opts: { text: string; history?: ChatHistory; source: "voice" | "text" },
+  opts: { text: string; history?: ChatHistory; source: "voice" | "text"; context?: "evening" },
   llm: LlmClient | null,
 ): Promise<AgentResult> {
   const transcript = opts.text.trim().slice(0, 10_000);
@@ -141,7 +141,7 @@ export async function runChat(
   // The reply tool goes last, so the tool list stays in the same order and the cached prefix holds.
   const definitions = [...toolDefinitions(), replyToolDefinition()];
   const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${ctx.today}T12:00:00Z`));
-  const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit, memories: memoryLines(listMemories(ctx)) });
+  const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit, memories: memoryLines(listMemories(ctx)), evening: opts.context === "evening" });
   // Once the journal has been read in this turn, nothing more may be remembered, so no journal words are kept.
   let readJournal = false;
   const messages: Anthropic.MessageParam[] = [...historyMessages(opts.history ?? []), { role: "user", content: transcript }];

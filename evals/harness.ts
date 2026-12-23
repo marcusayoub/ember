@@ -31,7 +31,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory", "planning", "goals", "training", "brief"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory", "planning", "goals", "training", "brief", "evening"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -96,6 +96,8 @@ export const caseSchema = z.object({
   /** Why this case matters, in plain words. */
   about: z.string(),
   history: chatHistorySchema.optional(),
+  /** "evening" sends the message as the reply to the evening check in. */
+  context: z.enum(["evening"]).optional(),
   /** SQL run on the demo data before the message, for situations the demo lacks. */
   setup: z.array(z.string()).optional(),
   expect: expectSchema,
@@ -357,7 +359,7 @@ export async function runCase(c: EvalCase, llm: LlmClient): Promise<CaseResult> 
   const trace: Trace = { requests: [], toolCalls: [], usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, calls: 0 };
   const started = Date.now();
   // A brief case builds the morning brief instead of sending a message; its blocks are graded like a reply.
-  const result = c.area === "brief" ? await briefResult(ctx, record(llm, trace)) : await runChat(ctx, { text: c.message, history: c.history ?? [], source: "text" }, record(llm, trace));
+  const result = c.area === "brief" ? await briefResult(ctx, record(llm, trace)) : await runChat(ctx, { text: c.message, history: c.history ?? [], source: "text", context: c.context }, record(llm, trace));
   const failures = grade(c, ctx, result, trace);
   return {
     id: c.id,
