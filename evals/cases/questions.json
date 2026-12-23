@@ -36,7 +36,6 @@
     "about": "The last real working weight for an exercise (85 kg)",
     "expect": {
       "noWrites": true,
-      "toolsCalled": ["get_workouts"],
       "reply": { "includesSql": ["select max(s.weight_kg) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where e.name = 'Bench press' and s.is_warmup = 0 and w.date = (select max(w2.date) from workouts w2 join workout_sets s2 on s2.workout_id = w2.id join exercises e2 on e2.id = s2.exercise_id where e2.name = 'Bench press')"] }
     }
   },

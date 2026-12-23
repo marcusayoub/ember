@@ -14,6 +14,7 @@ import { matchByName } from "./match";
 import "./toolsets/tasks";
 import "./toolsets/habits";
 import "./toolsets/more";
+import "./toolsets/stats";
 
 const logWorkout = defineTool({
   name: "log_workout",

@@ -521,6 +521,8 @@ export const copy = {
     retryRecording: "Retry transcription",
     discardRecording: "Discard recording",
     failed: "Ember could not finish that\nTry again in a moment",
+    notSaved: "Nothing was saved\nTell me again and I will try",
+    needsConfirm: "Nothing has changed yet\nTap Confirm on the card to go ahead",
     notConnected: "Ember is not connected\nAdd an Anthropic API key to use it",
     journalSaved: "Saved as a private journal entry",
     confirm: {

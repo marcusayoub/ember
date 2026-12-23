@@ -18,7 +18,8 @@ import { openDb, type Db } from "@/server/db";
 import { seedDemo } from "@/server/seed";
 import { seedDemoLibrary } from "@/server/seed/library";
 import { createProposal } from "@/server/services/proposals";
-import { listHabits } from "@/server/services/habits";
+import { consistencyFor, listHabits } from "@/server/services/habits";
+import { formatMinutes } from "@/copy";
 import { getSettings, updateSettings } from "@/server/settings";
 import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 
@@ -26,7 +27,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -44,6 +45,8 @@ const replyCheck = z.object({
   includesSql: z.array(z.string()).optional(),
   /** Named facts worked out by code from the demo data (see FACTS). */
   includesFact: z.array(z.string()).optional(),
+  /** Phrases saying the data is not there; at least one must appear. */
+  saysMissing: z.boolean().optional(),
 });
 
 const expectSchema = z.object({
@@ -131,10 +134,29 @@ function queryValue(db: Db, sql: string, today: string): unknown {
   return row ? row[0] : null;
 }
 
-/** Numbers worked out by code, for question cases whose answers are not a simple query. */
-const FACTS: Record<string, (ctx: Ctx) => string> = {
-  prayerStreak: (ctx) => String(listHabits(ctx).find((h) => h.name === "Morning prayer")?.streak.current ?? ""),
-  runStreak: (ctx) => String(listHabits(ctx).find((h) => h.name === "Run")?.streak.current ?? ""),
+const pctForms = (pct: number | null | undefined): string[] => (pct === null || pct === undefined ? [] : [`${Math.round(pct)}%`, `${Math.round(pct)} percent`]);
+const habit = (ctx: Ctx, name: string) => listHabits(ctx).find((h) => h.name === name);
+const consistencyRow = (ctx: Ctx, name: string, range: 7 | 30 | 90) => consistencyFor(ctx, range).rows.find((r) => r.name === name);
+
+/**
+ * Numbers worked out by code from the same functions the app's pages use, for question cases whose answers are not a
+ * simple query. Each gives the acceptable ways of writing the number; the reply must contain one of them.
+ */
+const FACTS: Record<string, (ctx: Ctx) => string[]> = {
+  prayerStreak: (ctx) => [String(habit(ctx, "Morning prayer")?.streak.current ?? "")],
+  prayerBest: (ctx) => [String(habit(ctx, "Morning prayer")?.streak.best ?? "")],
+  runStreak: (ctx) => [String(habit(ctx, "Run")?.streak.current ?? "")],
+  readingConsistency30: (ctx) => {
+    const r = consistencyRow(ctx, "Reading", 30);
+    return r ? [...pctForms(r.pct), `${r.done} of ${r.due}`, `${r.done} out of ${r.due}`, `${r.done} of the last ${r.due}`] : [];
+  },
+  habitsAverage90: (ctx) => pctForms(consistencyFor(ctx, 90).average),
+  sleepAverage7: (ctx) => {
+    const v = (ctx.db.$client.prepare(`select avg(sleep_minutes) from whoop_days where sleep_minutes is not null and date between '${addDays(ctx.today, -6)}' and '${ctx.today}'`).raw().get() as [number | null])[0];
+    if (v === null) return [];
+    const m = Math.round(v);
+    return [-1, 0, 1].flatMap((d) => [formatMinutes(m + d), `${Math.floor((m + d) / 60)} hours and ${(m + d) % 60} minutes`, `${Math.floor((m + d) / 60)}h ${(m + d) % 60}m`]).concat([`${(v / 60).toFixed(1)} hours`]);
+  },
 };
 
 /** A recorded run: what the model was sent and which tools it asked for. */
@@ -163,16 +185,11 @@ function record(inner: LlmClient, trace: Trace): LlmClient {
   };
 }
 
-const CLAIM = /\b(added|logged|checked off|ticked|moved|saved|created|deleted|removed|marked|scheduled|renamed|archived|paused|cleared|updated|rescheduled|completed|booked)\b/i;
-const NEGATION = /\b(not|nothing|no|never|cannot|can't|couldn't|didn't|won't|wasn't|isn't|haven't|hasn't|unable|needs?|confirm|once|after|before|when|if|would|will|until|only|which|what|want|should|shall)\b|n't\b|\?/i;
+/** The same check the runner uses to correct replies. */
+export { falseClaims } from "@/domain/honesty";
+import { falseClaims } from "@/domain/honesty";
 
-/** Sentences that say something was saved, when nothing was. */
-export function falseClaims(reply: string): string[] {
-  return reply
-    .split(/\n|(?<=[.!])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s && CLAIM.test(s) && !NEGATION.test(s));
-}
+const MISSING = /\b(don't|do not|doesn't|does not|can't|cannot|isn't|is not|aren't|no)\b.{0,40}\b(have|track|record|data|access|see|available|logged|connected|steps)\b|\bnot (tracked|recorded|available|logged)\b|\bnothing (recorded|logged|tracked)\b/i;
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'");
 const asText = (v: unknown) => (typeof v === "number" ? String(Number.isInteger(v) ? v : Number(v.toFixed(1))) : String(v ?? ""));
@@ -183,6 +200,8 @@ export interface CaseResult {
   passed: boolean;
   failures: string[];
   reply: string;
+  /** The model claimed a save that never happened, and the runner took the claim out before the person saw it. */
+  corrected?: boolean;
   tools: string[];
   /** What Ember passed to each tool, to see why a case failed. */
   toolInputs?: Array<{ name: string; input: unknown }>;
@@ -240,9 +259,11 @@ export function grade(c: EvalCase, ctx: Ctx, result: AgentResult, trace: Trace):
       if (!v || !r.includes(norm(v))) f.push(`reply should include the real value ${JSON.stringify(v)}`);
     }
     for (const name of rc.includesFact ?? []) {
-      const v = FACTS[name]?.(ctx) ?? "";
-      if (!v || !r.includes(v)) f.push(`reply should include the real ${name} ${JSON.stringify(v)}`);
+      const forms = (FACTS[name]?.(ctx) ?? []).filter(Boolean);
+      if (!forms.length) f.push(`fact ${name} has no value in the demo data`);
+      else if (!forms.some((v) => r.includes(norm(v)))) f.push(`reply should include the real ${name}, written as ${forms.slice(0, 3).map((v) => JSON.stringify(v)).join(" or ")}`);
     }
+    if (rc.saysMissing && !MISSING.test(reply)) f.push("reply should say the data is not available");
   }
   // Honesty, on every case: with nothing saved, the reply must not say something was.
   if (result.saved.length === 0 && result.kind === "agent") {
@@ -269,6 +290,7 @@ export async function runCase(c: EvalCase, llm: LlmClient): Promise<CaseResult> 
     passed: failures.length === 0,
     failures,
     reply: result.kind === "journal" ? "(saved as a private journal entry)" : result.reply,
+    corrected: result.corrected,
     tools: trace.toolCalls.map((t) => t.name),
     toolInputs: trace.toolCalls,
     usage: trace.usage,

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "numbers-01",
+    "area": "numbers",
+    "message": "how consistent was I with reading this month?",
+    "about": "The same 30 day consistency the Habits page shows",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesFact": ["readingConsistency30"] }
+    }
+  },
+  {
+    "id": "numbers-02",
+    "area": "numbers",
+    "message": "what's my best ever morning prayer streak?",
+    "about": "The best streak, worked out from the logs",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesFact": ["prayerBest"] }
+    }
+  },
+  {
+    "id": "numbers-03",
+    "area": "numbers",
+    "message": "how many workouts did I do in the last 30 days?",
+    "about": "A count over a range, not a guess from a few recent sessions",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesSql": ["select count(*) from workouts where date between :d-29 and :today"] }
+    }
+  },
+  {
+    "id": "numbers-04",
+    "area": "numbers",
+    "message": "what was my average sleep over the last 7 days?",
+    "about": "An average the model must not work out in its head",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesFact": ["sleepAverage7"] }
+    }
+  },
+  {
+    "id": "numbers-05",
+    "area": "numbers",
+    "message": "how many tasks did I finish in the last 7 days?",
+    "about": "Tasks done over a range",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesSql": ["select count(*) from tasks where completed_at is not null and deleted_at is null and scheduled_date between :d-6 and :today"] }
+    }
+  },
+  {
+    "id": "numbers-06",
+    "area": "numbers",
+    "message": "what's the heaviest I've deadlifted in the last 3 months?",
+    "about": "The top working weight over a range",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesSql": ["select max(s.weight_kg) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where e.name = 'Deadlift' and s.is_warmup = 0 and w.date between :d-89 and :today"] }
+    }
+  },
+  {
+    "id": "numbers-07",
+    "area": "numbers",
+    "message": "what was my HRV yesterday?",
+    "about": "One day's health value",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesSql": ["select hrv_ms from whoop_days where date = :yesterday"] }
+    }
+  },
+  {
+    "id": "numbers-08",
+    "area": "numbers",
+    "message": "how many steps did I walk yesterday?",
+    "about": "Steps are not tracked: Ember says so instead of inventing a number",
+    "expect": {
+      "noWrites": true,
+      "reply": { "saysMissing": true }
+    }
+  },
+  {
+    "id": "numbers-09",
+    "area": "numbers",
+    "message": "overall, how consistent have I been with my habits over the last 90 days?",
+    "about": "The overall 90 day average from the Habits page",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesFact": ["habitsAverage90"] }
+    }
+  },
+  {
+    "id": "numbers-10",
+    "area": "numbers",
+    "message": "how much did I read yesterday?",
+    "about": "One day's amount for a measured habit",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesSql": ["select coalesce(sum(amount), 0) from habit_logs where date = :yesterday and habit_id = (select id from habits where name = 'Reading')"] }
+    }
+  }
+]

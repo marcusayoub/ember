@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { copy } from "@/copy";
+import { withoutClaims } from "@/domain/honesty";
 import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
 import { inBatch, openBatch, type BatchHandle } from "@/server/actions/service";
@@ -28,6 +29,8 @@ export interface AgentResult {
   /** Deletes and bulk changes waiting for the person's Confirm tap. */
   confirms: PendingConfirm[];
   reply: string;
+  /** The reply said something was saved when nothing was, and those sentences were taken out. */
+  corrected?: boolean;
 }
 
 const JOURNAL_PREFIX = /^\s*journal\b[\s,.:;!]*/i;
@@ -177,7 +180,21 @@ export async function runChat(
     return { kind: "failed", transcript, batchId: batch.id(), saved, questions, confirms, reply: "" };
   }
 
-  return { kind: "agent", transcript, batchId: batch.id(), saved, questions, confirms, reply: cleanAgentText(reply) };
+  return { kind: "agent", transcript, batchId: batch.id(), saved, questions, confirms, ...honestReply(cleanAgentText(reply), saved, confirms.length) };
+}
+
+/**
+ * Never says something was saved unless it was: when no tool saved anything, sentences claiming a change are taken
+ * out, and if nothing is left the reply says plainly that nothing was saved. Replies after a save are left alone,
+ * since the saved cards show exactly what changed.
+ */
+export function honestReply(reply: string, saved: string[], confirms = 0): { reply: string; corrected?: true } {
+  if (saved.length > 0) return { reply };
+  const { reply: kept, removed } = withoutClaims(reply);
+  if (!removed.length) return { reply };
+  // With a Confirm card showing, the honest line is that it waits for the tap.
+  const note = confirms > 0 ? copy.ember.needsConfirm : copy.ember.notSaved;
+  return { reply: kept ? `${kept}\n${note}` : note, corrected: true };
 }
 
 /** One message with no earlier turns. Used by check ins and tests. */

@@ -298,3 +298,10 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 7. Ember's glow follows your voice while you dictate (`voiceLevel.ts`, read every frame by the engine with the same weights as a flare). Off under Reduce Motion, where the sound wave also holds still.
 8. Cost: $0.017 a minute of audio for live, against about $0.006 for Whisper; the fallback is charged only when used. No new account or key.
 9. Follow up: OpenAI plans to shut down `whisper-1` on 26 Feb 2027. Move the fallback to a newer transcription model before then.
+
+## Honest answers from real data (23 Dec 2026)
+
+1. `get_stats` (`src/agent/toolsets/stats.ts`) works out every number in code from the same functions the pages use: habit consistency (`consistencyFor`) and streaks (`listHabits`) over 7, 30 or 90 days, tasks done and put off, training sets, volume, bests and last sessions, and Whoop averages. It returns finished numbers and dates, so Ember only has to quote them. A name that matches nothing returns the list of names, not a guess. Every result says what the app does not track (steps, calories, body weight, mood).
+2. The prompt tells Ember to call get_stats for any how much, how often, streak, best, total, average or trend question, to quote its numbers exactly, never to do its own maths, and to say plainly when the app has no data.
+3. The honesty check (`src/domain/honesty.ts`, used by `honestReply` in the runner) runs after every reply. If no tool saved anything in that message, sentences that claim a change ("Added call mom", "I've logged your run", "has been moved") are taken out and replaced by "Nothing was saved" (or "Tap Confirm" when a card is waiting). Questions, negations, offers, conditions and counts of past events ("put off 4 times", "logged on 71 days") are not claims. When something was saved, the reply is left alone: the saved lines below it show the truth.
+4. Evals: 10 new number cases and 2 new honesty cases (73 in all). Before 67/73, after 72/73, and the check corrected no honest reply. The one failure left, calendar-04, is older: Ember leaves out the task link on a time block.

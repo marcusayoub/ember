@@ -126,11 +126,16 @@ describe("journal", () => {
 
     const readTools = agentTools().filter((t) => !t.writes);
     expect(readTools.map((t) => t.name)).toEqual(expect.arrayContaining(["get_today", "get_goals", "get_workouts", "search_library", "read_shared_journal"]));
-    const samples: Record<string, unknown> = { search_library: { query: "hard day" } };
+    const samples: Record<string, unknown[]> = {
+      search_library: [{ query: "hard day" }],
+      get_stats: [{ topic: "habits" }, { topic: "tasks" }, { topic: "training" }, { topic: "health" }],
+    };
     const outputs: string[] = [];
     for (const tool of readTools) {
-      const input = tool.schema.parse(samples[tool.name] ?? {});
-      outputs.push(JSON.stringify(tool.run(input, { ctx, writer: directWriter(ctx.db) })));
+      for (const sample of samples[tool.name] ?? [{}]) {
+        const input = tool.schema.parse(sample);
+        outputs.push(JSON.stringify(tool.run(input, { ctx, writer: directWriter(ctx.db) })));
+      }
     }
     const all = outputs.join("\n");
     expect(all).toContain("Shared entry about a good run");

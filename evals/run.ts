@@ -109,6 +109,9 @@ if (previous) {
   if (fixed.length || broke.length) console.log("");
 }
 
+const corrected = results.filter((r) => r.corrected).map((r) => r.id);
+console.log(`Replies the honesty check had to correct: ${corrected.length ? corrected.join(", ") : "none"}\n`);
+
 for (const r of results.filter((x) => !x.passed)) {
   console.log(`${r.id}`);
   for (const f of r.failures) console.log(`  ${f}`);

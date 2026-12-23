@@ -236,6 +236,45 @@ describe("journal privacy", () => {
   });
 });
 
+describe("honest replies", () => {
+  const say = (t: string): Anthropic.ContentBlock[] => [{ type: "text", text: t, citations: null } as Anthropic.ContentBlock];
+  const use = (name: string, input: Record<string, unknown>): Anthropic.ContentBlock => ({ type: "tool_use", id: `t_${name}`, name, input }) as Anthropic.ContentBlock;
+
+  it("takes out a claim that something was saved when no tool saved anything", async () => {
+    const { ctx } = setup();
+    const r = await runUtterance(ctx, "log my run", "text", scripted([say("Logged your run for today\nYour streak is safe")]));
+    expect(r.saved).toEqual([]);
+    expect(r.corrected).toBe(true);
+    expect(r.reply).not.toMatch(/Logged/);
+    expect(r.reply).toContain("Your streak is safe");
+    expect(r.reply).toContain("Nothing was saved");
+  });
+
+  it("says a delete waits for Confirm when the reply claims it already happened", async () => {
+    const { ctx } = setup();
+    createTask(ctx, { title: "Buy milk", scheduledDate: ctx.today });
+    const r = await runUtterance(ctx, "delete buy milk", "text", scripted([[use("delete_task", { task: "Buy milk" })], say("Deleted Buy milk")]));
+    expect(r.confirms).toHaveLength(1);
+    expect(r.reply).not.toMatch(/Deleted/);
+    expect(r.reply).toContain("Tap Confirm");
+  });
+
+  it("leaves a reply alone when the action was saved", async () => {
+    const { ctx } = setup();
+    const r = await runUtterance(ctx, "I ran", "text", scripted([[use("log_habit", { habit: "Run" })], say("Logged your run")]));
+    expect(r.saved.length).toBe(1);
+    expect(r.corrected).toBeUndefined();
+    expect(r.reply).toBe("Logged your run");
+  });
+
+  it("leaves answers to questions alone", async () => {
+    const { ctx } = setup();
+    const r = await runUtterance(ctx, "how is my reading", "text", scripted([say("Reading was logged on 12 days this month\nYour best streak is 8 days")]));
+    expect(r.corrected).toBeUndefined();
+    expect(r.reply).toBe("Reading was logged on 12 days this month\nYour best streak is 8 days");
+  });
+});
+
 describe("untrusted content", () => {
   it("wraps library text as data in tool results", async () => {
     const { ctx } = setup();

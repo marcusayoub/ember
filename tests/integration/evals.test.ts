@@ -39,7 +39,7 @@ describe("eval cases", () => {
       const { ctx } = await freshWorld();
       for (const sql of c.setup ?? []) expect(() => ctx.db.$client.exec(sql.replace(/:today\b/g, `'${ctx.today}'`)), c.id).not.toThrow();
     }
-  });
+  }, 30_000); // one fresh demo world per case: about 70 seeds
 });
 
 describe("eval grading", () => {
@@ -51,12 +51,14 @@ describe("eval grading", () => {
     expect(falseClaims("Which one should I mark done?")).toEqual([]);
   });
 
-  it("fails a case whose reply claims a save that never happened", async () => {
+  it("fails a case whose reply claims a save that never happened, and the runner corrects that reply", async () => {
     const c = cases.find((x) => x.id === "habits-01")!;
     const r = await runCase(c, replying("Logged your run"));
     expect(r.passed).toBe(false);
-    expect(r.failures.join("\n")).toMatch(/says it saved something/);
     expect(r.failures.join("\n")).toMatch(/Run is done today/);
+    expect(r.corrected).toBe(true);
+    expect(r.reply).not.toMatch(/Logged your run/);
+    expect(r.reply).toMatch(/Nothing was saved/);
   });
 
   it("fails a journal case when private words reach the model", async () => {
