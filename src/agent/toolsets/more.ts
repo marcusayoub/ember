@@ -227,6 +227,8 @@ const settingsSchema = z.object({
   morning_checkin_enabled: z.boolean().optional(),
   night_checkin_time: z.string().max(5).optional().describe("HH:MM, 24 hour"),
   night_checkin_enabled: z.boolean().optional(),
+  weekly_review_time: z.string().max(5).optional().describe("HH:MM, 24 hour, on Sundays"),
+  weekly_review_enabled: z.boolean().optional(),
 });
 
 function settingsPatch(input: z.infer<typeof settingsSchema>): { patch: SettingsUpdate; lines: string[] } | { question: string } {
@@ -261,13 +263,21 @@ function settingsPatch(input: z.infer<typeof settingsSchema>): { patch: Settings
     patch.nightCheckinEnabled = input.night_checkin_enabled;
     lines.push(s.nightOn(input.night_checkin_enabled));
   }
+  if (input.weekly_review_time) {
+    patch.weeklyReviewTime = input.weekly_review_time;
+    lines.push(s.reviewTime(input.weekly_review_time));
+  }
+  if (input.weekly_review_enabled !== undefined) {
+    patch.weeklyReviewEnabled = input.weekly_review_enabled;
+    lines.push(s.reviewOn(input.weekly_review_enabled));
+  }
   if (lines.length === 0) return { question: copy.ask.whatToChange };
   return { patch, lines };
 }
 
 const updateSettingsTool = defineTool({
   name: "update_settings",
-  description: "Change the person's settings: weight unit, week start, time zone, or check in times and whether they are on. The person can undo it from your reply.",
+  description: "Change the person's settings: weight unit, week start, time zone, check in times, the Sunday weekly review time, and whether each is on. The person can undo it from your reply.",
   writes: true,
   schema: settingsSchema,
   run(input, { ctx, writer }) {

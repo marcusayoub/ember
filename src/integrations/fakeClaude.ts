@@ -93,6 +93,18 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     );
     return out;
   }
+  if (/^\s*do\s+my\s+weekly\s+review\s*$/i.test(transcript) && toolNames.has("draft_plan")) {
+    out.push(
+      toolUse("draft_plan", {
+        title: "Next week's focus",
+        steps: [
+          { tool: "create_task", input: { title: "Send two client proposals", date: "tomorrow" }, label: "Send two client proposals, tomorrow" },
+          { tool: "update_habit", input: { habit: "Stretch", note: "Five minutes after the run" }, label: "Stretch, five minutes after the run" },
+        ],
+      }),
+    );
+    return out;
+  }
   if (/^\s*break\s+down\s+my\s+goal\s+to\s+run\s+a\s+half\s+marathon\s*$/i.test(transcript) && toolNames.has("draft_plan")) {
     out.push(
       toolUse("draft_plan", {

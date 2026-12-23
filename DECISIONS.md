@@ -397,3 +397,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 3. suggest_memory: a memory tool (refused after a journal read, health numbers refused) whose confirm returns a suggestion card; Accept runs remember, so Undo reverses it.
 4. Draft steps carry `calendar` when they are calendar blocks, and the card's calendar note shows only then.
 5. Evals: an evening area (cases can set `context`). 160 cases, 159 on the full run; calendar-04 is still for Step 13.
+
+## Weekly review (Step 12, 23 Dec 2026)
+
+1. A weekly_review skill: get_stats over 7 days and get_goals, then reply blocks (a line, tiles, wins, misses, one lesson as a tip) and a draft_plan of at most 5 steps for next week.
+2. Settings weeklyReviewEnabled (default on) and weeklyReviewTime (default 18:00), migration 0010 (two ADD COLUMNs with defaults). In the Settings form and in update_settings.
+3. A weekly_review job: on Sunday within three hours after the time, it claims `review:<date>` and sends a push to /review. It makes no model call; the review runs when Start is tapped, sending "Do my weekly review" through the shared chat opener.
+4. More has a Weekly review row.
+5. Evals: a review area, 6 of 6. 166 cases, 165 on the full run; calendar-04 is for Step 13.

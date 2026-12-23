@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { copy } from "@/copy";
-import { localTime } from "@/domain/dates";
+import { dayOfWeek, localTime } from "@/domain/dates";
 import { createCheckin, type CheckinKind } from "@/agent/checkins";
 import { getLlm, getPush, getWhoop } from "@/integrations/registry";
 import { hasTokens } from "@/integrations/tokens";
@@ -61,6 +61,23 @@ function checkinJob(kind: CheckinKind): Job {
   };
 }
 
+/** Sunday evening: a push that opens the weekly review. Ember only runs when it is opened. */
+const reviewJob: Job = {
+  name: "weekly_review",
+  due(ctx) {
+    const s = ctx.settings;
+    if (!s.weeklyReviewEnabled || dayOfWeek(ctx.today) !== 7) return null;
+    const [h, m] = s.weeklyReviewTime.split(":").map(Number);
+    const [nh, nm] = localTime(ctx.now, s.timezone).split(":").map(Number);
+    const diff = (nh ?? 0) * 60 + (nm ?? 0) - ((h ?? 0) * 60 + (m ?? 0));
+    if (diff < 0 || diff > 180) return null;
+    return `review:${ctx.today}`;
+  },
+  async run(ctx) {
+    await getPush()?.send(ctx.db, { title: copy.review.pushTitle, body: copy.review.pushBody, url: "/review", tag: "weekly-review" });
+  },
+};
+
 const rolloverJob: Job = {
   name: "rollover",
   due: (ctx) => `rollover:${ctx.today}`,
@@ -94,7 +111,7 @@ const backupJob: Job = {
   },
 };
 
-const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), whoopJob, backupJob];
+const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), reviewJob, whoopJob, backupJob];
 
 /** Adds a job to the scheduler. */
 export function registerJob(job: Job): void {

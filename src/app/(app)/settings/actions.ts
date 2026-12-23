@@ -27,6 +27,8 @@ export async function saveSettingsAction(_prev: SettingsState, form: FormData): 
     morningCheckinEnabled: form.get("morningCheckinEnabled") === "on",
     nightCheckinTime: form.get("nightCheckinTime"),
     nightCheckinEnabled: form.get("nightCheckinEnabled") === "on",
+    weeklyReviewTime: form.get("weeklyReviewTime"),
+    weeklyReviewEnabled: form.get("weeklyReviewEnabled") === "on",
     blockStart: form.get("blockStart"),
     blockEnd: form.get("blockEnd"),
     blockBufferMinutes: form.get("blockBufferMinutes"),

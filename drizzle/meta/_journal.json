@@ -71,6 +71,13 @@
       "when": 1798035605678,
       "tag": "0009_workout_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798039605473,
+      "tag": "0010_weekly_review",
+      "breakpoints": true
     }
   ]
 }

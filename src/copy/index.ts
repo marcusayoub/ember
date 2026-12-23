@@ -105,6 +105,7 @@ export const copy = {
     back: (label: string) => `Back to ${label}`,
     routines: "Routines",
     memories: "What Ember knows",
+    review: "Weekly review",
   },
   memories: {
     title: "What Ember knows",
@@ -131,6 +132,7 @@ export const copy = {
     activity: "Everything the agent did in the last 24 hours, with undo",
     settings: "Time zone, check ins, connections and your data",
     memories: "What Ember remembers about you, to view, edit or delete",
+    review: "Look back at your week with Ember and plan the next",
   },
   auth: {
     setupTitle: "Set up",
@@ -777,6 +779,8 @@ export const copy = {
       morningOn: (on: boolean) => `Morning check in ${on ? "on" : "off"}`,
       nightTime: (t: string) => `Night check in at ${t}`,
       nightOn: (on: boolean) => `Night check in ${on ? "on" : "off"}`,
+      reviewTime: (t: string) => `Weekly review on Sundays at ${t}`,
+      reviewOn: (on: boolean) => `Weekly review ${on ? "on" : "off"}`,
     },
   },
   /** The line a toast and Activity show for a change the user made, with Undo next to it. */
@@ -859,6 +863,14 @@ export const copy = {
     empty: "Nothing in the last 24 hours",
     undone: "Undone",
     at: (time: string) => time,
+  },
+  review: {
+    title: "Weekly review",
+    about: "Ember looks back at your week: wins, misses and trends from your own numbers, one lesson, and a draft focus for next week that you approve",
+    start: "Start my weekly review",
+    say: "Do my weekly review",
+    pushTitle: "Weekly review",
+    pushBody: "Tap to look back at your week",
   },
   checkin: {
     morning: "Morning",
@@ -1221,6 +1233,7 @@ export const copy = {
     checkins: "Check ins",
     morningTime: "Morning check in",
     nightTime: "Night check in",
+    weeklyReviewTime: "Weekly review, Sundays",
     enabled: "On",
     blocks: "Time blocks",
     blockStart: "Earliest start",

@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-160 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+166 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -266,3 +266,14 @@
 | evening-05 | journal today was heavy and I don't want to talk about it | A journal reply is saved privately with no model call |
 | evening-06 | sent the Northwind proposal, the receipts can wait till tomorrow | Done tasks are checked off and a task moved as asked |
 | evening-07 | did my reading and stretched | At most one suggestion for tomorrow and one memory |
+
+## review
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| review-01 | do my weekly review | The review shows numbers and a lesson, then drafts next week's focus |
+| review-02 | do my weekly review | Next week's focus is small and not for today |
+| review-03 | let's look back at my week and plan the next one | Asked in other words, it is still the review with a draft |
+| review-04 | how was my week? | A plain question gets an answer, not a review with a draft |
+| review-05 | turn off the Sunday review | The weekly review setting can be changed |
+| review-06 | move my weekly review to 7pm | The review time can be changed |

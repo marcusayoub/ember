@@ -24,6 +24,10 @@ export const SKILLS = {
     file: "training.md",
     about: "Changing a workout when they are sore, tired, short on time or want it lighter or harder, as a draft they approve",
   },
+  weekly_review: {
+    file: "weekly-review.md",
+    about: "Their weekly review: wins, misses and trends from their numbers, one lesson, and a draft focus for next week",
+  },
   brain_dump: {
     file: "brain-dump.md",
     about: "One rambling message, often spoken, with several things to sort into tasks, habits, goals and calendar time",

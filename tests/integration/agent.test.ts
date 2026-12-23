@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createCheckin, gatherFacts, renderCheckin } from "@/agent/checkins";
+import { updateSettings } from "@/server/settings";
 import { runUtterance } from "@/agent/runner";
 import { agentTools, toolDefinitions } from "@/agent/tools";
 import type { LlmClient, LlmRequest } from "@/integrations/claude";
@@ -337,5 +338,18 @@ describe("check ins", () => {
     expect(db.select().from(checkins).all()).toHaveLength(1);
     const early = await tick(db, new Date("2026-12-18T07:00:00Z"));
     expect(early.filter((k) => k.startsWith("checkin"))).toHaveLength(0);
+  });
+
+  it("sends the weekly review once on Sunday at its time, and not when it is off", async () => {
+    const { db } = setup();
+    // 20 Dec 2026 is a Sunday; the default time is 18:00.
+    expect((await tick(db, new Date("2026-12-19T18:05:00Z"))).filter((k) => k.startsWith("review"))).toHaveLength(0);
+    expect(await tick(db, new Date("2026-12-20T18:05:00Z"))).toContain("review:2026-12-20");
+    expect(await tick(db, new Date("2026-12-20T18:10:00Z"))).not.toContain("review:2026-12-20");
+    updateSettings(db, { weeklyReviewEnabled: false });
+    expect((await tick(db, new Date("2026-12-27T18:05:00Z"))).filter((k) => k.startsWith("review"))).toHaveLength(0);
+    updateSettings(db, { weeklyReviewEnabled: true, weeklyReviewTime: "19:30" });
+    expect((await tick(db, new Date("2026-12-27T18:05:00Z"))).filter((k) => k.startsWith("review"))).toHaveLength(0);
+    expect(await tick(db, new Date("2026-12-27T19:31:00Z"))).toContain("review:2026-12-27");
   });
 });

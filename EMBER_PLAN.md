@@ -38,6 +38,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 8. Step 9: "adjust today's workout" changes the workout for that day only (a new one-day plan, shown on Train as "Changed for today"). The saved workout is changed only when you say "from now on". Draft steps for workouts can be removed but their sets cannot be edited on the card yet. A goal you only mention in a ramble is saved directly; a breakdown happens only when you ask for one.
 9. Step 10: the brief's coaching line is checked in code. If it has a number that is not in the facts, it is left out and the brief shows facts only. The check in already made today stays as it was; the new brief starts with the next morning check in. The evening check in is unchanged until Step 11.
 10. Step 11: the evening answer is typed on the check in page (Ember's own mic still works in the chat). A memory from the evening is only offered, never kept until you tap Accept; a passing mood like being tired is never offered.
+11. Step 12: the Sunday review sends a push that opens the review page, and Ember runs only when you tap Start my weekly review. This way it costs nothing if you skip it, and the numbers are fresh when you look.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -129,6 +130,15 @@ Phone test: at the evening time (or open Habits and tap the night check in), che
 **Step 12: Weekly review.**
 Phone test: on Sunday evening (or by asking "do my weekly review"), get the review and a draft for next week.
 > Step 12 of EMBER_PLAN.md. Add the weekly review skill and a Sunday evening review (a setting, on by default, with a time): wins, misses, trends from get_stats, one lesson, and a draft for next week's focus using the draft card, laid out with the reply blocks from step 3. Add eval cases.
+
+**Done (23 Dec 2026).** A weekly review guide. Asked "do my weekly review" (or "look back at my week and plan the next"), Ember shows:
+- number tiles for the week
+- at most two wins and two misses
+- one lesson as a tip
+- a draft of next week's focus (one or two tasks for your goals, maybe one habit made smaller) that you approve
+
+Every number comes from your data. A Weekly review page lives in More with a Start button. A new setting, "Weekly review, Sundays", is on by default at 18:00 and changeable in Settings or by asking Ember. At that time on Sunday you get a push that opens the review page; Ember only runs when you tap Start. The settings table gained two columns (migration 0010, adds columns only). Your database was backed up first, in ~/Backups/personal-platform/2026-12-23-before-step-12-restart. Evals: 166 cases, 165 pass (review 6 of 6; calendar-04 is left for Step 13).
+Phone test: open More, then Weekly review, and tap Start my weekly review. You get the week's numbers, wins, misses, a lesson and a draft for next week; approve it or tap Not now. In Settings, check "Weekly review, Sundays" shows 18:00.
 
 **Step 13: Tune with the report card.**
 Phone test: none. You'll get a before and after table.

@@ -25,6 +25,8 @@ export const settingsUpdateSchema = z
     morningCheckinEnabled: z.boolean(),
     nightCheckinTime: time,
     nightCheckinEnabled: z.boolean(),
+    weeklyReviewTime: time,
+    weeklyReviewEnabled: z.boolean(),
     blockStart: time,
     blockEnd: time,
     blockBufferMinutes: z.coerce.number().int().min(0).max(120),

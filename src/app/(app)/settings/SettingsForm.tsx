@@ -65,6 +65,12 @@ export function SettingsForm({ settings, zones }: { settings: Settings; zones: s
           </Field>
           <Check name="nightCheckinEnabled" label={copy.settings.enabled} defaultChecked={settings.nightCheckinEnabled} />
         </div>
+        <div className="flex flex-col gap-1">
+          <Field label={copy.settings.weeklyReviewTime} htmlFor="weeklyReviewTime">
+            <Input id="weeklyReviewTime" name="weeklyReviewTime" type="time" defaultValue={settings.weeklyReviewTime} />
+          </Field>
+          <Check name="weeklyReviewEnabled" label={copy.settings.enabled} defaultChecked={settings.weeklyReviewEnabled} />
+        </div>
       </fieldset>
 
       <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-3">

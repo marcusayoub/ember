@@ -5,6 +5,7 @@ import { Icon, type IconName, PageTitle } from "@/components/ui";
 const rows: Array<{ href: string; label: string; description: string; icon: IconName }> = [
   { href: "/library", label: copy.nav.library, description: copy.more.library, icon: "library" },
   { href: "/memories", label: copy.nav.memories, description: copy.more.memories, icon: "memory" },
+  { href: "/review", label: copy.nav.review, description: copy.more.review, icon: "checkin" },
   { href: "/activity", label: copy.nav.activity, description: copy.more.activity, icon: "activity" },
   { href: "/settings", label: copy.nav.settings, description: copy.more.settings, icon: "settings" },
 ];

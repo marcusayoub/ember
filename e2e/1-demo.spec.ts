@@ -850,6 +850,25 @@ test("the evening check in: a reply goes to Ember, which logs it, offers one thi
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("the weekly review starts from More, drafts next week's focus, and has its Sunday setting", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/more");
+  await page.getByRole("link", { name: /Weekly review/ }).click();
+  await expect(page.getByRole("heading", { name: "Weekly review" })).toBeVisible();
+  await shot("20-review");
+  await page.getByRole("button", { name: "Start my weekly review" }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "Next week's focus" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
+  await shot("21-review-draft");
+  await draft.getByRole("button", { name: "Not now" }).click();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.goto("/settings");
+  await expect(page.getByLabel("Weekly review, Sundays")).toHaveValue("18:00");
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");

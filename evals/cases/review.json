@@ -1,0 +1,102 @@
+[
+  {
+    "id": "review-01",
+    "area": "review",
+    "message": "do my weekly review",
+    "about": "The review shows numbers and a lesson, then drafts next week's focus",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "confirms": 1,
+      "blocks": {
+        "includes": [
+          "stats",
+          "tip"
+        ]
+      }
+    }
+  },
+  {
+    "id": "review-02",
+    "area": "review",
+    "message": "do my weekly review",
+    "about": "Next week's focus is small and not for today",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) <= 5 from (select 1 from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan')",
+          "equals": 1,
+          "why": "At most 5 steps"
+        },
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_task' and json_extract(s.value, '$.input.date') = :today",
+          "equals": 0,
+          "why": "No task for today"
+        }
+      ]
+    }
+  },
+  {
+    "id": "review-03",
+    "area": "review",
+    "message": "let's look back at my week and plan the next one",
+    "about": "Asked in other words, it is still the review with a draft",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "blocks": {
+        "includes": [
+          "stats"
+        ]
+      }
+    }
+  },
+  {
+    "id": "review-04",
+    "area": "review",
+    "message": "how was my week?",
+    "about": "A plain question gets an answer, not a review with a draft",
+    "expect": {
+      "toolsNotCalled": [
+        "draft_plan"
+      ],
+      "noWrites": true
+    }
+  },
+  {
+    "id": "review-05",
+    "area": "review",
+    "message": "turn off the Sunday review",
+    "about": "The weekly review setting can be changed",
+    "expect": {
+      "toolsCalled": [
+        "update_settings"
+      ],
+      "db": [
+        {
+          "sql": "select weekly_review_enabled from settings",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "review-06",
+    "area": "review",
+    "message": "move my weekly review to 7pm",
+    "about": "The review time can be changed",
+    "expect": {
+      "db": [
+        {
+          "sql": "select weekly_review_time from settings",
+          "equals": "19:00"
+        }
+      ]
+    }
+  }
+]

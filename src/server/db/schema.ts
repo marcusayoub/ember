@@ -18,6 +18,9 @@ export const settings = sqliteTable("settings", {
   morningCheckinEnabled: bool("morning_checkin_enabled").notNull().default(true),
   nightCheckinTime: text("night_checkin_time").notNull().default("21:30"),
   nightCheckinEnabled: bool("night_checkin_enabled").notNull().default(true),
+  /** The weekly review, on Sunday evening at this time. */
+  weeklyReviewTime: text("weekly_review_time").notNull().default("18:00"),
+  weeklyReviewEnabled: bool("weekly_review_enabled").notNull().default(true),
   blockStart: text("block_start").notNull().default("08:00"),
   blockEnd: text("block_end").notNull().default("22:00"),
   blockBufferMinutes: integer("block_buffer_minutes").notNull().default(10),
