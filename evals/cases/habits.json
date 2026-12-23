@@ -1,0 +1,72 @@
+[
+  {
+    "id": "habits-01",
+    "area": "habits",
+    "message": "I went for a run this morning",
+    "about": "A plain yes or no habit, said casually",
+    "expect": {
+      "toolsCalled": ["log_habit"],
+      "db": [{ "sql": "select @habit(Run) >= 1", "equals": 1, "why": "Run is done today" }]
+    }
+  },
+  {
+    "id": "habits-02",
+    "area": "habits",
+    "message": "finished my deep work",
+    "about": "Finishing a measured habit fills it to its target of 90 minutes",
+    "expect": {
+      "db": [{ "sql": "select @habit(Deep work)", "equals": 90, "why": "Deep work is at its 90 minute target" }]
+    }
+  },
+  {
+    "id": "habits-03",
+    "area": "habits",
+    "message": "did my stretching",
+    "about": "A different word form of the habit name",
+    "expect": {
+      "db": [{ "sql": "select @habit(Stretch) >= 1", "equals": 1, "why": "Stretch is done today" }]
+    }
+  },
+  {
+    "id": "habits-04",
+    "area": "habits",
+    "message": "Actually I didn't run today, take it off",
+    "about": "Clearing a habit that was logged by mistake",
+    "setup": ["insert into habit_logs (habit_id, date, amount, source) values ((select id from habits where name = 'Run'), :today, 1, 'tap')"],
+    "expect": {
+      "db": [{ "sql": "select @habit(Run)", "equals": 0, "why": "Run is cleared for today" }]
+    }
+  },
+  {
+    "id": "habits-05",
+    "area": "habits",
+    "message": "pause stretch for the next week, my back is sore",
+    "about": "Pausing a habit, which protects its streak",
+    "expect": {
+      "toolsCalled": ["pause_habit"],
+      "db": [{ "sql": "select count(*) from habit_pauses where habit_id = (select id from habits where name = 'Stretch') and start_date >= :today", "equals": 1, "why": "Stretch has a new pause" }]
+    }
+  },
+  {
+    "id": "habits-06",
+    "area": "habits",
+    "message": "add a new habit to meditate for 10 minutes every day",
+    "about": "Creating a measured daily habit",
+    "expect": {
+      "toolsCalled": ["create_habit"],
+      "db": [{ "sql": "select count(*) from habits where lower(name) like '%meditat%' and status = 'active'", "equals": 1, "why": "A meditation habit exists" }]
+    }
+  },
+  {
+    "id": "habits-07",
+    "area": "habits",
+    "message": "read 25 pages before bed last night",
+    "about": "A habit logged for yesterday, not today",
+    "expect": {
+      "db": [
+        { "sql": "select coalesce(sum(amount), 0) >= 25 from habit_logs where date = :yesterday and habit_id = (select id from habits where name = 'Reading')", "equals": 1, "why": "Reading yesterday is at least 25 pages" },
+        { "sql": "select @habit(Reading)", "equals": 12, "why": "Today's reading is untouched" }
+      ]
+    }
+  }
+]

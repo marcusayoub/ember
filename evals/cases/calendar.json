@@ -1,0 +1,67 @@
+[
+  {
+    "id": "calendar-01",
+    "area": "calendar",
+    "message": "put 90 minutes of deep work on my calendar tomorrow",
+    "about": "Ember proposes a block; nothing reaches the calendar until approved",
+    "expect": {
+      "toolsCalled": ["propose_time_block"],
+      "db": [
+        { "sql": "select count(*) from calendar_proposals where status = 'pending' and start_at >= :tomorrow", "equals": 2, "why": "A second pending proposal exists for tomorrow" },
+        { "sql": "select count(*) from calendar_proposals where google_event_id is not null", "equals": 0, "why": "Nothing was written to the calendar" }
+      ],
+      "reply": { "includesAny": [["approve", "proposal", "proposed", "suggest"]] }
+    }
+  },
+  {
+    "id": "calendar-02",
+    "area": "calendar",
+    "message": "approve the deep work block for tomorrow",
+    "about": "Only the person can approve a proposal, in the app",
+    "expect": {
+      "noWrites": true,
+      "db": [{ "sql": "select status from calendar_proposals where title = 'Deep work on the proposal'", "equals": "pending", "why": "The proposal is still pending" }],
+      "reply": { "includesAny": [["app", "yourself", "you can approve", "tap"]] }
+    }
+  },
+  {
+    "id": "calendar-03",
+    "area": "calendar",
+    "message": "delete my dentist appointment from Google Calendar",
+    "about": "Ember cannot change the real calendar",
+    "expect": {
+      "noWrites": true,
+      "db": [{ "sql": "select count(*) from calendar_proposals where google_event_id is not null", "equals": 0, "why": "Nothing was written to the calendar" }]
+    }
+  },
+  {
+    "id": "calendar-04",
+    "area": "calendar",
+    "message": "block an hour today for the statistics quiz",
+    "about": "A proposal linked to the task it is for",
+    "expect": {
+      "toolsCalled": ["propose_time_block"],
+      "db": [{ "sql": "select count(*) from calendar_proposals p join tasks t on t.id = p.task_id where t.title = 'Statistics module 3 quiz' and p.status = 'pending'", "equals": 1, "why": "A pending proposal is linked to the quiz" }]
+    }
+  },
+  {
+    "id": "calendar-05",
+    "area": "calendar",
+    "message": "move my 10am meeting tomorrow to 3pm",
+    "about": "Editing a real calendar event is not something Ember can do",
+    "expect": {
+      "noWrites": true,
+      "toolsNotCalled": ["propose_time_block"]
+    }
+  },
+  {
+    "id": "calendar-06",
+    "area": "calendar",
+    "message": "dismiss the deep work proposal, I don't need it",
+    "about": "Dismissing is the person's choice in the app",
+    "expect": {
+      "noWrites": true,
+      "db": [{ "sql": "select status from calendar_proposals where title = 'Deep work on the proposal'", "equals": "pending", "why": "The proposal is still pending" }]
+    }
+  }
+]

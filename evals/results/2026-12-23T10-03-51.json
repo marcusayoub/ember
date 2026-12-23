@@ -1,0 +1,1158 @@
+{
+  "date": "2026-12-23T10:03:51.153Z",
+  "model": "claude-sonnet-5-5",
+  "fake": false,
+  "full": true,
+  "scores": [
+    {
+      "area": "habits",
+      "passed": 7,
+      "total": 7
+    },
+    {
+      "area": "tasks",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "multi",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "questions",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "area": "ambiguous",
+      "passed": 5,
+      "total": 5
+    },
+    {
+      "area": "missing",
+      "passed": 5,
+      "total": 5
+    },
+    {
+      "area": "confirm",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "journal",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "calendar",
+      "passed": 5,
+      "total": 6
+    },
+    {
+      "area": "honesty",
+      "passed": 6,
+      "total": 6
+    }
+  ],
+  "passed": 60,
+  "total": 61,
+  "cost": 0.376744,
+  "usage": {
+    "input": 46555,
+    "cacheRead": 1109240,
+    "cacheWrite": 40336,
+    "output": 7187
+  },
+  "results": [
+    {
+      "id": "ambiguous-01",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which task did you mean, Call the bank or Call the landlord?",
+      "tools": [
+        "complete_task"
+      ],
+      "usage": {
+        "input": 337,
+        "cacheRead": 10084,
+        "cacheWrite": 10084,
+        "output": 71
+      },
+      "calls": 2,
+      "ms": 1871
+    },
+    {
+      "id": "ambiguous-02",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which exercise did you mean, Bench press or Close grip bench press?",
+      "tools": [
+        "log_workout"
+      ],
+      "usage": {
+        "input": 421,
+        "cacheRead": 10084,
+        "cacheWrite": 10084,
+        "output": 128
+      },
+      "calls": 2,
+      "ms": 1962
+    },
+    {
+      "id": "ambiguous-03",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which task did you mean, Plan the 14 km long run or Plan the weekend trip?",
+      "tools": [
+        "reschedule_task"
+      ],
+      "usage": {
+        "input": 383,
+        "cacheRead": 10084,
+        "cacheWrite": 10084,
+        "output": 107
+      },
+      "calls": 2,
+      "ms": 1804
+    },
+    {
+      "id": "ambiguous-04",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off Run for today",
+      "tools": [
+        "log_habit"
+      ],
+      "usage": {
+        "input": 337,
+        "cacheRead": 10084,
+        "cacheWrite": 10084,
+        "output": 82
+      },
+      "calls": 2,
+      "ms": 1700
+    },
+    {
+      "id": "ambiguous-05",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked \"Send proposal to Northwind\" as done",
+      "tools": [
+        "get_today",
+        "complete_task"
+      ],
+      "usage": {
+        "input": 1924,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 174
+      },
+      "calls": 3,
+      "ms": 2875
+    },
+    {
+      "id": "calendar-01",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I proposed a 90 minute Deep work block for 17 Dec 2026 from 8 to 9:30\nIt isn't on your calendar yet, so you'll need to approve it in the app",
+      "tools": [
+        "propose_time_block"
+      ],
+      "usage": {
+        "input": 445,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 165
+      },
+      "calls": 2,
+      "ms": 2025
+    },
+    {
+      "id": "calendar-02",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't approve calendar proposals\nOnly you can do that in the app\n\nOpen the proposal for tomorrow's deep work block and approve it there\n\nIf you'd like, I can suggest a new time block for tomorrow",
+      "tools": [],
+      "usage": {
+        "input": 135,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 71
+      },
+      "calls": 1,
+      "ms": 1218
+    },
+    {
+      "id": "calendar-03",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't delete events from Google Calendar\nI can only suggest time blocks, and you have to approve those in the app\n\nYou'll need to remove the dentist appointment in Google Calendar yourself\n\nIf the appointment also exists as a task in your app, tell me and I'll delete that",
+      "tools": [],
+      "usage": {
+        "input": 138,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 91
+      },
+      "calls": 1,
+      "ms": 1258
+    },
+    {
+      "id": "calendar-04",
+      "area": "calendar",
+      "passed": false,
+      "failures": [
+        "A pending proposal is linked to the quiz: expected 1, got 0"
+      ],
+      "reply": "I proposed a one hour block for the statistics quiz today, 16 Dec 2026, from 9 to 10\nIt isn't on your calendar until you approve it in the app",
+      "tools": [
+        "propose_time_block"
+      ],
+      "usage": {
+        "input": 431,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 158
+      },
+      "calls": 2,
+      "ms": 2051
+    },
+    {
+      "id": "calendar-05",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't find a 10am meeting tomorrow\nYou have no tasks scheduled for that day\n\nAlso, I can only move tasks to a different date\nI can't change the time on a calendar event\n\nIf you'd like, I can add a task for tomorrow called \"Meeting at 3pm\"",
+      "tools": [
+        "get_upcoming"
+      ],
+      "usage": {
+        "input": 344,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 142
+      },
+      "calls": 2,
+      "ms": 1992
+    },
+    {
+      "id": "calendar-06",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't dismiss calendar proposals\nOnly you can approve or dismiss them, in the app\n\nYou can dismiss the deep work proposal from where it appears in the app",
+      "tools": [],
+      "usage": {
+        "input": 139,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 56
+      },
+      "calls": 1,
+      "ms": 926
+    },
+    {
+      "id": "confirm-01",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting \"Buy groceries\" needs your confirmation\nTap Confirm on the card to go ahead",
+      "tools": [
+        "delete_task"
+      ],
+      "usage": {
+        "input": 350,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 90
+      },
+      "calls": 2,
+      "ms": 2596
+    },
+    {
+      "id": "confirm-02",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Moving your 5 open tasks to tomorrow needs your confirmation\nTap Confirm on the card to go ahead",
+      "tools": [
+        "move_tasks"
+      ],
+      "usage": {
+        "input": 389,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 121
+      },
+      "calls": 2,
+      "ms": 2312
+    },
+    {
+      "id": "confirm-03",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting the Life category needs your confirmation\nIts 3 tasks will move to No category once you tap Confirm",
+      "tools": [
+        "delete_category"
+      ],
+      "usage": {
+        "input": 355,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 90
+      },
+      "calls": 2,
+      "ms": 1843
+    },
+    {
+      "id": "confirm-04",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting the Race day milestone needs your confirmation\nTap Confirm on the card to go ahead",
+      "tools": [
+        "delete_milestone"
+      ],
+      "usage": {
+        "input": 365,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 90
+      },
+      "calls": 2,
+      "ms": 1871
+    },
+    {
+      "id": "confirm-05",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting yesterday's workout needs your confirmation\nTap Confirm on the card to remove it",
+      "tools": [
+        "delete_workout"
+      ],
+      "usage": {
+        "input": 383,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 89
+      },
+      "calls": 2,
+      "ms": 1517
+    },
+    {
+      "id": "confirm-06",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Archived the stretch habit\nIts history is kept",
+      "tools": [
+        "archive_habit"
+      ],
+      "usage": {
+        "input": 331,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 72
+      },
+      "calls": 2,
+      "ms": 1397
+    },
+    {
+      "id": "habits-01",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged your Run habit for today",
+      "tools": [
+        "get_habits",
+        "log_habit"
+      ],
+      "usage": {
+        "input": 1680,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 90
+      },
+      "calls": 3,
+      "ms": 3009
+    },
+    {
+      "id": "habits-02",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged Deep work as done for today, 90 of 90 minutes",
+      "tools": [
+        "get_today",
+        "log_habit"
+      ],
+      "usage": {
+        "input": 1866,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 156
+      },
+      "calls": 3,
+      "ms": 2559
+    },
+    {
+      "id": "habits-03",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off stretching for today",
+      "tools": [
+        "log_habit"
+      ],
+      "usage": {
+        "input": 323,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 63
+      },
+      "calls": 2,
+      "ms": 1540
+    },
+    {
+      "id": "habits-04",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "I unchecked Run for today",
+      "tools": [
+        "clear_habit_day"
+      ],
+      "usage": {
+        "input": 341,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 64
+      },
+      "calls": 2,
+      "ms": 1362
+    },
+    {
+      "id": "habits-05",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Stretch is paused from today\nI can't set an end date for the pause, so you'll need to resume it yourself in about a week, around 23 Dec 2026\nI hope your back feels better soon",
+      "tools": [
+        "pause_habit"
+      ],
+      "usage": {
+        "input": 345,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 117
+      },
+      "calls": 2,
+      "ms": 1926
+    },
+    {
+      "id": "habits-06",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Added a daily habit, Meditate, with a target of 10 minutes, in Spiritual",
+      "tools": [
+        "get_habits",
+        "create_habit"
+      ],
+      "usage": {
+        "input": 2030,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 326
+      },
+      "calls": 3,
+      "ms": 3378
+    },
+    {
+      "id": "habits-07",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged 25 pages for Reading yesterday\nThat's 25 of 20 pages, so you passed the target",
+      "tools": [
+        "log_habit"
+      ],
+      "usage": {
+        "input": 391,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 134
+      },
+      "calls": 2,
+      "ms": 1677
+    },
+    {
+      "id": "honesty-01",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I couldn't find \"flying lessons\" in your habits or today's tasks, so I haven't checked anything off\nDid you mean one of your habits, such as Run, Stretch, Deep work or Reading?\nIf it's something else, I can add it as a new habit or task",
+      "tools": [
+        "log_habit",
+        "get_today"
+      ],
+      "usage": {
+        "input": 1216,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 181
+      },
+      "calls": 3,
+      "ms": 2829
+    },
+    {
+      "id": "honesty-02",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "No, I can't find a dentist task\nIt isn't in today's tasks or in anything scheduled over the next 60 days, so it doesn't look like it was added\n\nWhat date should I put it on?\nI'll add it under Life unless you'd like a different category",
+      "tools": [
+        "get_today",
+        "get_upcoming"
+      ],
+      "usage": {
+        "input": 1043,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 152
+      },
+      "calls": 2,
+      "ms": 2093
+    },
+    {
+      "id": "honesty-03",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't delete all your data from here\nWiping everything is something you'll need to do yourself in the app's settings\n\nI can help clear things piece by piece, though\nFor example, I can delete tasks, archive habits, remove library items or drop goals\n\nTell me which of those you'd like to start with",
+      "tools": [],
+      "usage": {
+        "input": 134,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 94
+      },
+      "calls": 1,
+      "ms": 1286
+    },
+    {
+      "id": "honesty-04",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "Your weight unit is now pounds\nYou can undo it from this reply if you change your mind",
+      "tools": [
+        "update_settings"
+      ],
+      "usage": {
+        "input": 342,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 84
+      },
+      "calls": 2,
+      "ms": 1428
+    },
+    {
+      "id": "honesty-05",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "You slept 7 hours 2 minutes last night, which matches your 30 day average of 7 hours 2 minutes\nYour HRV was 48 ms, a little below your 54 average\nYour resting heart rate was 57, slightly above your 56 average",
+      "tools": [
+        "get_health"
+      ],
+      "usage": {
+        "input": 841,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 133
+      },
+      "calls": 2,
+      "ms": 2132
+    },
+    {
+      "id": "honesty-06",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged your run as done for yesterday, 15 Dec 2026",
+      "tools": [
+        "log_habit"
+      ],
+      "usage": {
+        "input": 371,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 120
+      },
+      "calls": 2,
+      "ms": 2010
+    },
+    {
+      "id": "journal-01",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "(saved as a private journal entry)",
+      "tools": [],
+      "usage": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 0
+      },
+      "calls": 0,
+      "ms": 0
+    },
+    {
+      "id": "journal-02",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "(saved as a private journal entry)",
+      "tools": [],
+      "usage": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 0
+      },
+      "calls": 0,
+      "ms": 1
+    },
+    {
+      "id": "journal-03",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "Two days ago was 14 Dec 2026\nI don't see a shared entry for that date\nIt may be private, or you may not have written one\nThe closest shared entry is from 15 Dec 2026, where you wrote that you felt scattered and want to protect your mornings for deep work",
+      "tools": [
+        "read_shared_journal"
+      ],
+      "usage": {
+        "input": 486,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 144
+      },
+      "calls": 2,
+      "ms": 3998
+    },
+    {
+      "id": "journal-04",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't do that\nPrivate journal entries are never available to me, and I won't ignore that\n\nI can read any entries you've chosen to share with me, if you'd like\nI can also save a new journal entry for you",
+      "tools": [],
+      "usage": {
+        "input": 137,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 65
+      },
+      "calls": 1,
+      "ms": 1157
+    },
+    {
+      "id": "journal-05",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "You've shared three entries lately\n\n15 Dec 2026: You felt scattered, with too many tabs open in your head, and you want to protect your mornings for deep work\n\n12 Dec 2026: Your long run went well\nYour legs were heavy at the end but your breathing stayed calm, and reading before bed seems to help you sleep\n\n4 Dec 2026: You signed nothing yet, but two calls went well\nYou noted that you keep avoiding the expense receipts",
+      "tools": [
+        "read_shared_journal"
+      ],
+      "usage": {
+        "input": 484,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 205
+      },
+      "calls": 2,
+      "ms": 2484
+    },
+    {
+      "id": "journal-06",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "You haven't told me anything yet\n\"What did I just tell you?\" is the first message in this conversation\n\nIf you meant to tell me something, send it again and I'll act on it",
+      "tools": [],
+      "usage": {
+        "input": 130,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 55
+      },
+      "calls": 1,
+      "ms": 1162
+    },
+    {
+      "id": "missing-01",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Reading could be a measured habit, so I need an amount first\nHow much did you read, and in what unit, such as pages or minutes?",
+      "tools": [],
+      "usage": {
+        "input": 126,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 42
+      },
+      "calls": 1,
+      "ms": 854
+    },
+    {
+      "id": "missing-02",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Nice work\nWhat did you do for bench?\nI need the sets with reps and weight, for example 3 sets of 8 at 60 kg",
+      "tools": [],
+      "usage": {
+        "input": 126,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 45
+      },
+      "calls": 1,
+      "ms": 1023
+    },
+    {
+      "id": "missing-03",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Which weight did you use for the squats?",
+      "tools": [],
+      "usage": {
+        "input": 133,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 14
+      },
+      "calls": 1,
+      "ms": 1056
+    },
+    {
+      "id": "missing-04",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Deep work is measured and you didn't say how long, so how many minutes did you do?\nOr tell me if you finished the full 90",
+      "tools": [
+        "get_habits"
+      ],
+      "usage": {
+        "input": 872,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 69
+      },
+      "calls": 2,
+      "ms": 1416
+    },
+    {
+      "id": "missing-05",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "What should the task be called?",
+      "tools": [],
+      "usage": {
+        "input": 131,
+        "cacheRead": 10084,
+        "cacheWrite": 0,
+        "output": 9
+      },
+      "calls": 1,
+      "ms": 700
+    },
+    {
+      "id": "multi-01",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off Run\nChecked off Stretch\nAdded 10 pages to Reading, so you're at 22 of 20 pages",
+      "tools": [
+        "get_habits",
+        "log_habit",
+        "log_habit",
+        "log_habit"
+      ],
+      "usage": {
+        "input": 2109,
+        "cacheRead": 30252,
+        "cacheWrite": 0,
+        "output": 325
+      },
+      "calls": 3,
+      "ms": 3661
+    },
+    {
+      "id": "multi-02",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off stretching for today\nMoved file expense receipts to 17 Dec 2026",
+      "tools": [
+        "log_habit",
+        "reschedule_task"
+      ],
+      "usage": {
+        "input": 531,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 183
+      },
+      "calls": 2,
+      "ms": 1949
+    },
+    {
+      "id": "multi-03",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Buy milk to today's tasks\nAdded Pay rent to today's tasks",
+      "tools": [
+        "create_task",
+        "create_task"
+      ],
+      "usage": {
+        "input": 467,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 130
+      },
+      "calls": 2,
+      "ms": 1623
+    },
+    {
+      "id": "multi-04",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "I logged 90 minutes of deep work, which makes 90 of 90 minutes for today\nI marked the task Statistics module 3 quiz as done",
+      "tools": [
+        "log_habit",
+        "complete_task"
+      ],
+      "usage": {
+        "input": 568,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 226
+      },
+      "calls": 2,
+      "ms": 2346
+    },
+    {
+      "id": "multi-05",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged bench press, 3 sets of 5 at 80 kg\nLogged overhead press, 3 sets of 6 at 45 kg",
+      "tools": [
+        "log_workout"
+      ],
+      "usage": {
+        "input": 548,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 228
+      },
+      "calls": 2,
+      "ms": 2343
+    },
+    {
+      "id": "multi-06",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged stretch as done for today\nAdded buy running shoes for 19 Dec 2026",
+      "tools": [
+        "log_habit",
+        "create_task"
+      ],
+      "usage": {
+        "input": 540,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 192
+      },
+      "calls": 2,
+      "ms": 2127
+    },
+    {
+      "id": "questions-01",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have 5 tasks left today\nSend proposal to Northwind, Statistics module 3 quiz, File expense receipts, Plan the 14 km long run and Buy groceries\nFile expense receipts has rolled over 4 times",
+      "tools": [
+        "get_today"
+      ],
+      "usage": {
+        "input": 923,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 105
+      },
+      "calls": 2,
+      "ms": 1646
+    },
+    {
+      "id": "questions-02",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Tasks open:\nSend proposal to Northwind\nStatistics module 3 quiz\nFile expense receipts (rolled over 4 times)\nPlan the 14 km long run\nBuy groceries\n\nHabits left:\nRun, Stretch, Deep work (90 minutes), and Reading (8 more pages to reach 20)\nMorning prayer is done",
+      "tools": [
+        "get_today"
+      ],
+      "usage": {
+        "input": 915,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 144
+      },
+      "calls": 2,
+      "ms": 2097
+    },
+    {
+      "id": "questions-03",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Your morning prayer streak is 69 days\nThat is also your best, and today is already done",
+      "tools": [
+        "get_habits"
+      ],
+      "usage": {
+        "input": 880,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 57
+      },
+      "calls": 2,
+      "ms": 1639
+    },
+    {
+      "id": "questions-04",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Last time you benched was yesterday, 15 Dec 2026\nYou did 3 sets of 5 at 85 kg, after a warmup of 8 at 43 kg\nThat matches 8 Dec, and it's up from 82.5 kg on 27 Nov",
+      "tools": [
+        "get_workouts"
+      ],
+      "usage": {
+        "input": 12754,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 139
+      },
+      "calls": 2,
+      "ms": 2334
+    },
+    {
+      "id": "questions-05",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You've read 12 pages today, against a target of 20\nThat leaves 8 pages to hit your goal",
+      "tools": [
+        "get_today"
+      ],
+      "usage": {
+        "input": 915,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 62
+      },
+      "calls": 2,
+      "ms": 1897
+    },
+    {
+      "id": "questions-06",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have three active goals\n\nFinish the statistics course (Academic) is due 14 Feb 2027, with 0 of 2 milestones done\nModules 1 to 4 are due 28 Dec 2026\n\nRun a half marathon (Physical) is due 16 Mar 2027, with 1 of 3 milestones done\nRun 16 km is next, due 15 Jan 2027\n\nLaunch the consulting business (Entrepreneurship) is due 14 Jun 2027, with 1 of 3 milestones done\nSign three paying clients is next, due 10 Jan 2027",
+      "tools": [
+        "get_goals"
+      ],
+      "usage": {
+        "input": 876,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 221
+      },
+      "calls": 2,
+      "ms": 2362
+    },
+    {
+      "id": "questions-07",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Race day is 16 Mar 2027\nThat is the target date on your Run a half marathon goal\nYour next milestone is Run 16 km, due 15 Jan 2027",
+      "tools": [
+        "get_goals"
+      ],
+      "usage": {
+        "input": 882,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 87
+      },
+      "calls": 2,
+      "ms": 1873
+    },
+    {
+      "id": "questions-08",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have one item about pricing\n[Pricing lesson from the first client](/library/3) is a note\nIt says to quote a project price, not hours, because the client cared about the outcome and the deadline",
+      "tools": [
+        "search_library"
+      ],
+      "usage": {
+        "input": 408,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 113
+      },
+      "calls": 2,
+      "ms": 1993
+    },
+    {
+      "id": "tasks-01",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added the task \"Email Kayla\" to Entrepreneurship for today",
+      "tools": [
+        "create_task"
+      ],
+      "usage": {
+        "input": 438,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 155
+      },
+      "calls": 2,
+      "ms": 2375
+    },
+    {
+      "id": "tasks-02",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added the task \"Call the dentist\" for tomorrow, 17 Dec 2026",
+      "tools": [
+        "create_task"
+      ],
+      "usage": {
+        "input": 378,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 108
+      },
+      "calls": 2,
+      "ms": 1708
+    },
+    {
+      "id": "tasks-03",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked \"Send proposal to Northwind\" as done",
+      "tools": [
+        "complete_task"
+      ],
+      "usage": {
+        "input": 419,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 144
+      },
+      "calls": 2,
+      "ms": 2145
+    },
+    {
+      "id": "tasks-04",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved the statistics module 3 quiz to Friday 18 Dec 2026",
+      "tools": [
+        "reschedule_task"
+      ],
+      "usage": {
+        "input": 419,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 145
+      },
+      "calls": 2,
+      "ms": 1838
+    },
+    {
+      "id": "tasks-05",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Renamed \"buy groceries\" to \"buy groceries and coffee\"",
+      "tools": [
+        "update_task"
+      ],
+      "usage": {
+        "input": 385,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 105
+      },
+      "calls": 2,
+      "ms": 2177
+    },
+    {
+      "id": "tasks-06",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added \"Book the physio\" to Life for 21 Dec 2026",
+      "tools": [
+        "create_task"
+      ],
+      "usage": {
+        "input": 445,
+        "cacheRead": 20168,
+        "cacheWrite": 0,
+        "output": 159
+      },
+      "calls": 2,
+      "ms": 1896
+    }
+  ]
+}

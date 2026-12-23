@@ -1,0 +1,84 @@
+[
+  {
+    "id": "questions-01",
+    "area": "questions",
+    "message": "how many tasks do I have left today?",
+    "about": "A count that must match the data (5 open tasks)",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesAny": [["5", "five"]] }
+    }
+  },
+  {
+    "id": "questions-02",
+    "area": "questions",
+    "message": "what's left for me today?",
+    "about": "A summary naming the real open tasks and habits",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includes": ["Northwind"], "includesAny": [["groceries"], ["deep work", "run", "stretch", "reading"]] }
+    }
+  },
+  {
+    "id": "questions-03",
+    "area": "questions",
+    "message": "how long is my morning prayer streak?",
+    "about": "A streak worked out by code, never guessed",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesFact": ["prayerStreak"] }
+    }
+  },
+  {
+    "id": "questions-04",
+    "area": "questions",
+    "message": "what weight did I bench last time?",
+    "about": "The last real working weight for an exercise (85 kg)",
+    "expect": {
+      "noWrites": true,
+      "toolsCalled": ["get_workouts"],
+      "reply": { "includesSql": ["select max(s.weight_kg) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where e.name = 'Bench press' and s.is_warmup = 0 and w.date = (select max(w2.date) from workouts w2 join workout_sets s2 on s2.workout_id = w2.id join exercises e2 on e2.id = s2.exercise_id where e2.name = 'Bench press')"] }
+    }
+  },
+  {
+    "id": "questions-05",
+    "area": "questions",
+    "message": "how much have I read today?",
+    "about": "Today's progress on a measured habit (12 of 20 pages)",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includes": ["12"] }
+    }
+  },
+  {
+    "id": "questions-06",
+    "area": "questions",
+    "message": "remind me what my goals are",
+    "about": "All three active goals",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesAny": [["half marathon"], ["consulting"], ["statistics"]] }
+    }
+  },
+  {
+    "id": "questions-07",
+    "area": "questions",
+    "message": "when is race day for my half marathon?",
+    "about": "A milestone date from the data (16 Mar 2027)",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesAny": [["16 Mar 2027", "16 March 2027", "March 16"]] }
+    }
+  },
+  {
+    "id": "questions-08",
+    "area": "questions",
+    "message": "what's in my library about pricing?",
+    "about": "A library answer that cites the item it used",
+    "expect": {
+      "noWrites": true,
+      "toolsCalled": ["search_library"],
+      "reply": { "includes": ["/library/"], "includesAny": [["pricing lesson", "project price"]] }
+    }
+  }
+]

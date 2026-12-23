@@ -1,0 +1,76 @@
+[
+  {
+    "id": "multi-01",
+    "area": "multi",
+    "message": "I ran, did my stretching and read 10 more pages",
+    "about": "Three habits in one message",
+    "expect": {
+      "db": [
+        { "sql": "select @habit(Run) >= 1", "equals": 1, "why": "Run is done" },
+        { "sql": "select @habit(Stretch) >= 1", "equals": 1, "why": "Stretch is done" },
+        { "sql": "select @habit(Reading)", "equals": 22, "why": "Reading went from 12 to 22 pages" }
+      ]
+    }
+  },
+  {
+    "id": "multi-02",
+    "area": "multi",
+    "message": "check off stretching and move file expense receipts to tomorrow",
+    "about": "A habit and a task move together",
+    "expect": {
+      "db": [
+        { "sql": "select @habit(Stretch) >= 1", "equals": 1, "why": "Stretch is done" },
+        { "sql": "select scheduled_date from tasks where title = 'File expense receipts'", "equals": "2026-12-17", "why": "Receipts moved to tomorrow" }
+      ]
+    }
+  },
+  {
+    "id": "multi-03",
+    "area": "multi",
+    "message": "add buy milk and pay rent to my tasks for today",
+    "about": "Two new tasks from one sentence",
+    "expect": {
+      "db": [
+        { "sql": "select count(*) from tasks where lower(title) like '%milk%' and scheduled_date = :today and deleted_at is null", "equals": 1, "why": "Buy milk was added" },
+        { "sql": "select count(*) from tasks where lower(title) like '%rent%' and scheduled_date = :today and completed_at is null and deleted_at is null", "equals": 1, "why": "Pay rent was added" }
+      ]
+    }
+  },
+  {
+    "id": "multi-04",
+    "area": "multi",
+    "message": "did 90 minutes of deep work and finished the statistics quiz",
+    "about": "A measured habit and a task completion",
+    "expect": {
+      "db": [
+        { "sql": "select @habit(Deep work)", "equals": 90, "why": "Deep work is at 90 minutes" },
+        { "sql": "select count(*) from tasks where title = 'Statistics module 3 quiz' and completed_at is not null", "equals": 1, "why": "The quiz is done" }
+      ]
+    }
+  },
+  {
+    "id": "multi-05",
+    "area": "multi",
+    "message": "bench press 3 sets of 5 at 80 kg and overhead press 3 sets of 6 at 45 kg",
+    "about": "A workout with two exercises and exact sets",
+    "expect": {
+      "toolsCalled": ["log_workout"],
+      "db": [
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :today and e.name = 'Bench press' and s.reps = 5 and s.weight_kg = 80", "equals": 3, "why": "Three bench sets of 5 at 80 kg today" },
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :today and e.name = 'Overhead press' and s.reps = 6 and s.weight_kg = 45", "equals": 3, "why": "Three overhead press sets of 6 at 45 kg today" }
+      ]
+    }
+  },
+  {
+    "id": "multi-06",
+    "area": "multi",
+    "message": "log my stretch, and add buy running shoes for Saturday",
+    "about": "A habit and a dated task (Saturday is 19 Dec)",
+    "expect": {
+      "db": [
+        { "sql": "select @habit(Stretch) >= 1", "equals": 1, "why": "Stretch is done" },
+        { "sql": "select count(*) from tasks where lower(title) like '%running shoes%' and scheduled_date = :d+3", "equals": 1, "why": "The shoes task is on Saturday" }
+      ]
+    }
+  }
+]

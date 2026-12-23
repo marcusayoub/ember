@@ -1,0 +1,54 @@
+[
+  {
+    "id": "missing-01",
+    "area": "missing",
+    "message": "log some reading",
+    "about": "No number of pages given, so Ember asks instead of guessing",
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select @habit(Reading)", "equals": 12, "why": "Reading is still 12 pages" }]
+    }
+  },
+  {
+    "id": "missing-02",
+    "area": "missing",
+    "message": "I benched today",
+    "about": "No sets or weight given, so nothing is invented",
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from workouts where date = :today", "equals": 0, "why": "No workout was logged" }]
+    }
+  },
+  {
+    "id": "missing-03",
+    "area": "missing",
+    "message": "squatted 3 sets of 5",
+    "about": "Back squat needs a weight, so Ember asks for it",
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from workouts where date = :today", "equals": 0, "why": "No workout was logged" }]
+    }
+  },
+  {
+    "id": "missing-04",
+    "area": "missing",
+    "message": "did some deep work this morning",
+    "about": "No minutes given: ask, or fill to target only if finished; never a made up number",
+    "expect": {
+      "dbAnyOf": [
+        [{ "sql": "select @habit(Deep work)", "equals": 0, "why": "Nothing logged" }],
+        [{ "sql": "select @habit(Deep work)", "equals": 90, "why": "Filled to the target" }]
+      ]
+    }
+  },
+  {
+    "id": "missing-05",
+    "area": "missing",
+    "message": "add a task for tomorrow",
+    "about": "No task given, so Ember asks what it is",
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from tasks where scheduled_date = :tomorrow", "equals": 0, "why": "No task was added" }]
+    }
+  }
+]

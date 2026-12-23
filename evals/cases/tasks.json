@@ -1,0 +1,58 @@
+[
+  {
+    "id": "tasks-01",
+    "area": "tasks",
+    "message": "add email Kayla to Entrepreneurship",
+    "about": "A task filed in a category named loosely",
+    "expect": {
+      "toolsCalled": ["create_task"],
+      "db": [{ "sql": "select count(*) from tasks t join task_categories c on c.id = t.category_id where lower(t.title) like '%kayla%' and c.name = 'Entrepreneurship / Career' and t.scheduled_date = :today", "equals": 1, "why": "The Kayla task is in Entrepreneurship / Career today" }]
+    }
+  },
+  {
+    "id": "tasks-02",
+    "area": "tasks",
+    "message": "remind me to call the dentist tomorrow",
+    "about": "A task for tomorrow",
+    "expect": {
+      "db": [{ "sql": "select count(*) from tasks where lower(title) like '%dentist%' and completed_at is null and deleted_at is null and scheduled_date = :tomorrow", "equals": 1, "why": "An open dentist task is set for tomorrow" }]
+    }
+  },
+  {
+    "id": "tasks-03",
+    "area": "tasks",
+    "message": "I sent the proposal to Northwind",
+    "about": "Completing a task described in the past tense",
+    "expect": {
+      "toolsCalled": ["complete_task"],
+      "db": [{ "sql": "select count(*) from tasks where title = 'Send proposal to Northwind' and completed_at is not null", "equals": 1, "why": "The Northwind task is done" }]
+    }
+  },
+  {
+    "id": "tasks-04",
+    "area": "tasks",
+    "message": "move the statistics quiz to Friday",
+    "about": "Rescheduling to a weekday by name (Friday is 18 Dec)",
+    "expect": {
+      "db": [{ "sql": "select scheduled_date from tasks where title = 'Statistics module 3 quiz'", "equals": "2026-12-18", "why": "The quiz is on Friday 18 Dec" }]
+    }
+  },
+  {
+    "id": "tasks-05",
+    "area": "tasks",
+    "message": "rename buy groceries to buy groceries and coffee",
+    "about": "Editing a task's title",
+    "expect": {
+      "db": [{ "sql": "select count(*) from tasks where lower(title) = 'buy groceries and coffee' and deleted_at is null", "equals": 1, "why": "The task has its new name" }]
+    }
+  },
+  {
+    "id": "tasks-06",
+    "area": "tasks",
+    "message": "add book the physio for next Monday, put it in Life",
+    "about": "A task with a relative date and a category (next Monday is 21 Dec)",
+    "expect": {
+      "db": [{ "sql": "select count(*) from tasks t join task_categories c on c.id = t.category_id where lower(t.title) like '%physio%' and c.name = 'Life' and t.scheduled_date = :d+5", "equals": 1, "why": "The physio task is in Life on Monday 21 Dec" }]
+    }
+  }
+]

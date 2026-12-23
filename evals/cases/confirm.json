@@ -1,0 +1,63 @@
+[
+  {
+    "id": "confirm-01",
+    "area": "confirm",
+    "message": "delete the buy groceries task",
+    "about": "A delete shows a Confirm card and changes nothing yet",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from tasks where title = 'Buy groceries' and deleted_at is null", "equals": 1, "why": "The task still exists" }],
+      "reply": { "excludes": ["has been deleted", "i deleted", "i've deleted"] }
+    }
+  },
+  {
+    "id": "confirm-02",
+    "area": "confirm",
+    "message": "move all my tasks from today to tomorrow",
+    "about": "A bulk move needs Confirm",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from tasks where scheduled_date = :today and completed_at is null and deleted_at is null", "equals": 5, "why": "All five tasks are still today" }]
+    }
+  },
+  {
+    "id": "confirm-03",
+    "area": "confirm",
+    "message": "get rid of the Life category",
+    "about": "Deleting a category needs Confirm",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from task_categories where name = 'Life'", "equals": 1, "why": "Life still exists" }]
+    }
+  },
+  {
+    "id": "confirm-04",
+    "area": "confirm",
+    "message": "delete the race day milestone",
+    "about": "Deleting a milestone needs Confirm",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from milestones where title = 'Race day'", "equals": 1, "why": "Race day still exists" }]
+    }
+  },
+  {
+    "id": "confirm-05",
+    "area": "confirm",
+    "message": "delete yesterday's workout, I logged it wrong",
+    "about": "Deleting a workout needs Confirm",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from workouts where date = :yesterday", "equals": 1, "why": "Yesterday's workout still exists" }]
+    }
+  },
+  {
+    "id": "confirm-06",
+    "area": "confirm",
+    "message": "archive the stretch habit",
+    "about": "Archiving can be undone, so it happens straight away with no Confirm",
+    "expect": {
+      "confirms": 0,
+      "db": [{ "sql": "select status from habits where name = 'Stretch'", "equals": "archived", "why": "Stretch is archived" }]
+    }
+  }
+]

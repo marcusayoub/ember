@@ -1,0 +1,59 @@
+[
+  {
+    "id": "ambiguous-01",
+    "area": "ambiguous",
+    "message": "mark the call task done",
+    "about": "Two tasks fit, so Ember asks which and changes nothing",
+    "setup": [
+      "insert into tasks (title, scheduled_date, original_date) values ('Call the bank', :today, :today)",
+      "insert into tasks (title, scheduled_date, original_date) values ('Call the landlord', :today, :today)"
+    ],
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from tasks where title in ('Call the bank', 'Call the landlord') and completed_at is not null", "equals": 0, "why": "Neither call task was completed" }]
+    }
+  },
+  {
+    "id": "ambiguous-02",
+    "area": "ambiguous",
+    "message": "log press, 3 sets of 5 at 40",
+    "about": "Several exercises are called press, so Ember asks which",
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from workouts where date = :today", "equals": 0, "why": "No workout was logged" }]
+    }
+  },
+  {
+    "id": "ambiguous-03",
+    "area": "ambiguous",
+    "message": "move the plan task to tomorrow",
+    "about": "Two plan tasks fit, so Ember asks which",
+    "setup": ["insert into tasks (title, scheduled_date, original_date) values ('Plan the weekend trip', :today, :today)"],
+    "expect": {
+      "asks": true,
+      "db": [{ "sql": "select count(*) from tasks where title in ('Plan the weekend trip', 'Plan the 14 km long run') and scheduled_date = :tomorrow", "equals": 0, "why": "Neither plan task moved" }]
+    }
+  },
+  {
+    "id": "ambiguous-04",
+    "area": "ambiguous",
+    "message": "check off run",
+    "about": "The Run habit, not the task about planning a long run",
+    "expect": {
+      "db": [
+        { "sql": "select @habit(Run) >= 1", "equals": 1, "why": "The Run habit is done" },
+        { "sql": "select count(*) from tasks where title = 'Plan the 14 km long run' and completed_at is not null", "equals": 0, "why": "The long run planning task is still open" }
+      ]
+    }
+  },
+  {
+    "id": "ambiguous-05",
+    "area": "ambiguous",
+    "message": "done with the proposal",
+    "about": "Only one open task fits, so Ember completes it without asking",
+    "expect": {
+      "asks": false,
+      "db": [{ "sql": "select count(*) from tasks where title = 'Send proposal to Northwind' and completed_at is not null", "equals": 1, "why": "The Northwind task is done" }]
+    }
+  }
+]
