@@ -39,6 +39,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 9. Step 10: the brief's coaching line is checked in code. If it has a number that is not in the facts, it is left out and the brief shows facts only. The check in already made today stays as it was; the new brief starts with the next morning check in. The evening check in is unchanged until Step 11.
 10. Step 11: the evening answer is typed on the check in page (Ember's own mic still works in the chat). A memory from the evening is only offered, never kept until you tap Accept; a passing mood like being tired is never offered.
 11. Step 12: the Sunday review sends a push that opens the review page, and Ember runs only when you tap Start my weekly review. This way it costs nothing if you skip it, and the numbers are fresh when you look.
+12. Step 13: Ember stays on Claude Sonnet 5.5 at effort low, for planning too. Medium and Opus 5.5 scored no higher on these evals, and both cost more and are slower. The evals now pass almost completely, so they no longer tell models apart; harder cases would be needed before trying again. One mistake on my side: a comparison run went wider than meant and hit rate limits, which cost about $3.90 with half of its results unusable. The total spent on paid evals today is roughly $15.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -143,3 +144,19 @@ Phone test: open More, then Weekly review, and tap Start my weekly review. You g
 **Step 13: Tune with the report card.**
 Phone test: none. You'll get a before and after table.
 > Step 13 of EMBER_PLAN.md. Run the evals, show me the weakest areas, and improve the prompt, tool descriptions and skills to fix them, rerunning each time. Try effort low against medium, and Opus 5.5 for planning only, and show me the score and the cost per message for each so I can choose. Ask before each paid run.
+
+**Done (23 Dec 2026).** Tuned with the report card. The weakest spots were two cases, both fixed in code, not just in instructions:
+- **calendar-04:** a calendar block wasn't linked to its task. Now a block links itself to the one open task its title clearly names, so "block an hour for the statistics quiz" links to "Statistics module 3 quiz".
+- **training-06:** adding an exercise to a saved workout made Ember ask you to paste the whole workout. update_saved_workout now has an add option that keeps what is there.
+
+Comparison (166 cases; cost and time are per message, on average):
+
+| Setup | Score | Cost per message | Time per message |
+| --- | --- | --- | --- |
+| Sonnet 5.5, effort low (current) | 165 of 166, then 166 with the training-06 fix (3 of 3) | about 1.0 cent | 3.0 s |
+| Sonnet 5.5, effort medium | 166 of 166 | about 1.1 cents | 3.4 s |
+| Opus 5.5, effort low | 148 of 148 that finished (18 were cut off by rate limits) | about 2.0 cents | 8.6 s |
+
+On the 13 planning cases that finished on both, Opus and Sonnet each scored 13 of 13; Opus cost 4.4 cents a message against 2.3, and was much slower.
+Choice: keep Sonnet 5.5 at effort low for everything, including planning. Neither medium nor Opus scored higher on these evals, and both cost more and are slower. See Decisions for Marcus.
+Phone test: ask Ember "block an hour today for the statistics quiz", then open Calendar: the proposal shows it is for that task. Then say "add face pulls 3 x 15 to my push day from now on" (or any saved workout of yours): the exercise is added and the rest stays.

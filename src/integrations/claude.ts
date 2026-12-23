@@ -22,7 +22,9 @@ export class LlmUnavailableError extends Error {
   }
 }
 
-export function liveClaude(apiKey: string, model: string): LlmClient {
+export type Effort = "low" | "medium" | "high";
+
+export function liveClaude(apiKey: string, model: string, effort: Effort = "low"): LlmClient {
   const client = new Anthropic({ apiKey, maxRetries: 2, timeout: 60_000 });
   return {
     kind: "live",
@@ -37,8 +39,8 @@ export function liveClaude(apiKey: string, model: string): LlmClient {
             system: params.system,
             messages: params.messages as Anthropic.Beta.BetaMessageParam[],
             ...(tools ? { tools: tools as Anthropic.Beta.BetaToolUnion[] } : {}),
-            // Chat should feel instant, so keep thinking short.
-            output_config: { effort: "low" },
+            // Chat should feel instant, so thinking is kept short (low) unless chosen otherwise.
+            output_config: { effort },
             // A false refusal is retried on a fallback model inside the same call, so the message is not lost.
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",

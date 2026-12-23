@@ -8,7 +8,7 @@ import type { LlmClient } from "@/integrations/claude";
 import { undoBatch } from "@/server/actions/service";
 import { directWriter } from "@/server/actions/writer";
 import type { Ctx } from "@/server/clock";
-import { goals, milestones, tasks, workoutRoutines } from "@/server/db/schema";
+import { calendarProposals, goals, milestones, tasks, workoutRoutines } from "@/server/db/schema";
 import { createRoutine, deleteRoutine } from "@/server/services/routines";
 import { plansForDate } from "@/server/services/workoutPlans";
 import { addDays } from "@/domain/dates";
@@ -142,5 +142,28 @@ describe("plan_workout", () => {
     const planned = (out.data as { planned: Array<{ date: string; workouts: unknown[] }> }).planned;
     expect(planned[0]).toEqual({ date: ctx.today, workouts: [{ savedWorkout: "Push day", details: "Bench press 2 x 5 at 75 kg", changedForTheDay: true }] });
     expect(planned[1]).toEqual({ date: addDays(ctx.today, 1), workouts: [] });
+  });
+});
+
+describe("propose_time_block", () => {
+  it("links the block to the one open task its title names, when no task is given", async () => {
+    const { ctx } = await freshWorld();
+    const tool = agentTools().find((t) => t.name === "propose_time_block")!;
+    await tool.run(tool.schema.parse({ title: "Statistics quiz", minutes: 60 }), { ctx, writer: directWriter(ctx.db) });
+    await tool.run(tool.schema.parse({ title: "Focus time", minutes: 30, date: "tomorrow" }), { ctx, writer: directWriter(ctx.db) });
+    const rows = ctx.db.select().from(calendarProposals).all();
+    const quiz = ctx.db.select().from(tasks).all().find((t) => t.title === "Statistics module 3 quiz")!;
+    expect(rows.find((p) => p.title === "Statistics quiz")?.taskId).toBe(quiz.id);
+    expect(rows.find((p) => p.title === "Focus time")?.taskId).toBeNull();
+  });
+});
+
+describe("update_saved_workout add", () => {
+  it("adds lines at the end and keeps the rest", async () => {
+    const { ctx } = await freshWorld();
+    createRoutine(ctx, { name: "Push day", details: "Bench press 3 x 5", days: [3] });
+    const tool = agentTools().find((t) => t.name === "update_saved_workout")!;
+    await tool.run(tool.schema.parse({ workout: "Push day", add: "Face pulls 3 x 15" }), { ctx, writer: directWriter(ctx.db) });
+    expect(ctx.db.select().from(workoutRoutines).all()[0]!.details).toBe("Bench press 3 x 5\nFace pulls 3 x 15");
   });
 });

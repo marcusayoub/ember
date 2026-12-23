@@ -47,7 +47,9 @@ if (!fake && !key) {
   console.error("No ANTHROPIC_API_KEY. Add it to .env, or run with --fake for the free check.");
   process.exit(1);
 }
-const llm = fake ? fakeClaude() : liveClaude(key, model);
+// EVAL_EFFORT tries another effort level; the app itself uses low.
+const effort = (["low", "medium", "high"] as const).find((e) => e === process.env.EVAL_EFFORT) ?? "low";
+const llm = fake ? fakeClaude() : liveClaude(key, model, effort);
 
 const areas = values("area");
 const ids = values("case");
@@ -55,7 +57,7 @@ for (const a of areas) if (!(AREAS as readonly string[]).includes(a)) throw new 
 const all = loadCases();
 const cases = all.filter((c) => (!areas.length || areas.includes(c.area)) && (!ids.length || ids.includes(c.id)));
 const full = cases.length === all.length;
-console.log(`Running ${cases.length} case${cases.length === 1 ? "" : "s"} on ${fake ? "the fake model" : model}\n`);
+console.log(`Running ${cases.length} case${cases.length === 1 ? "" : "s"} on ${fake ? "the fake model" : `${model}, effort ${effort}`}\n`);
 
 // A few at a time keeps it quick without tripping rate limits.
 const CONCURRENCY = fake ? 1 : 4;
@@ -122,6 +124,7 @@ for (const r of results.filter((x) => !x.passed)) {
 const usage = results.reduce((u, r) => ({ input: u.input + r.usage.input, cacheRead: u.cacheRead + r.usage.cacheRead, cacheWrite: u.cacheWrite + r.usage.cacheWrite, output: u.output + r.usage.output }), { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 });
 const cost = fake ? 0 : costOf(model, usage);
 if (!fake) console.log(`Cost: ${cost === null ? "unknown for this model" : `about $${cost.toFixed(2)}`} (${usage.input + usage.cacheRead + usage.cacheWrite} tokens in, ${usage.output} out)`);
+if (!fake && cost !== null && cases.length > 0) console.log(`Per message: about $${(cost / cases.length).toFixed(4)}, ${Math.round(results.reduce((a, r) => a + r.ms, 0) / results.length / 100) / 10} s on average`);
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const file = path.join(resultsDir, `${stamp}${fake ? "-fake" : ""}.json`);

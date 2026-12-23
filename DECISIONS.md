@@ -405,3 +405,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 3. A weekly_review job: on Sunday within three hours after the time, it claims `review:<date>` and sends a push to /review. It makes no model call; the review runs when Start is tapped, sending "Do my weekly review" through the shared chat opener.
 4. More has a Weekly review row.
 5. Evals: a review area, 6 of 6. 166 cases, 165 on the full run; calendar-04 is for Step 13.
+
+## Tuning with the evals (Step 13, 23 Dec 2026)
+
+1. propose_time_block with no task named links the block to the single open task its title matches (matchByName); no match or two matches leave it unlinked.
+2. update_saved_workout has `add`: lines appended to the details, keeping the rest. The training skill says to use it for added exercises.
+3. liveClaude takes an effort (default low); `EVAL_EFFORT` and `ANTHROPIC_MODEL` let the eval runner try others, and it now prints the cost and time per message. The app is unchanged: Sonnet 5.5, effort low.
+4. Comparison over 166 cases: Sonnet low 165 (166 after point 2), about 1.0 cent and 3.0 s a message; Sonnet medium 166, about 1.1 cents and 3.4 s; Opus 5.5 low 148 of the 148 that finished (rate limits cut 18), about 2.0 cents and 8.6 s. Same quality, so Sonnet low stays, for planning too.
+5. Experiment results are kept in evals/results/experiments, so the next normal run compares against the last real full run.

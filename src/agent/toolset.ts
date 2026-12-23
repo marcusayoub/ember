@@ -169,6 +169,10 @@ const proposeTimeBlockTool = defineTool({
       const m = matchByName(input.task, openTasks(ctx).map((t) => ({ ...t, name: t.title })));
       if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
       if (m.kind === "match") taskId = m.item.id;
+    } else {
+      // No task named: link the one open task the title clearly names, if exactly one does.
+      const m = matchByName(input.title, openTasks(ctx).map((t) => ({ ...t, name: t.title })));
+      if (m.kind === "match") taskId = m.item.id;
     }
     const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes ?? 60, date, at: input.at, taskId }, writer);
     if (res.kind === "not_connected") return { question: copy.calendar.notConnectedAgent };

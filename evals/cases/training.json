@@ -137,7 +137,7 @@
         ],
         [
           {
-            "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'update_saved_workout' and lower(json_extract(s.value, '$.input.details')) like '%face pull%'",
+            "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'update_saved_workout' and lower(coalesce(json_extract(s.value, '$.input.details'), '') || coalesce(json_extract(s.value, '$.input.add'), '')) like '%face pull%'",
             "equals": 1
           }
         ]

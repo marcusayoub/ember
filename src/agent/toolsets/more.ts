@@ -127,20 +127,24 @@ const createSavedWorkout = defineTool({
 
 const updateSavedWorkout = defineTool({
   name: "update_saved_workout",
-  description: "Change a saved workout's name, details or usual weekdays (its schedule). Give only what changes. An empty days list clears its schedule, so it is planned on no day.",
+  description:
+    "Change a saved workout's name, details or usual weekdays (its schedule). Give only what changes. details replaces all of its details; to add exercises and keep the rest, use add instead. An empty days list clears its schedule, so it is planned on no day.",
   writes: true,
   schema: z.object({
     workout: z.string().min(1).max(80),
     name: z.string().min(1).max(80).optional(),
     details: z.string().max(4000).optional(),
+    add: z.string().max(1000).optional().describe("Lines added at the end of its details, such as Face pulls 3 x 15, keeping what is there"),
     days: z.array(weekday).max(7).optional(),
   }),
   run(input, { ctx, writer }) {
     const p = pick("saved workout", input.workout, routineList(ctx));
     if ("question" in p) return p;
-    if (input.name === undefined && input.details === undefined && input.days === undefined) return { question: copy.ask.whatToChange };
+    if (input.name === undefined && input.details === undefined && input.add === undefined && input.days === undefined) return { question: copy.ask.whatToChange };
     const r = p.item;
-    updateRoutine(ctx, r.id, { name: input.name ?? r.name, details: input.details ?? r.details, days: input.days ? dayNumbers(input.days) : r.days }, writer);
+    const base = input.details ?? r.details;
+    const details = input.add?.trim() ? [base.trimEnd(), input.add.trim()].filter(Boolean).join("\n") : base;
+    updateRoutine(ctx, r.id, { name: input.name ?? r.name, details, days: input.days ? dayNumbers(input.days) : r.days }, writer);
     return { summary: copy.saved.routineUpdated(input.name?.trim() || r.name), card: card("routine", act.routineUpdated, input.name?.trim() || r.name, { id: r.id }) };
   },
 });
