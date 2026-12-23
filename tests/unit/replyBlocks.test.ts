@@ -10,7 +10,7 @@ describe("reply blocks", () => {
     expect(textToBlocks("")).toEqual([]);
   });
 
-  it("turn blocks back into plain words, leaving out quick replies", () => {
+  it("turn blocks back into plain words, leaving out quick replies and keeping link addresses", () => {
     const text = blocksToText([
       { type: "line", text: "Here is your week" },
       { type: "stats", tiles: [{ label: "Reading, 7 days", value: "57%", detail: "4 of 7 days", change: "Up 3 from the 7 days before" }] },
@@ -21,7 +21,7 @@ describe("reply blocks", () => {
       { type: "links", items: [{ label: "Habits", href: "/habits" }] },
     ]);
     expect(text).toBe(
-      ["Here is your week", "Reading, 7 days: 57%, 4 of 7 days, Up 3 from the 7 days before", "Prayer: Done", "9:00 Deep work", "Groceries", "Read after dinner", "Habits"].join("\n"),
+      ["Here is your week", "Reading, 7 days: 57%, 4 of 7 days, Up 3 from the 7 days before", "Prayer: Done", "9:00 Deep work", "Groceries", "Read after dinner", "[Habits](/habits)"].join("\n"),
     );
   });
 

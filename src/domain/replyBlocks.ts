@@ -61,7 +61,7 @@ export function blocksToText(blocks: ReplyBlock[]): string {
     else if (b.type === "stats") for (const t of b.tiles) out.push([`${t.label}: ${t.value}`, t.detail, t.change].filter(Boolean).join(", "));
     else if (b.type === "rows") for (const r of b.rows) out.push(`${r.label}: ${r.state}`);
     else if (b.type === "plan") for (const s of b.steps) out.push(s.time ? `${s.time} ${s.text}` : s.text);
-    else if (b.type === "links") for (const l of b.items) out.push(l.label);
+    else if (b.type === "links") for (const l of b.items) out.push(`[${l.label}](${l.href})`);
   }
   return out.join("\n");
 }

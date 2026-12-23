@@ -168,6 +168,11 @@ const FACTS: Record<string, (ctx: Ctx) => string[]> = {
     return r ? [...pctForms(r.pct), `${r.done} of ${r.due}`, `${r.done} out of ${r.due}`, `${r.done} of the last ${r.due}`] : [];
   },
   habitsAverage90: (ctx) => pctForms(consistencyFor(ctx, 90).average),
+  sleepLastNight: (ctx) => {
+    // Sleep on a date is the night before it.
+    const v = (ctx.db.$client.prepare(`select sleep_minutes from whoop_days where date = '${ctx.today}'`).raw().get() as [number | null] | undefined)?.[0];
+    return v === null || v === undefined ? [] : [formatMinutes(v), `${Math.floor(v / 60)} hours and ${v % 60} minutes`, `${Math.floor(v / 60)}h ${v % 60}m`];
+  },
   sleepAverage7: (ctx) => {
     const v = (ctx.db.$client.prepare(`select avg(sleep_minutes) from whoop_days where sleep_minutes is not null and date between '${addDays(ctx.today, -6)}' and '${ctx.today}'`).raw().get() as [number | null])[0];
     if (v === null) return [];

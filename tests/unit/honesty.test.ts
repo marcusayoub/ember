@@ -22,6 +22,7 @@ describe("claims of a change", () => {
     '"File expense receipts" has been put off 4 times',
     "You finished 13 tasks from 10 to 16 Dec 2026",
     "Bench was moved 2 times this month",
+    "I've put up a card to move your 5 open tasks to tomorrow",
     "I can clear things one at a time here, such as tasks, habits or saved workouts",
     "Deleting it needs your confirmation",
     "Which one should I mark done?",

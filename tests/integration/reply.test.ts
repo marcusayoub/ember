@@ -222,3 +222,15 @@ describe("the reply tool in a chat", () => {
     ]);
   });
 });
+
+describe("this morning's health tiles", () => {
+  it("show last night's sleep and this morning's HRV from today's Whoop day, and nothing for an older day", async () => {
+    const { freshWorld } = await import("../../evals/harness");
+    const { ctx } = await freshWorld();
+    const row = ctx.db.$client.prepare(`select sleep_minutes, hrv_ms, resting_hr from whoop_days where date = '${ctx.today}'`).get() as { sleep_minutes: number; hrv_ms: number; resting_hr: number };
+    const tiles = only(resolve(ctx, [{ type: "stats", tiles: [{ stat: "last_night_sleep" }, { stat: "today_hrv" }, { stat: "today_resting_hr" }] }]), "stats").tiles;
+    expect(tiles.map((t) => t.value)).toEqual([`${Math.floor(row.sleep_minutes / 60)} h ${row.sleep_minutes % 60} min`, `${row.hrv_ms} ms`, `${row.resting_hr} bpm`]);
+    ctx.db.$client.exec(`delete from whoop_days where date = '${ctx.today}'`);
+    expect(resolve(ctx, [{ type: "stats", tiles: [{ stat: "last_night_sleep" }] }]).some((x) => x.type === "stats")).toBe(false);
+  });
+});

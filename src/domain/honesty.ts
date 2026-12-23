@@ -22,7 +22,7 @@ const CLAIMS = [
 
 // A sentence that negates, asks, offers or depends on a condition is not a claim, and nor is one counting past events ("put off 4 times").
 const HEDGE =
-  /\?|\b(?:not|nothing|never|no|cannot|can't|couldn't|didn't|won't|wasn't|weren't|isn't|aren't|haven't|hasn't|don't|unable|need|needs|confirm|confirmation|once|until|if|would|will|could|can|should|shall|want|wants|let me|tap|approve)\b|\b\d+\s+times\b/i;
+  /\?|\b(?:not|nothing|never|no|cannot|can't|couldn't|didn't|won't|wasn't|weren't|isn't|aren't|haven't|hasn't|don't|unable|need|needs|confirm|confirmation|once|until|if|would|will|could|can|should|shall|want|wants|let me|tap|approve|card)\b|\b\d+\s+times\b/i;
 
 function sentences(reply: string): string[] {
   return reply

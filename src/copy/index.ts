@@ -562,6 +562,9 @@ export const copy = {
       ms: (n: number) => `${trimNumber(n)} ms`,
       bpm: (n: number) => `${trimNumber(n)} bpm`,
       perNight: "A night",
+      lastNight: "Sleep last night",
+      hrvToday: "HRV this morning",
+      restingHrToday: "Resting heart rate this morning",
       row: {
         done: "Done",
         toDo: "To do",

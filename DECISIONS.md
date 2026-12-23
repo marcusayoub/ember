@@ -314,3 +314,7 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 4. The result keeps `reply` as plain words (`blocksToText`) for the next message's history, the evals and older clients. Chats saved before blocks have only `reply`, and it shows as line blocks.
 5. In the chat, tiles, rows and plans are cards of their own, so a reply holding them goes full width without a bubble. Quick replies show only on the newest reply and send their words as your message. Tapping a row or link closes the chat and opens that page. After a save, Ember's lines are still hidden (the saved lines say it), but its other blocks show.
 6. The reply tool is the last tool in the list, so the cached prefix of the tool list stays the same.
+7. Health tiles also cover this morning (last_night_sleep, today_hrv, today_resting_hr), shown only when today's Whoop day is scored, so "how did I sleep last night" gets last night, not an average. If what was asked is not tracked, the reply is a line saying so, with no other numbers in its place.
+8. Links keep their address in the plain words (`[Title](/library/3)`), so Ember's next message knows which item it showed.
+9. A sentence about a confirm card ("I've put up a card to move your tasks") is not a save claim.
+10. Evals: 83 cases, 82 pass (Step 2 was 72 of 73). Cost per message rose about a fifth, from the reply blocks' extra output: a full run is about $0.48, against $0.33 before for 10 fewer cases.

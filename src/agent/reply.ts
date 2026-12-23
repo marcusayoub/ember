@@ -12,6 +12,8 @@ import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
 import { libraryItems } from "@/server/db/schema";
 import { listHabits } from "@/server/services/habits";
+import { healthDays } from "@/server/services/health";
+import { formatMinutes } from "@/copy";
 import { openTasks, tasksForDate } from "@/server/services/tasks";
 import { listWorkouts } from "@/server/services/workouts";
 import { AVOIDANCE_THRESHOLD } from "@/domain/rollover";
@@ -40,6 +42,9 @@ const STATS = [
   "hrv",
   "resting_hr",
   "strain",
+  "last_night_sleep",
+  "today_hrv",
+  "today_resting_hr",
 ] as const;
 
 // Unknown keys are dropped, so a number the model adds to a tile never reaches the screen.
@@ -98,7 +103,7 @@ type Tile = z.infer<typeof tileSchema>;
 
 const DESCRIPTION = `Shows your reply to the person. Call it once at the end of every message, after your other tools have returned. The blocks are drawn in the chat in this order:
 line: one or two short sentences. Start every reply with one.
-stats: up to 4 number tiles. Name each statistic and the app fills in the real number, so never write a number for a tile. habits_overall is all habits together; habit_consistency, habit_streak and habit_total need habit; lift_top_weight and lift_last need exercise; sleep, hrv, resting_hr and strain are Whoop averages.
+stats: up to 4 number tiles. Name each statistic and the app fills in the real number, so never write a number for a tile. habits_overall is all habits together; habit_consistency, habit_streak and habit_total need habit; lift_top_weight and lift_last need exercise; sleep, hrv, resting_hr and strain are Whoop averages; last_night_sleep, today_hrv and today_resting_hr are this morning's values. Pick the tile that answers the exact question.
 rows: habits, tasks or workouts shown with their real state, which the person can tap. Name the items, or leave names out for today's habits, today's tasks or recent workouts.
 plan: ordered steps with optional 24 hour times. Only when asked to plan or order something. It saves nothing.
 tip: one short coaching line.
@@ -203,6 +208,16 @@ function resolveTile(ctx: Ctx, t: Tile): StatTile | null {
       if (t.stat === "hrv") return d.averageHrvMs === null || d.averageHrvMs === undefined ? null : { label: b.hrv(range), value: b.ms(d.averageHrvMs) };
       if (t.stat === "resting_hr") return d.averageRestingHr === null || d.averageRestingHr === undefined ? null : { label: b.restingHr(range), value: b.bpm(d.averageRestingHr) };
       return d.averageStrain === null || d.averageStrain === undefined ? null : { label: b.strain(range), value: String(d.averageStrain) };
+    }
+    case "last_night_sleep":
+    case "today_hrv":
+    case "today_resting_hr": {
+      // This morning's Whoop day, scored; an older day is not last night.
+      const day = healthDays(ctx, 1).find((x) => x.date === ctx.today && x.scoreState === "scored");
+      if (!day) return null;
+      if (t.stat === "last_night_sleep") return day.sleepMinutes === null ? null : { label: b.lastNight, value: formatMinutes(day.sleepMinutes) };
+      if (t.stat === "today_hrv") return day.hrvMs === null ? null : { label: b.hrvToday, value: b.ms(day.hrvMs) };
+      return day.restingHr === null ? null : { label: b.restingHrToday, value: b.bpm(day.restingHr) };
     }
   }
 }
