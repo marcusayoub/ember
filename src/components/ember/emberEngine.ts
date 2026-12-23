@@ -19,6 +19,7 @@ import {
   shownHeat,
   sparkRate,
 } from "./emberMotion";
+import { getVoiceLevel } from "@/components/voice/voiceLevel";
 
 /**
  * Ember's animation, ported from the user's ember-campfire.html: one step per frame moves the body, face, glow, logs,
@@ -100,6 +101,8 @@ export class EmberEngine {
   private target: number;
   private heat: number;
   private flare = 0;
+  /** Your voice while dictating, eased: it brightens the glow like a flare does. */
+  private voice = 0;
   private hop = -9;
   private happy = -9;
   private poke = -9;
@@ -381,16 +384,18 @@ export class EmberEngine {
     if (still) {
       this.heat = this.target;
       this.flare = 0;
+      this.voice = 0;
     } else {
       this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 3));
       this.flare *= Math.exp(-dt * 2.4);
+      this.voice += (getVoiceLevel() - this.voice) * (1 - Math.exp(-dt * 10));
     }
     const heat = this.heat;
     const noise = still ? 0 : lavaNoise(t);
     const hh = shownHeat(heat, noise, this.flare);
     const op = bodyOpacities(hh);
     for (let i = 1; i < 4; i++) if (n.imgs[i]) n.imgs[i]!.style.opacity = String(op[i]);
-    const glow = glowLook(heat, noise, this.flare);
+    const glow = glowLook(heat, noise, this.flare + this.voice);
     n.glow.style.opacity = String(glow.opacity);
     n.glow.style.transform = `scale(${glow.scale})`;
 

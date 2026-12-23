@@ -31,7 +31,7 @@ function build() {
   const e = env();
   return {
     llm: pick<LlmClient>(Boolean(e.anthropicApiKey), () => liveClaude(e.anthropicApiKey, e.anthropicModel), fakeClaude),
-    transcriber: pick<Transcriber>(Boolean(e.transcriptionBaseUrl), () => liveTranscriber(e.transcriptionBaseUrl, e.transcriptionApiKey, e.transcriptionModel), fakeTranscriber),
+    transcriber: pick<Transcriber>(Boolean(e.transcriptionBaseUrl), () => liveTranscriber(e.transcriptionBaseUrl, e.transcriptionApiKey, e.transcriptionModel, e.transcriptionLiveModel), fakeTranscriber),
     google: pick<GoogleCalendar>(
       Boolean(e.googleClientId && e.googleClientSecret),
       () => liveGoogle(e.googleClientId, e.googleClientSecret, `${e.appUrl}/api/oauth/google/callback`),

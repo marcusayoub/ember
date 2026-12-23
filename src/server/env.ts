@@ -15,6 +15,8 @@ export function env() {
     transcriptionBaseUrl: (e.TRANSCRIPTION_BASE_URL ?? "").replace(/\/$/, ""),
     transcriptionApiKey: e.TRANSCRIPTION_API_KEY ?? "",
     transcriptionModel: e.TRANSCRIPTION_MODEL || "whisper-1",
+    /** The model for live transcription (OpenAI Realtime), used only when the service is OpenAI. */
+    transcriptionLiveModel: e.TRANSCRIPTION_LIVE_MODEL || "gpt-live-transcribe",
     googleClientId: e.GOOGLE_CLIENT_ID ?? "",
     googleClientSecret: e.GOOGLE_CLIENT_SECRET ?? "",
     whoopClientId: e.WHOOP_CLIENT_ID ?? "",

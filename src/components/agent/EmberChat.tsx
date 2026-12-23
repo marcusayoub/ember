@@ -13,6 +13,8 @@ import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pending
 import { reducedMotion } from "@/components/ui/motion";
 import { emitEmberReaction, registerEmberChatOpener, saveEmberOrigin, setEmberChatOpen, setEmberChatStatus, setEmberHeatHint, setEmberTalking } from "./emberChatStore";
 import type { EmberStatus } from "@/server/services/habits";
+import { DictationPanel } from "@/components/voice/DictationPanel";
+import { transcribeWhole, useDictation } from "@/components/voice/useDictation";
 
 /**
  * Saved chats live under this key, and the assistant's messages in them carry role "marco": both come from when the
@@ -23,7 +25,6 @@ const STORAGE_KEY = "marco-chat-v1";
 export const EMBER_PAGE = "/ember";
 const MAX_STORED = 50;
 const HISTORY_TURNS = 20;
-const MAX_SECONDS = 180;
 const JOURNAL = /^\s*journal\b/i;
 
 interface AgentResult {
@@ -71,17 +72,9 @@ type Msg =
       retryAudio?: boolean;
     };
 
-type Phase = "idle" | "recording" | "transcribing" | "thinking";
+type Phase = "idle" | "transcribing" | "thinking";
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-
-function pickMime(): string | undefined {
-  if (typeof MediaRecorder === "undefined") return undefined;
-  for (const m of ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"]) {
-    if (MediaRecorder.isTypeSupported(m)) return m;
-  }
-  return undefined;
-}
 
 function loadMessages(): Msg[] {
   try {
@@ -138,7 +131,8 @@ export function EmberChat({ status }: { status: EmberStatus }) {
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
-  const [seconds, setSeconds] = useState(0);
+  // The message box holds dictated words not yet sent: they stay neon orange until Send.
+  const [voiceDraft, setVoiceDraft] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const emberRef = useRef<HTMLElement>(null);
   // Where focus goes when the panel closes, when something other than the round button opened it.
@@ -146,9 +140,6 @@ export function EmberChat({ status }: { status: EmberStatus }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const chunks = useRef<Blob[]>([]);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const messagesRef = useRef<Msg[]>([]);
 
   useEffect(() => {
@@ -320,133 +311,55 @@ export function EmberChat({ status }: { status: EmberStatus }) {
     [add, showResult, replied],
   );
 
-  const sendAudio = useCallback(
-    async (blob: Blob) => {
-      setPhase("transcribing");
-      try {
-        const form = new FormData();
-        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
-        form.append("audio", blob, `voice.${ext}`);
-        const res = await fetch("/api/agent/voice", {
-          method: "POST",
-          body: form,
-        });
-        if (res.status === 503) {
-          await clearPendingAudio();
-          add({
-            id: newId(),
-            role: "marco",
-            kind: "notice",
-            text: copy.ember.transcriptionNotConnected,
-          });
-          setPhase("idle");
-          return;
-        }
-        if (!res.ok) throw new Error("voice");
-        await clearPendingAudio();
-        const body = (await res.json()) as {
-          transcript?: string;
-          journal?: AgentResult;
-        };
-        if (body.journal) {
-          add({
-            id: newId(),
-            role: "user",
-            text: copy.ember.journalBubble,
-            journal: true,
-          });
-          showResult(body.journal);
-          setPhase("idle");
-          return;
-        }
-        if (!body.transcript?.trim()) {
-          setPhase("idle");
-          return;
-        }
-        await send(body.transcript, "voice");
-      } catch {
-        add({
-          id: newId(),
-          role: "marco",
-          kind: "notice",
-          text: copy.ember.transcriptionFailed,
-          retryAudio: true,
-        });
-        setPhase("idle");
-      }
-    },
-    [add, send, showResult],
-  );
-
-  const stopRecording = useCallback(() => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-    recorder.current?.stop();
+  /** Dictated words go into the message box to check and edit; nothing is sent until you tap Send. */
+  const takeDictation = useCallback((words: string) => {
+    const v = words.trim();
+    if (!v) {
+      void clearPendingAudio();
+      return;
+    }
+    setText((t) => (t.trim() ? `${t.trim()} ${v}` : v));
+    setVoiceDraft(true);
+    requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
 
-  const startRecording = useCallback(async () => {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      add({
-        id: newId(),
-        role: "marco",
-        kind: "notice",
-        text: copy.ember.micUnsupported,
-      });
-      return;
-    }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      add({
-        id: newId(),
-        role: "marco",
-        kind: "notice",
-        text: copy.ember.micDenied,
-      });
-      return;
-    }
-    const mime = pickMime();
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    chunks.current = [];
-    rec.ondataavailable = (e) => {
-      if (e.data.size) chunks.current.push(e.data);
-    };
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const blob = new Blob(chunks.current, {
-        type: rec.mimeType || mime || "audio/webm",
-      });
-      chunks.current = [];
-      if (blob.size === 0) return setPhase("idle");
-      // Kept on this device only until the upload succeeds.
-      await savePendingAudio(blob).catch(() => {});
-      void sendAudio(blob);
-    };
-    recorder.current = rec;
-    rec.start(1000);
-    setSeconds(0);
-    setPhase("recording");
-    const began = Date.now();
-    timer.current = setInterval(() => {
-      const s = Math.floor((Date.now() - began) / 1000);
-      setSeconds(s);
-      if (s >= MAX_SECONDS) stopRecording();
-    }, 250);
-  }, [add, sendAudio, stopRecording]);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-      if (recorder.current?.state === "recording") recorder.current.stop();
+  const dictation = useDictation({
+    // Kept on this device only until the words are sent, so a failed transcription can be retried.
+    onAudio: (blob) => void savePendingAudio(blob).catch(() => {}),
+    onDone: takeDictation,
+    onError: (message, retry) => {
+      if (!retry) void clearPendingAudio();
+      add({ id: newId(), role: "marco", kind: "notice", text: message, retryAudio: retry || undefined });
     },
-    [],
+  });
+  const dictating = dictation.active;
+  const stopDictation = dictation.stop;
+
+  // Closing the panel mid sentence keeps your words in the message box.
+  useEffect(() => {
+    if (!open) stopDictation();
+  }, [open, stopDictation]);
+
+  /** Transcribes a saved recording again, after a failure. */
+  const transcribeAudio = useCallback(
+    async (blob: Blob) => {
+      setPhase("transcribing");
+      const result = await transcribeWhole(blob);
+      setPhase("idle");
+      if (result.ok) return takeDictation(result.text);
+      if (result.notConnected) {
+        await clearPendingAudio();
+        return add({ id: newId(), role: "marco", kind: "notice", text: copy.ember.transcriptionNotConnected });
+      }
+      add({ id: newId(), role: "marco", kind: "notice", text: copy.ember.transcriptionFailed, retryAudio: true });
+    },
+    [add, takeDictation],
   );
 
   const retryAudio = async (id: string) => {
     const blob = await loadPendingAudio().catch(() => null);
     setMessages((list) => list.filter((m) => m.id !== id));
-    if (blob) void sendAudio(blob);
+    if (blob) void transcribeAudio(blob);
   };
 
   const discardAudio = (id: string) => {
@@ -500,9 +413,13 @@ export function EmberChat({ status }: { status: EmberStatus }) {
 
   const submit = () => {
     const v = text.trim();
-    if (!v || phase !== "idle") return;
+    if (!v || phase !== "idle" || dictating) return;
     setText("");
-    void send(v);
+    if (voiceDraft) {
+      setVoiceDraft(false);
+      void clearPendingAudio();
+      void send(v, "voice");
+    } else void send(v);
     inputRef.current?.focus();
   };
 
@@ -619,7 +536,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
                     </li>
                   ))}
                 </ul>
-                {busy && phase !== "recording" && (
+                {busy && (
                   <div className="mt-3 flex items-center gap-3" role="status">
                     <span className="relative h-1 w-16 overflow-hidden rounded-full bg-line" aria-hidden="true">
                       <span className="sweep absolute inset-y-0 left-0 w-1/3 rounded-full bg-accent" />
@@ -630,59 +547,70 @@ export function EmberChat({ status }: { status: EmberStatus }) {
                 <div ref={endRef} />
               </div>
 
-              <form
-                className="flex shrink-0 items-end gap-2 border-t border-line p-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit();
-                }}
-              >
-                <label htmlFor="ember-input" className="sr-only">
-                  {copy.ember.inputLabel}
-                </label>
-                {phase === "recording" ? (
-                  <p className="flex h-11 flex-1 items-center gap-2 rounded-field border border-alert px-3 text-body text-text" aria-live="polite">
-                    <span className="pulse h-2.5 w-2.5 bg-alert" aria-hidden="true" />
-                    {copy.ember.recording(seconds)}
-                  </p>
-                ) : (
-                  <textarea
-                    id="ember-input"
-                    ref={inputRef}
-                    rows={1}
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        submit();
-                      }
-                    }}
-                    placeholder={copy.ember.placeholder}
-                    maxLength={10000}
-                    autoComplete="off"
-                    className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-field border border-line bg-surface px-4 py-2.5 text-body text-text placeholder:text-muted focus:border-accent"
+              {dictating ? (
+                <div className="shrink-0 border-t border-line p-3">
+                  <DictationPanel
+                    status={dictation.status}
+                    stretches={dictation.stretches}
+                    seconds={dictation.seconds}
+                    onStop={dictation.stop}
+                    onCancel={dictation.cancel}
                   />
-                )}
-                <button
-                  type="button"
-                  onClick={() => (phase === "recording" ? stopRecording() : void startRecording())}
-                  disabled={phase === "thinking" || phase === "transcribing"}
-                  aria-label={phase === "recording" ? copy.ember.micStop : copy.ember.mic}
-                  aria-pressed={phase === "recording"}
-                  className={cx(iconButton, phase === "recording" && "border-alert text-alert")}
+                </div>
+              ) : (
+                <form
+                  className="flex shrink-0 items-end gap-2 border-t border-line p-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
+                  }}
                 >
-                  <Icon name={phase === "recording" ? "stop" : "mic"} size={20} />
-                </button>
-                <button
-                  type="submit"
-                  aria-label={copy.ember.send}
-                  disabled={busy || !text.trim()}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill molten disabled:opacity-40"
-                >
-                  <Icon name="send" size={20} />
-                </button>
-              </form>
+                  <label htmlFor="ember-input" className="sr-only">
+                    {copy.ember.inputLabel}
+                  </label>
+                    <textarea
+                      id="ember-input"
+                      ref={inputRef}
+                      rows={1}
+                      value={text}
+                      onChange={(e) => {
+                        setText(e.target.value);
+                        if (!e.target.value.trim()) setVoiceDraft(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          submit();
+                        }
+                      }}
+                      placeholder={copy.ember.placeholder}
+                      maxLength={10000}
+                      autoComplete="off"
+                      data-voice={voiceDraft ? "true" : undefined}
+                      className={cx(
+                        "max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-field border border-line bg-surface px-4 py-2.5 text-body placeholder:text-muted focus:border-accent",
+                        voiceDraft ? "voice-glow text-voice" : "text-text",
+                      )}
+                    />
+                  <button
+                    type="button"
+                    onClick={() => void dictation.start()}
+                    disabled={phase === "thinking" || phase === "transcribing"}
+                    aria-label={copy.ember.mic}
+                    className={iconButton}
+                  >
+                    <Icon name="mic" size={20} />
+                  </button>
+                  <button
+                    type="submit"
+                    aria-label={copy.ember.send}
+                    disabled={busy || !text.trim()}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill molten disabled:opacity-40"
+                  >
+                    <Icon name="send" size={20} />
+                  </button>
+                </form>
+              )}
             </div>
           </div>,
           document.body,

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, request, test, type Page, type Request } from "@playwright/test";
 
 const PASS = "correct horse battery staple";
 
@@ -1086,4 +1086,104 @@ test("calendar: up next counts down on its own, today is a timeline with Now, ov
 
   const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
   expect(scroll).toBeLessThanOrEqual(client);
+});
+
+const NEON = "rgb(255, 106, 31)";
+const DIM = "rgb(184, 96, 47)";
+const TEXT = "rgb(232, 237, 240)";
+const DEMO_WORDS = "I ran and read 20 pages";
+const colour = (l: ReturnType<Page["locator"]>) => l.evaluate((el) => getComputedStyle(el).color);
+
+test("live dictation in the chat: words appear dim then bright, Stop leaves editable neon text, Send turns it normal, Cancel clears it", async () => {
+  await page.goto("/tasks");
+  const chat = await openEmberChat();
+  await chat.getByRole("button", { name: "Speak a message" }).click();
+  const panel = chat.getByTestId("dictation");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId("voice-wave")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Stop and keep the text" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Cancel and discard the recording" })).toBeVisible();
+
+  // Words still being worked out are the dimmer orange, then turn neon once settled.
+  const tentative = panel.locator('[data-final="false"]').first();
+  await expect(tentative).toBeVisible();
+  expect(await colour(tentative)).toBe(DIM);
+  const settled = panel.locator('[data-final="true"]').first();
+  await expect(settled).toHaveText(DEMO_WORDS);
+  expect(await colour(settled)).toBe(NEON);
+  // Pausing does not stop it: still listening a moment later.
+  await page.waitForTimeout(1200);
+  await expect(panel).toHaveAttribute("data-status", "listening");
+
+  await panel.getByRole("button", { name: "Stop and keep the text" }).click();
+  await expect(panel).toHaveCount(0);
+  const input = page.locator("#ember-input");
+  await expect(input).toHaveValue(DEMO_WORDS);
+  expect(await colour(input)).toBe(NEON);
+  // Nothing was sent: the words wait in the box to be checked.
+  await expect(chat.locator('[role="log"] > ul > li').filter({ hasText: DEMO_WORDS })).toHaveCount(0);
+  await input.fill("I read 20 pages");
+  expect(await colour(input)).toBe(NEON);
+  await page.keyboard.press("Enter");
+  await expect(chat.locator('[role="log"] > ul > li').filter({ hasText: "I read 20 pages" }).first()).toBeVisible();
+  await input.fill("typed");
+  expect(await colour(input)).toBe(TEXT);
+  await input.fill("");
+
+  // Cancel throws the recording and its words away.
+  await chat.getByRole("button", { name: "Speak a message" }).click();
+  await expect(panel.locator('[data-final="false"]').first()).toBeVisible();
+  await panel.getByRole("button", { name: "Cancel and discard the recording" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(input).toHaveValue("");
+  await page.waitForTimeout(3000);
+  await expect(input).toHaveValue("");
+  await closeEmberChat();
+});
+
+test("when live transcription is unavailable, the recording carries on and is transcribed when you stop", async () => {
+  await page.route("**/api/voice/session", (route) => route.abort());
+  await page.goto("/tasks");
+  const chat = await openEmberChat();
+  await chat.getByRole("button", { name: "Speak a message" }).click();
+  const panel = chat.getByTestId("dictation");
+  await expect(panel).toHaveAttribute("data-status", "listening");
+  await page.waitForTimeout(1500);
+  await panel.getByRole("button", { name: "Stop and keep the text" }).click();
+  await expect(page.locator("#ember-input")).toHaveValue(DEMO_WORDS);
+  expect(await colour(page.locator("#ember-input"))).toBe(NEON);
+  await page.locator("#ember-input").fill("");
+  await page.unroute("**/api/voice/session");
+  await closeEmberChat();
+});
+
+test("live dictation in the Journal: the words join the entry in neon orange until it is saved", async () => {
+  await page.goto("/journal");
+  await expect(page.getByText(/audio streams straight from this device to OpenAI/)).toBeVisible();
+  await page.getByRole("button", { name: "Record entry" }).click();
+  const panel = page.getByTestId("dictation");
+  await expect(panel.locator('[data-final="true"]').first()).toHaveText(DEMO_WORDS);
+  await panel.getByRole("button", { name: "Stop and keep the text" }).click();
+  await expect(panel).toHaveCount(0);
+  const box = page.locator("#journal-text");
+  await expect(box).toHaveValue(DEMO_WORDS);
+  expect(await colour(box)).toBe(NEON);
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByText("Saved as a private entry")).toBeVisible();
+  await expect(box).toHaveValue("");
+  await box.fill("typed");
+  expect(await colour(box)).toBe(TEXT);
+  await box.fill("");
+});
+
+test("the live transcription token is only given to a signed in session", async () => {
+  // Same origin, so the cross site guard lets it through to the sign in check.
+  const anon = await request.newContext({ baseURL: "http://localhost:3399", extraHTTPHeaders: { Origin: "http://localhost:3399" } });
+  expect((await anon.post("/api/voice/session")).status()).toBe(401);
+  expect((await anon.post("/api/voice/transcribe")).status()).toBe(401);
+  await anon.dispose();
+  // Signed in, demo mode gets the demo session, which carries no token.
+  const res = await page.request.post("/api/voice/session", { headers: { Origin: "http://localhost:3399" } });
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ kind: "fake", text: DEMO_WORDS });
 });

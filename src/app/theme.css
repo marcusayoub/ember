@@ -13,6 +13,9 @@
   --color-text: #e8edf0;
   --color-muted: #a9b5bc;
   --color-accent: #ff6a1f;
+  /* Live transcription: settled words, and words still being worked out. */
+  --color-voice: #ff6a1f;
+  --color-voice-tentative: #b8602f;
   /* Errors and destructive actions: a rose that stays clearly apart from the orange accent. */
   --color-alert: #ff5c7a;
 

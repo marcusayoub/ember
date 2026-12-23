@@ -667,3 +667,8 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     scroll-behavior: auto !important;
   }
 }
+
+/* Live transcription: neon orange words with a very soft glow. */
+.voice-glow {
+  text-shadow: 0 0 10px rgb(255 106 31 / 0.35), 0 0 2px rgb(255 106 31 / 0.25);
+}

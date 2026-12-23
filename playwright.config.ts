@@ -11,6 +11,9 @@ export default defineConfig({
     baseURL: "http://localhost:3399",
     timezoneId: "Europe/London",
     trace: "retain-on-failure",
+    // A fake microphone, so dictation can be tested: Chromium plays a steady tone and grants access without asking.
+    permissions: ["microphone"],
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   projects: [
     { name: "phone", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } } },
