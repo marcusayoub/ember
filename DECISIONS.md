@@ -318,3 +318,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 8. Links keep their address in the plain words (`[Title](/library/3)`), so Ember's next message knows which item it showed.
 9. A sentence about a confirm card ("I've put up a card to move your tasks") is not a save claim.
 10. Evals: 83 cases, 82 pass (Step 2 was 72 of 73). Cost per message rose about a fifth, from the reply blocks' extra output: a full run is about $0.48, against $0.33 before for 10 fewer cases.
+
+## Action cards (23 Dec 2026)
+
+1. Every saving tool returns a card beside its summary (`src/agent/cards.ts`): a kind, which sets the icon, what changed ("Checked off", "New task"), the item's name as written, a detail such as the date or amount, and where Edit goes. The summary line stays as it was, for Activity, Undo, the evals and the next message's history. The card goes only to the chat; the model's tool result is unchanged.
+2. Edit opens the item's own page (a habit, task, workout, saved workout, goal or library item), a milestone's goal, or the list page for kinds with no page per item (calendar, categories, journal, health, settings). Deleted items have no Edit, and undone cards lose theirs. A journal card never shows the entry's words.
+3. One Undo for the message, labelled "Undo all" when it saved more than one thing. A confirmed delete or bulk move gets a card too.
+4. Chats saved before cards have only the saved lines, and each shows as a plain card with a check icon.
+5. `tests/integration/cards.test.ts` runs every saving tool once and fails if one returns no card, so a new tool cannot be added without one.

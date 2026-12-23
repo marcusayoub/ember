@@ -1,4 +1,5 @@
 // Ember's journal, library, train, health and settings tools. Each calls the same service its page calls.
+import { act, card, when } from "../cards";
 import { z } from "zod";
 import { copy, formatWeekdays } from "@/copy";
 import { formatDate } from "@/domain/dates";
@@ -30,7 +31,7 @@ const addJournalEntry = defineTool({
     const date = parseDate(ctx, input.date);
     if (!date || date > ctx.today) return { question: copy.ask.badDate };
     addPrivateJournalEntry(ctx, { text: input.text, date }, writer);
-    return { summary: copy.agent.journalSaved };
+    return { summary: copy.agent.journalSaved, card: card("journal", act.journal, copy.ember.cards.privateEntry, { detail: when(ctx, date) }) };
   },
 });
 
@@ -49,7 +50,10 @@ const rateLibraryItem = defineTool({
     const p = pick("library item", input.item, libraryList(ctx));
     if ("question" in p) return p;
     rateResurfaced(ctx, p.item.id, input.rating, writer);
-    return { summary: input.rating === "useful" ? copy.saved.libraryUseful(p.item.title) : copy.saved.libraryLess(p.item.title) };
+    return {
+      summary: input.rating === "useful" ? copy.saved.libraryUseful(p.item.title) : copy.saved.libraryLess(p.item.title),
+      card: card("library", input.rating === "useful" ? act.libraryUseful : act.libraryLess, p.item.title, { id: p.item.id }),
+    };
   },
 });
 
@@ -70,7 +74,7 @@ const updateLibraryItemTool = defineTool({
     if (input.note_text !== undefined && p.item.type !== "note") return { question: copy.ask.onlyNotes };
     if ([input.title, input.author, input.comment, input.note_text].every((v) => v === undefined)) return { question: copy.ask.whatToChange };
     updateLibraryItem(ctx, p.item.id, { title: input.title, author: input.author, comment: input.comment, body: input.note_text }, writer);
-    return { summary: copy.saved.libraryUpdated(input.title?.trim() || p.item.title) };
+    return { summary: copy.saved.libraryUpdated(input.title?.trim() || p.item.title), card: card("library", act.libraryUpdated, input.title?.trim() || p.item.title, { id: p.item.id }) };
   },
 });
 
@@ -89,7 +93,7 @@ const deleteLibraryItemTool = defineTool({
     if ("question" in p) return p;
     // The stored file stays on disk so Undo can bring the item back whole.
     deleteLibraryItem(ctx, p.item.id, writer);
-    return { summary: copy.saved.libraryDeleted(p.item.title) };
+    return { summary: copy.saved.libraryDeleted(p.item.title), card: card("library", act.libraryDeleted, p.item.title, { removed: true }) };
   },
 });
 
@@ -102,7 +106,7 @@ const createExerciseTool = defineTool({
   schema: z.object({ name: z.string().min(1).max(100), muscle_group: z.enum(MUSCLE_GROUPS), bodyweight: z.boolean().optional() }),
   run(input, { ctx, writer }) {
     const e = createExercise(ctx, { name: input.name, muscleGroup: input.muscle_group, isBodyweight: input.bodyweight ?? false }, writer);
-    return { summary: copy.saved.exerciseCreated(e.name) };
+    return { summary: copy.saved.exerciseCreated(e.name), card: card("exercise", act.exerciseCreated, e.name) };
   },
 });
 
@@ -117,7 +121,7 @@ const createSavedWorkout = defineTool({
   schema: z.object({ name: z.string().min(1).max(80), details: z.string().max(4000).optional(), days: z.array(weekday).max(7).optional() }),
   run(input, { ctx, writer }) {
     const r = createRoutine(ctx, { name: input.name, details: input.details ?? "", days: dayNumbers(input.days ?? []) }, writer);
-    return { summary: copy.saved.routineCreated(r.name, formatWeekdays(r.days)) };
+    return { summary: copy.saved.routineCreated(r.name, formatWeekdays(r.days)), card: card("routine", act.routineCreated, r.name, { id: r.id, detail: formatWeekdays(r.days) }) };
   },
 });
 
@@ -137,7 +141,7 @@ const updateSavedWorkout = defineTool({
     if (input.name === undefined && input.details === undefined && input.days === undefined) return { question: copy.ask.whatToChange };
     const r = p.item;
     updateRoutine(ctx, r.id, { name: input.name ?? r.name, details: input.details ?? r.details, days: input.days ? dayNumbers(input.days) : r.days }, writer);
-    return { summary: copy.saved.routineUpdated(input.name?.trim() || r.name) };
+    return { summary: copy.saved.routineUpdated(input.name?.trim() || r.name), card: card("routine", act.routineUpdated, input.name?.trim() || r.name, { id: r.id }) };
   },
 });
 
@@ -155,7 +159,7 @@ const deleteSavedWorkout = defineTool({
     const p = pick("saved workout", input.workout, routineList(ctx));
     if ("question" in p) return p;
     deleteRoutine(ctx, p.item.id, writer);
-    return { summary: copy.saved.routineDeleted(p.item.name) };
+    return { summary: copy.saved.routineDeleted(p.item.name), card: card("routine", act.routineDeleted, p.item.name, { removed: true }) };
   },
 });
 
@@ -192,7 +196,7 @@ const deleteWorkoutTool = defineTool({
     const f = findWorkout(ctx, input);
     if ("question" in f) return f;
     deleteWorkout(ctx, f.workout.id, writer);
-    return { summary: copy.saved.workoutDeleted(formatDate(f.date)) };
+    return { summary: copy.saved.workoutDeleted(formatDate(f.date)), card: card("workout", act.workoutDeleted, f.workout.title || copy.train.workout, { removed: true, detail: when(ctx, f.date) }) };
   },
 });
 
@@ -206,7 +210,7 @@ const syncWhoopTool = defineTool({
     if (!getWhoop() || !hasTokens(ctx.db, "whoop")) return { question: copy.ask.whoopNotConnected };
     try {
       const days = await syncWhoop(ctx);
-      return { summary: copy.saved.whoopSynced(days) };
+      return { summary: copy.saved.whoopSynced(days), card: card("health", act.whoopSynced, copy.ember.cards.whoop, { detail: copy.ember.cards.days(days) }) };
     } catch {
       return { question: copy.ask.whoopFailed };
     }
@@ -274,7 +278,7 @@ const updateSettingsTool = defineTool({
     } catch {
       return { question: copy.ask.badSetting };
     }
-    return { summary: copy.saved.settingsUpdated(p.lines) };
+    return { summary: copy.saved.settingsUpdated(p.lines), card: card("settings", act.settingsUpdated, copy.ember.cards.settings, { detail: p.lines.join(", ") }) };
   },
 });
 

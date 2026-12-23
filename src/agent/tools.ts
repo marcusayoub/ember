@@ -13,6 +13,8 @@ import { listCategories } from "@/server/services/taskCategories";
 import { createTask, openTasks, rescheduleTask, ServiceError, setTaskDone, tasksForDate } from "@/server/services/tasks";
 import { listSharedJournalForAgent } from "./journalAccess";
 import { matchByName } from "./match";
+import type { ActionCard } from "@/domain/actionCards";
+import { act, card, when } from "./cards";
 
 export interface ToolContext {
   ctx: Ctx;
@@ -20,8 +22,10 @@ export interface ToolContext {
 }
 
 export interface ToolOutcome {
-  /** What was saved, shown on the card. */
+  /** What was saved, in one line: for Activity, Undo and the next message's history. */
   summary?: string;
+  /** What was saved, as a card in the chat with an Edit button. */
+  card?: ActionCard;
   /** A short question when the action could not be saved. */
   question?: string;
   /** Read only data for the model. */
@@ -100,16 +104,20 @@ const logHabitTool = defineTool({
       if (!input.complete) return { question: copy.ask.amount(h.name, h.version.unit ?? "") };
       const done = h.logs.filter((l) => l.date === date).reduce((a, l) => a + l.amount, 0);
       amount = Math.max(0, (h.version.target ?? 0) - done);
-      if (amount === 0) return { summary: copy.saved.habitAlready(h.name) };
+      if (amount === 0) return { summary: copy.saved.habitAlready(h.name), card: card("habit", act.habitAlready, h.name, { id: h.id, detail: when(ctx, date) }) };
     }
     try {
       const res = logHabit(ctx, { habitId: h.id, date, amount }, "agent", writer);
-      if (res.alreadyDone) return { summary: copy.saved.habitAlready(h.name) };
+      if (res.alreadyDone) return { summary: copy.saved.habitAlready(h.name), card: card("habit", act.habitAlready, h.name, { id: h.id, detail: when(ctx, date) }) };
       if (h.version.kind === "measured") {
         const total = h.logs.filter((l) => l.date === date).reduce((a, l) => a + l.amount, 0) + (amount ?? 0);
-        return { summary: copy.saved.habitAmount(h.name, amount ?? 0, total, h.version.target ?? 0, h.version.unit ?? "") };
+        const unit = h.version.unit ?? "";
+        return {
+          summary: copy.saved.habitAmount(h.name, amount ?? 0, total, h.version.target ?? 0, unit),
+          card: card("habit", act.habitAmount(amount ?? 0, unit), h.name, { id: h.id, detail: copy.ember.cards.amountOf(total, h.version.target ?? 0, unit, when(ctx, date)) }),
+        };
       }
-      return { summary: copy.saved.habitDone(h.name) };
+      return { summary: copy.saved.habitDone(h.name), card: card("habit", act.habitDone, h.name, { id: h.id, detail: when(ctx, date) }) };
     } catch (e) {
       if (e instanceof ServiceError && (e.code === "too_old" || e.code === "future_date")) return { question: copy.ask.tooOld };
       throw e;
@@ -146,10 +154,11 @@ const createTaskTool = defineTool({
       category = m.item;
     }
     const t = createTask(ctx, { title: input.title, scheduledDate: date, milestoneId, categoryId: category?.id ?? null }, writer);
-    const when = date === ctx.today ? null : date === addDays(ctx.today, 1) ? copy.tasks.tomorrowLower : formatDate(date);
-    if (category) return { summary: copy.saved.taskCreatedIn(t.title, category.name, when) };
-    if (!when) return { summary: copy.saved.taskCreated(t.title) };
-    return { summary: copy.saved.taskCreatedFor(t.title, when) };
+    const whenText = date === ctx.today ? null : date === addDays(ctx.today, 1) ? copy.tasks.tomorrowLower : formatDate(date);
+    const c = card("task", act.taskAdded, t.title, { id: t.id, detail: category ? copy.ember.cards.inCategory(when(ctx, date), category.name) : when(ctx, date) });
+    if (category) return { summary: copy.saved.taskCreatedIn(t.title, category.name, whenText), card: c };
+    if (!whenText) return { summary: copy.saved.taskCreated(t.title), card: c };
+    return { summary: copy.saved.taskCreatedFor(t.title, whenText), card: c };
   },
 });
 
@@ -173,13 +182,13 @@ const completeTaskTool = defineTool({
       const p = pick("done task", input.task, doneToday);
       if ("question" in p) return p;
       setTaskDone(ctx, p.item.id, false, writer);
-      return { summary: copy.saved.taskReopened(p.item.title) };
+      return { summary: copy.saved.taskReopened(p.item.title), card: card("task", act.taskReopened, p.item.title, { id: p.item.id, detail: when(ctx, p.item.scheduledDate) }) };
     }
     const m = findOpenTask(ctx, input.task);
     if (m.kind === "none") return { question: copy.ask.notFound("task", input.task) };
     if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
     setTaskDone(ctx, m.item.id, true, writer);
-    return { summary: copy.saved.taskDone(m.item.title) };
+    return { summary: copy.saved.taskDone(m.item.title), card: card("task", act.taskDone, m.item.title, { id: m.item.id, detail: when(ctx, m.item.scheduledDate) }) };
   },
 });
 
@@ -195,7 +204,7 @@ const rescheduleTaskTool = defineTool({
     if (m.kind === "none") return { question: copy.ask.notFound("task", input.task) };
     if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
     rescheduleTask(ctx, m.item.id, date, writer);
-    return { summary: copy.saved.taskMoved(m.item.title, formatDate(date)) };
+    return { summary: copy.saved.taskMoved(m.item.title, formatDate(date)), card: card("task", act.taskMoved, m.item.title, { id: m.item.id, detail: when(ctx, date) }) };
   },
 });
 
@@ -218,7 +227,10 @@ const saveLearningTool = defineTool({
     if (input.type === "link" && input.url) {
       // The page is fetched on the server with private address protection; an unreadable page is still saved.
       const link = await saveLink(ctx, { url: input.url, reason: input.comment ?? input.body ?? undefined, title: input.title }, writer);
-      return { summary: link.status === "ok" ? copy.saved.learning(link.title) : copy.saved.learningUnreadable(link.title) };
+      return {
+        summary: link.status === "ok" ? copy.saved.learning(link.title) : copy.saved.learningUnreadable(link.title),
+        card: card("library", link.status === "ok" ? act.learning : act.learningUnreadable, link.title, { id: link.id }),
+      };
     }
     const item = createLibraryItem(
       ctx,
@@ -233,7 +245,7 @@ const saveLearningTool = defineTool({
       },
       writer,
     );
-    return { summary: copy.saved.learning(item.title) };
+    return { summary: copy.saved.learning(item.title), card: card("library", act.learning, item.title, { id: item.id }) };
   },
 });
 

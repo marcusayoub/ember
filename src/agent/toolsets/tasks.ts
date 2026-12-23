@@ -1,4 +1,5 @@
 // Ember's task and task category tools. Each calls the same service the Tasks pages call.
+import { act, card, when } from "../cards";
 import { z } from "zod";
 import { copy } from "@/copy";
 import { addDays, formatDate } from "@/domain/dates";
@@ -101,7 +102,10 @@ const updateTask = defineTool({
     if (date) rescheduleTask(ctx, t.id, date, writer);
     if (categoryId !== undefined) setTaskCategory(ctx, t.id, categoryId, writer);
     if (milestoneId !== undefined) linkTask(ctx, t.id, milestoneId, writer);
-    return { summary: copy.saved.taskUpdated(input.title?.trim() || t.title) };
+    return {
+      summary: copy.saved.taskUpdated(input.title?.trim() || t.title),
+      card: card("task", date ? act.taskMoved : act.taskUpdated, input.title?.trim() || t.title, { id: t.id, detail: when(ctx, date ?? t.scheduledDate) }),
+    };
   },
 });
 
@@ -170,8 +174,12 @@ const moveTasks = defineTool({
       if (plan.category) setTaskCategory(ctx, t.id, plan.category.id, writer);
     }
     const target = moveTarget(ctx, plan.date, plan.category);
-    if (plan.tasks.length === 1) return { summary: copy.saved.taskMovedTo(plan.tasks[0]!.title, target) };
-    return { summary: copy.saved.tasksMoved(plan.tasks.length, target) };
+    const detail = plan.date && plan.category ? copy.ember.cards.inCategory(when(ctx, plan.date), plan.category.name) : plan.date ? when(ctx, plan.date) : plan.category?.name;
+    if (plan.tasks.length === 1) {
+      const only = plan.tasks[0]!;
+      return { summary: copy.saved.taskMovedTo(only.title, target), card: card("task", act.taskMoved, only.title, { id: only.id, detail }) };
+    }
+    return { summary: copy.saved.tasksMoved(plan.tasks.length, target), card: card("task", act.taskMoved, copy.ember.cards.tasks(plan.tasks.length), { detail }) };
   },
 });
 
@@ -189,7 +197,7 @@ const deleteTaskTool = defineTool({
     const p = pick("task", input.task, actionableTasks(ctx));
     if ("question" in p) return p;
     deleteTask(ctx, p.item.id, writer);
-    return { summary: copy.saved.taskDeleted(p.item.title) };
+    return { summary: copy.saved.taskDeleted(p.item.title), card: card("task", act.taskDeleted, p.item.title, { removed: true }) };
   },
 });
 
@@ -206,7 +214,7 @@ const createCategoryTool = defineTool({
   run(input, { ctx, writer }) {
     try {
       const c = createCategory(ctx, input.name, writer);
-      return { summary: copy.saved.categoryCreated(c.name) };
+      return { summary: copy.saved.categoryCreated(c.name), card: card("category", act.categoryCreated, c.name) };
     } catch (e) {
       return categoryError(e);
     }
@@ -223,7 +231,7 @@ const renameCategoryTool = defineTool({
     if ("question" in p) return p;
     try {
       renameCategory(ctx, p.item.id, input.name, writer);
-      return { summary: copy.saved.categoryRenamed(p.item.name, input.name.trim()) };
+      return { summary: copy.saved.categoryRenamed(p.item.name, input.name.trim()), card: card("category", act.categoryRenamed(p.item.name), input.name.trim()) };
     } catch (e) {
       return categoryError(e);
     }
@@ -239,7 +247,7 @@ const reorderCategoryTool = defineTool({
     const p = pick("category", input.category, listCategories(ctx));
     if ("question" in p) return p;
     moveCategory(ctx, p.item.id, input.direction, writer);
-    return { summary: copy.saved.categoryMoved(p.item.name, input.direction) };
+    return { summary: copy.saved.categoryMoved(p.item.name, input.direction), card: card("category", act.categoryMoved(input.direction), p.item.name) };
   },
 });
 
@@ -276,7 +284,7 @@ const deleteCategoryTool = defineTool({
     const plan = planCategoryDelete(ctx, input);
     if ("question" in plan) return plan;
     deleteCategory(ctx, plan.category.id, plan.moveTo.id, writer);
-    return { summary: copy.saved.categoryDeleted(plan.category.name) };
+    return { summary: copy.saved.categoryDeleted(plan.category.name), card: card("category", act.categoryDeleted, plan.category.name, { removed: true }) };
   },
 });
 

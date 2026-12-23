@@ -1,4 +1,5 @@
 // Ember's habit and goal tools. Each calls the same service the Habits and Goals pages call.
+import { act, card, when } from "../cards";
 import { z } from "zod";
 import { copy } from "@/copy";
 import type { Ctx } from "@/server/clock";
@@ -22,10 +23,10 @@ const group = z.string().min(1).max(60).describe("One of the user's habit groups
 const note = z.string().max(140).describe("A short line shown under the habit's name");
 
 /** The user's group by name. Ember never creates a group: an unknown name becomes a question listing the real ones. */
-function groupFor(ctx: Ctx, name: string | undefined): { id: number } | { question: string } | undefined {
+function groupFor(ctx: Ctx, name: string | undefined): { id: number; name: string } | { question: string } | undefined {
   if (name === undefined) return undefined;
   const g = findGroupByName(ctx, name);
-  return g ? { id: g.id } : { question: copy.ask.habitGroup(listGroups(ctx).map((x) => x.name)) };
+  return g ? { id: g.id, name: g.name } : { question: copy.ask.habitGroup(listGroups(ctx).map((x) => x.name)) };
 }
 const optionalDate = z.string().max(20).optional().describe("YYYY-MM-DD. Use none to clear it.");
 
@@ -89,7 +90,10 @@ const clearHabitDayTool = defineTool({
     if (!date) return { question: copy.ask.badDate };
     try {
       const n = clearHabitDay(ctx, p.item.id, date, writer);
-      return { summary: n === 0 ? copy.saved.habitNotLogged(p.item.name) : copy.saved.habitCleared(p.item.name) };
+      return {
+        summary: n === 0 ? copy.saved.habitNotLogged(p.item.name) : copy.saved.habitCleared(p.item.name),
+        card: card("habit", n === 0 ? act.habitNotLogged : act.habitCleared, p.item.name, { id: p.item.id, detail: when(ctx, date) }),
+      };
     } catch (e) {
       return habitError(e);
     }
@@ -122,7 +126,7 @@ const createHabitTool = defineTool({
         },
         writer,
       );
-      return { summary: copy.saved.habitCreated(h.name) };
+      return { summary: copy.saved.habitCreated(h.name), card: card("habit", act.habitCreated, h.name, { id: h.id, detail: g?.name }) };
     } catch (e) {
       return habitError(e);
     }
@@ -164,7 +168,7 @@ const updateHabitTool = defineTool({
         },
         writer,
       );
-      return { summary: copy.saved.habitUpdated(input.name?.trim() || h.name) };
+      return { summary: copy.saved.habitUpdated(input.name?.trim() || h.name), card: card("habit", act.habitUpdated, input.name?.trim() || h.name, { id: h.id }) };
     } catch (e) {
       return habitError(e);
     }
@@ -179,7 +183,11 @@ const pauseHabitTool = defineTool({
   run(input, { ctx, writer }) {
     const p = pick("habit", input.habit, activeHabits(ctx));
     if ("question" in p) return p;
-    return { summary: pauseHabit(ctx, p.item.id, writer) ? copy.saved.habitPaused(p.item.name) : copy.saved.habitAlreadyPaused(p.item.name) };
+    const paused = pauseHabit(ctx, p.item.id, writer);
+    return {
+      summary: paused ? copy.saved.habitPaused(p.item.name) : copy.saved.habitAlreadyPaused(p.item.name),
+      card: card("habit", paused ? act.habitPaused : act.habitAlreadyPaused, p.item.name, { id: p.item.id }),
+    };
   },
 });
 
@@ -191,7 +199,11 @@ const resumeHabitTool = defineTool({
   run(input, { ctx, writer }) {
     const p = pick("habit", input.habit, activeHabits(ctx));
     if ("question" in p) return p;
-    return { summary: resumeHabit(ctx, p.item.id, writer) ? copy.saved.habitResumed(p.item.name) : copy.saved.habitNotPaused(p.item.name) };
+    const resumed = resumeHabit(ctx, p.item.id, writer);
+    return {
+      summary: resumed ? copy.saved.habitResumed(p.item.name) : copy.saved.habitNotPaused(p.item.name),
+      card: card("habit", resumed ? act.habitResumed : act.habitNotPaused, p.item.name, { id: p.item.id }),
+    };
   },
 });
 
@@ -204,7 +216,7 @@ const archiveHabitTool = defineTool({
     const p = pick("habit", input.habit, activeHabits(ctx));
     if ("question" in p) return p;
     setHabitStatus(ctx, p.item.id, "archived", writer);
-    return { summary: copy.saved.habitArchived(p.item.name) };
+    return { summary: copy.saved.habitArchived(p.item.name), card: card("habit", act.habitArchived, p.item.name, { id: p.item.id }) };
   },
 });
 
@@ -242,7 +254,7 @@ const createGoalTool = defineTool({
     if ("question" in d) return d;
     const g = createGoal(ctx, { title: input.title, area: input.area, why: input.why ?? "", targetDate: d.value ?? "" }, writer);
     if (input.first_milestone?.trim()) createMilestone(ctx, { goalId: g.id, title: input.first_milestone }, writer);
-    return { summary: copy.saved.goalCreated(g.title) };
+    return { summary: copy.saved.goalCreated(g.title), card: card("goal", act.goalCreated, g.title, { id: g.id, detail: input.area }) };
   },
 });
 
@@ -264,7 +276,7 @@ const updateGoalTool = defineTool({
     const d = dateOrClear(ctx, input.target_date);
     if ("question" in d) return d;
     updateGoal(ctx, p.item.id, { title: input.title, area: input.area, why: input.why, targetDate: d.value, status: input.status }, writer);
-    return { summary: copy.saved.goalUpdated(input.title?.trim() || p.item.title) };
+    return { summary: copy.saved.goalUpdated(input.title?.trim() || p.item.title), card: card("goal", act.goalUpdated, input.title?.trim() || p.item.title, { id: p.item.id }) };
   },
 });
 
@@ -284,7 +296,10 @@ const createMilestoneTool = defineTool({
     const d = dateOrClear(ctx, input.target_date);
     if ("question" in d) return d;
     const m = createMilestone(ctx, { goalId: p.item.id, title: input.title, measure: input.measure ?? "", targetDate: d.value ?? "" }, writer);
-    return { summary: copy.saved.milestoneCreated(m.title, p.item.title) };
+    return {
+      summary: copy.saved.milestoneCreated(m.title, p.item.title),
+      card: card("milestone", act.milestoneCreated, m.title, { href: `/goals/${p.item.id}`, detail: copy.ember.cards.inGoal(p.item.title) }),
+    };
   },
 });
 
@@ -304,7 +319,10 @@ const updateMilestoneTool = defineTool({
     const d = dateOrClear(ctx, input.target_date);
     if ("question" in d) return d;
     updateMilestone(ctx, p.item.id, { title: input.title, measure: input.measure, targetDate: d.value }, writer);
-    return { summary: copy.saved.milestoneUpdated(input.title?.trim() || p.item.title) };
+    return {
+      summary: copy.saved.milestoneUpdated(input.title?.trim() || p.item.title),
+      card: card("milestone", act.milestoneUpdated, input.title?.trim() || p.item.title, { href: `/goals/${p.item.goalId}`, detail: copy.ember.cards.inGoal(p.item.goalTitle) }),
+    };
   },
 });
 
@@ -317,7 +335,10 @@ const setMilestoneAchievedTool = defineTool({
     const p = pick("milestone", input.milestone, milestoneList(ctx));
     if ("question" in p) return p;
     setMilestoneAchieved(ctx, p.item.id, input.achieved, writer);
-    return { summary: input.achieved ? copy.saved.milestoneAchieved(p.item.title) : copy.saved.milestoneReopened(p.item.title) };
+    return {
+      summary: input.achieved ? copy.saved.milestoneAchieved(p.item.title) : copy.saved.milestoneReopened(p.item.title),
+      card: card("milestone", input.achieved ? act.milestoneAchieved : act.milestoneReopened, p.item.title, { href: `/goals/${p.item.goalId}`, detail: copy.ember.cards.inGoal(p.item.goalTitle) }),
+    };
   },
 });
 
@@ -335,7 +356,10 @@ const deleteMilestoneTool = defineTool({
     const p = pick("milestone", input.milestone, milestoneList(ctx));
     if ("question" in p) return p;
     deleteMilestone(ctx, p.item.id, writer);
-    return { summary: copy.saved.milestoneDeleted(p.item.title) };
+    return {
+      summary: copy.saved.milestoneDeleted(p.item.title),
+      card: card("milestone", act.milestoneDeleted, p.item.title, { removed: true, detail: copy.ember.cards.inGoal(p.item.goalTitle) }),
+    };
   },
 });
 

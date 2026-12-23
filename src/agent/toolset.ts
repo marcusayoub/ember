@@ -12,6 +12,7 @@ import { listRoutines, logRoutine, routinesForDate } from "@/server/services/rou
 import { defineTool, registerTool, type AgentTool } from "./tools";
 import { matchByName } from "./match";
 import "./toolsets/tasks";
+import { act, card, when } from "./cards";
 import "./toolsets/habits";
 import "./toolsets/more";
 import "./toolsets/stats";
@@ -51,8 +52,12 @@ const logWorkout = defineTool({
       if (!m.item.isBodyweight && ex.sets.some((s) => s.weight === undefined)) return { question: copy.ask.weight(m.item.name) };
       resolved.push({ exerciseId: m.item.id, sets: ex.sets.map((s) => ({ reps: s.reps, weightKg: toKg(s.weight ?? 0, unit), isWarmup: Boolean(s.warmup) })) });
     }
-    const { sets } = appendToWorkout(ctx, date, resolved, writer);
-    return { summary: copy.saved.workout(resolved.length, sets) };
+    const { workout, sets } = appendToWorkout(ctx, date, resolved, writer);
+    const names = resolved.map((r) => catalog.find((e) => e.id === r.exerciseId)?.name ?? "").filter(Boolean);
+    return {
+      summary: copy.saved.workout(resolved.length, sets),
+      card: card("workout", act.workout, names.join(", "), { id: workout.id, detail: copy.ember.cards.sets(when(ctx, date), resolved.length, sets) }),
+    };
   },
 });
 
@@ -84,9 +89,10 @@ const logRoutineTool = defineTool({
       routine = planned[0]!;
     }
     const res = logRoutine(ctx, { routineId: routine.id, date }, writer);
-    if (!res.created) return { summary: copy.saved.routineAlready(routine.name) };
-    if (date === ctx.today) return { summary: copy.saved.routineLogged(routine.name) };
-    return { summary: copy.saved.routineLoggedFor(routine.name, formatDate(date)) };
+    const c = card("workout", res.created ? act.workout : act.routineAlready, routine.name, { id: res.workout.id, detail: when(ctx, date) });
+    if (!res.created) return { summary: copy.saved.routineAlready(routine.name), card: c };
+    if (date === ctx.today) return { summary: copy.saved.routineLogged(routine.name), card: c };
+    return { summary: copy.saved.routineLoggedFor(routine.name, formatDate(date)), card: c };
   },
 });
 
@@ -144,7 +150,11 @@ const proposeTimeBlockTool = defineTool({
     if (res.kind === "not_connected") return { question: copy.calendar.notConnectedAgent };
     if (res.kind === "no_slot") return { question: copy.calendar.noSlot };
     const tz = ctx.settings.timezone;
-    return { summary: copy.saved.proposal(input.title, `${formatDate(localDate(res.start, tz))} ${copy.calendar.range(formatTime(res.start, tz), formatTime(res.end, tz))}`) };
+    const range = copy.calendar.range(formatTime(res.start, tz), formatTime(res.end, tz));
+    return {
+      summary: copy.saved.proposal(input.title, `${formatDate(localDate(res.start, tz))} ${range}`),
+      card: card("calendar", act.proposal, input.title, { detail: `${when(ctx, localDate(res.start, tz))}, ${range}` }),
+    };
   },
 });
 

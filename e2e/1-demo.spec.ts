@@ -1,4 +1,4 @@
-import { expect, request, test, type Page, type Request } from "@playwright/test";
+import { expect, request, test, type Locator, type Page, type Request } from "@playwright/test";
 
 const PASS = "correct horse battery staple";
 
@@ -576,6 +576,12 @@ async function openEmberChat() {
   return chat;
 }
 
+/** The chat message holding a saved card for this item, whose "what changed" label matches. */
+function savedCard(chat: Locator, title: string, action: RegExp | string) {
+  return chat.locator('[role="log"] > ul > li').filter({ has: page.getByText(title, { exact: true }) }).filter({ hasText: action }).last();
+}
+const HABIT_SAVED = /Checked off|Already done|Added \d/;
+
 /** Escape closes the chat, focus goes back to "Talk to Ember", and a second Escape closes the Ember page. */
 async function closeEmberChat() {
   await page.keyboard.press("Escape");
@@ -595,11 +601,15 @@ test("Ember adds a task to a category and checks off a habit, the app updates, a
 
   await page.fill("#ember-input", "add email Kayla to Entrepreneurship");
   await page.keyboard.press("Enter");
-  await expect(chat.getByText("Task added to Entrepreneurship / Career: email Kayla")).toBeVisible({ timeout: 15_000 });
+  const kayla = savedCard(chat, "email Kayla", "New task");
+  await expect(kayla).toBeVisible({ timeout: 15_000 });
+  await expect(kayla.getByText("Today, in Entrepreneurship / Career")).toBeVisible();
+  // Edit opens the task.
+  await expect(kayla.getByRole("link", { name: "Edit email Kayla" })).toHaveAttribute("href", /^\/tasks\/\d+$/);
 
   await page.fill("#ember-input", "check off morning prayer");
   await page.keyboard.press("Enter");
-  await expect(chat.getByText(/^Morning prayer (was already )?done$/)).toBeVisible({ timeout: 15_000 });
+  await expect(savedCard(chat, "Morning prayer", HABIT_SAVED)).toBeVisible({ timeout: 15_000 });
 
   // Escape closes the panel, then the Ember page, and the page behind already shows the new task in its category.
   await closeEmberChat();
@@ -621,7 +631,7 @@ test("Ember asks before deleting, and nothing changes until Confirm", async () =
   const chat = await openEmberChat();
   await page.fill("#ember-input", "add Pay rent to Life");
   await page.keyboard.press("Enter");
-  await expect(chat.getByText("Task added to Life: Pay rent")).toBeVisible({ timeout: 15_000 });
+  await expect(savedCard(chat, "Pay rent", "New task").getByText("Today, in Life")).toBeVisible({ timeout: 15_000 });
 
   await page.fill("#ember-input", "delete pay rent");
   await page.keyboard.press("Enter");
@@ -638,7 +648,9 @@ test("Ember asks before deleting, and nothing changes until Confirm", async () =
   await page.keyboard.press("Enter");
   const second = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
   await second.getByRole("button", { name: "Confirm" }).click();
-  await expect(second.getByText("Task deleted: Pay rent")).toBeVisible();
+  await expect(second.getByText("Task deleted", { exact: true })).toBeVisible();
+  // A deleted task has nothing to edit.
+  await expect(second.getByRole("link", { name: /^Edit/ })).toHaveCount(0);
   await closeEmberChat();
   await expect(life.getByText("Pay rent")).toHaveCount(0);
 
@@ -656,15 +668,15 @@ test("Ember is full screen on a phone, keeps the chat after a reload, and New ch
   const chat = await openEmberChat();
   // The panel slides up as it opens, so measure once it has settled.
   await expect.poll(async () => chat.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
-  await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
+  await expect(chat.getByText("Task deleted", { exact: true })).toBeVisible();
 
   // A reload stays on the Ember page.
   await page.reload();
   await page.getByRole("button", { name: "Talk to Ember" }).click();
-  await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
+  await expect(chat.getByText("Task deleted", { exact: true })).toBeVisible();
   await chat.getByRole("button", { name: "New chat" }).click();
   await expect(chat.getByText("What can I do for you?")).toBeVisible();
-  await expect(chat.getByText("Task deleted: Pay rent")).toHaveCount(0);
+  await expect(chat.getByText("Task deleted", { exact: true })).toHaveCount(0);
   await chat.getByRole("button", { name: "Close" }).click();
   await page.setViewportSize({ width: 1280, height: 900 });
 });
@@ -709,6 +721,37 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await expect(chat.getByRole("list", { name: "Suggested replies" })).toHaveCount(0);
   await shot("3-after-quick-reply");
 
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("two things saved in one message show two cards, each with Edit, and one Undo all", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "I ran and add call mom");
+  await page.keyboard.press("Enter");
+  const message = savedCard(chat, "call mom", "New task");
+  await expect(message).toBeVisible({ timeout: 15_000 });
+  await expect(message.getByText("Run", { exact: true })).toBeVisible();
+  await expect(message.getByRole("link", { name: "Edit Run" })).toHaveAttribute("href", /^\/habits\/\d+$/);
+  await expect(message.getByRole("link", { name: "Edit call mom" })).toHaveAttribute("href", /^\/tasks\/\d+$/);
+  await expect(message.getByRole("button", { name: "Undo all" })).toBeVisible();
+  await shot("4-two-cards");
+
+  // Edit opens the task and closes the chat.
+  await message.getByRole("link", { name: "Edit call mom" }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toHaveCount(0);
+
+  // Undo all reverses both, and the cards lose their Edit.
+  await page.goto("/habits");
+  await openEmberChat();
+  await message.getByRole("button", { name: "Undo all" }).click();
+  await expect(message.getByText("Undone")).toBeVisible();
+  await expect(message.getByRole("link", { name: /^Edit/ })).toHaveCount(0);
+  await shot("5-undone");
   await chat.getByRole("button", { name: "New chat" }).click();
   await chat.getByRole("button", { name: "Close" }).click();
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -933,7 +976,6 @@ test("the Ember page shows the whole campfire in the example's layer order; the 
 });
 
 /** A habit name, safe inside a regular expression. */
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 test("Ember reacts to a habit on the round button, and catches fire when every habit today is done until one is undone", async () => {
   await page.goto("/habits");
@@ -964,7 +1006,7 @@ test("Ember reacts to a habit on the round button, and catches fire when every h
   for (const name of left) {
     await page.fill("#ember-input", `check off ${name}`);
     await page.keyboard.press("Enter");
-    await expect(chat.getByText(new RegExp(`^${escapeRegExp(name)}( (was already )?done|: added .+)$`, "i")).last()).toBeVisible({ timeout: 15_000 });
+    await expect(savedCard(chat, name, HABIT_SAVED)).toBeVisible({ timeout: 15_000 });
   }
   // Finishing the day plays the all done reaction (held while the chat covered the page), then the fire.
   await expect(fire).toHaveAttribute("data-reaction", "done");
@@ -976,7 +1018,7 @@ test("Ember reacts to a habit on the round button, and catches fire when every h
   // Undo the last one: the fire goes out.
   await page.getByRole("button", { name: "Talk to Ember" }).click();
   for (const name of [...left].reverse()) {
-    const row = chat.locator('[role="log"] > ul > li').filter({ hasText: new RegExp(`${escapeRegExp(name)}( (was already )?done|: added )`, "i") }).last();
+    const row = savedCard(chat, name, HABIT_SAVED);
     await row.getByRole("button", { name: "Undo" }).click();
     await expect(row.getByText("Undone")).toBeVisible();
   }
@@ -998,14 +1040,14 @@ test("the Ember page updates as soon as a habit is checked off", async () => {
   await page.fill("#ember-input", `check off ${habit}`);
   await page.keyboard.press("Enter");
   const chat = page.getByRole("dialog", { name: "Chat with Ember" });
-  await expect(chat.getByText(`${habit} done`, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(savedCard(chat, habit, "Checked off")).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("Escape");
   const after = before - 1;
   await expect(screen.getByText(after === 0 ? "All of today's habits are done" : `${after} habit${after === 1 ? "" : "s"} left today`)).toBeVisible();
   await expect(screen.locator("ul > li").filter({ hasText: habit })).toHaveCount(0);
   // Undo it again through the chat.
   await page.getByRole("button", { name: "Talk to Ember" }).click();
-  const row = chat.locator('[role="log"] > ul > li').filter({ hasText: `${habit} done` }).last();
+  const row = savedCard(chat, habit, "Checked off");
   await row.getByRole("button", { name: "Undo" }).click();
   await expect(row.getByText("Undone")).toBeVisible();
   await page.keyboard.press("Escape");

@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { copy } from "@/copy";
+import { cardFromLine, type ActionCard } from "@/domain/actionCards";
 import { blocksToText, textToBlocks, type ReplyBlock } from "@/domain/replyBlocks";
 import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
@@ -26,6 +27,8 @@ export interface AgentResult {
   transcript: string;
   batchId: number | null;
   saved: string[];
+  /** What was saved, as cards with Edit: one for each saved line, in the same order. */
+  cards: ActionCard[];
   questions: string[];
   /** Deletes and bulk changes waiting for the person's Confirm tap. */
   confirms: PendingConfirm[];
@@ -89,7 +92,7 @@ export async function runChat(
   llm: LlmClient | null,
 ): Promise<AgentResult> {
   const transcript = opts.text.trim().slice(0, 10_000);
-  const base = { transcript, batchId: null, saved: [], questions: [], confirms: [], reply: "", blocks: [] };
+  const base = { transcript, batchId: null, saved: [], cards: [], questions: [], confirms: [], reply: "", blocks: [] };
   if (!transcript) return { ...base, kind: "empty" };
 
   if (isJournalTranscript(transcript)) {
@@ -102,7 +105,14 @@ export async function runChat(
       addPrivateJournalEntry(ctx, { text: body }, w);
     });
     batch.addSummary(copy.agent.journalSaved);
-    return { ...base, transcript: "", kind: "journal", batchId: batch.id(), saved: [copy.agent.journalSaved] };
+    return {
+      ...base,
+      transcript: "",
+      kind: "journal",
+      batchId: batch.id(),
+      saved: [copy.agent.journalSaved],
+      cards: [{ kind: "journal", action: copy.ember.cards.action.journal, title: copy.ember.cards.privateEntry, href: "/journal" }],
+    };
   }
 
   if (!llm) return { ...base, kind: "not_connected" };
@@ -110,6 +120,7 @@ export async function runChat(
 
   const batch = openBatch(ctx.db, { transcript, source: opts.source });
   const saved: string[] = [];
+  const cards: ActionCard[] = [];
   const questions: string[] = [];
   const confirms: PendingConfirm[] = [];
   const tools = agentTools();
@@ -169,12 +180,14 @@ export async function runChat(
           const outcome = await runTool(ctx, batch, tool, parsed.data);
           if (outcome.summary) {
             saved.push(outcome.summary);
+            cards.push(outcome.card ?? cardFromLine(outcome.summary));
             batch.addSummary(outcome.summary);
           }
           if (outcome.question) questions.push(outcome.question);
           results.push({
             type: "tool_result",
             tool_use_id: use.id,
+            // The card is for the chat only; the model gets the summary.
             content: JSON.stringify({ summary: outcome.summary, question: outcome.question, ...(outcome.data !== undefined ? (typeof outcome.data === "object" && outcome.data !== null && !Array.isArray(outcome.data) ? outcome.data : { data: outcome.data }) : {}) }),
           });
         } catch {
@@ -199,7 +212,7 @@ export async function runChat(
       messages.push({ role: "user", content: results });
     }
   } catch {
-    return { kind: "failed", transcript, batchId: batch.id(), saved, questions, confirms, reply: "", blocks: [] };
+    return { kind: "failed", transcript, batchId: batch.id(), saved, cards, questions, confirms, reply: "", blocks: [] };
   }
 
   // A reply written as plain text still shows, as line blocks.
@@ -209,6 +222,7 @@ export async function runChat(
     transcript,
     batchId: batch.id(),
     saved,
+    cards,
     questions,
     confirms,
     blocks: honest.blocks,
@@ -223,7 +237,7 @@ export function runUtterance(ctx: Ctx, text: string, source: "voice" | "text", l
 }
 
 export type ConfirmResult =
-  | { kind: "done"; batchId: number | null; summary: string | null; question: string | null }
+  | { kind: "done"; batchId: number | null; summary: string | null; card: ActionCard | null; question: string | null }
   | { kind: "expired" };
 
 /** Runs a pending delete or bulk change. Only the person's Confirm request reaches this; no agent tool can. */
@@ -239,7 +253,13 @@ export async function confirmPending(ctx: Ctx, id: number): Promise<ConfirmResul
   const batch = openBatch(ctx.db, { transcript: row.transcript, source: "text" });
   const outcome = await runTool(ctx, batch, tool, parsed.data);
   if (outcome.summary) batch.addSummary(outcome.summary);
-  return { kind: "done", batchId: batch.id(), summary: outcome.summary ?? null, question: outcome.question ?? null };
+  return {
+    kind: "done",
+    batchId: batch.id(),
+    summary: outcome.summary ?? null,
+    card: outcome.summary ? (outcome.card ?? cardFromLine(outcome.summary)) : null,
+    question: outcome.question ?? null,
+  };
 }
 
 /** Drops a pending request. Nothing changes. */

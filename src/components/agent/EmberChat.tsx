@@ -7,6 +7,8 @@ import { copy } from "@/copy";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui";
 import { ReplyBlocks } from "./ReplyBlocks";
+import { ActionCards } from "./ActionCards";
+import { cardFromLine, type ActionCard } from "@/domain/actionCards";
 import { textToBlocks, type ReplyBlock } from "@/domain/replyBlocks";
 import { Ember } from "@/components/ember/Ember";
 import { emberState } from "@/domain/ember";
@@ -32,6 +34,8 @@ interface AgentResult {
   kind: "journal" | "agent" | "failed" | "not_connected" | "empty";
   batchId: number | null;
   saved: string[];
+  /** Older servers send only saved. */
+  cards?: ActionCard[];
   questions: string[];
   confirms: Array<{ id: number; prompt: string }>;
   reply: string;
@@ -47,7 +51,9 @@ type Msg =
       id: string;
       role: "marco";
       kind: "reply";
+      /** Saved lines. Chats saved before cards have only these, and they show as plain cards. */
       saved: string[];
+      cards?: ActionCard[];
       questions: string[];
       /** The reply as plain words. Chats saved before blocks have only this, and it shows as lines. */
       reply: string;
@@ -64,6 +70,7 @@ type Msg =
       prompt: string;
       status: "open" | "busy" | "done" | "cancelled" | "expired";
       summary?: string;
+      card?: ActionCard;
       batchId?: number | null;
       undo?: UndoState;
       skipped?: number;
@@ -266,6 +273,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
           role: "marco",
           kind: "reply",
           saved: r.saved,
+          cards: r.cards,
           questions: r.questions,
           reply: failed ? "" : r.reply,
           blocks: failed ? undefined : r.blocks,
@@ -403,6 +411,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
       kind: string;
       batchId?: number | null;
       summary?: string | null;
+      card?: ActionCard | null;
       question?: string | null;
     } | null;
     // The tapped button goes away, so focus returns to the message box.
@@ -413,6 +422,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
     patch(m.id, {
       status: "done",
       summary: body.summary ?? body.question ?? copy.ember.confirmed,
+      card: body.card ?? undefined,
       batchId: body.batchId ?? null,
     });
     router.refresh();
@@ -651,12 +661,13 @@ function EmptyState({ onPick }: { onPick: (t: string) => void }) {
 
 const smallButton = "min-h-11 rounded-pill border border-line px-3 label text-text hover:border-text disabled:opacity-40";
 
-function UndoButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+/** One Undo for the whole message: "Undo all" when it saved more than one thing. */
+function UndoButton({ onClick, disabled, all }: { onClick: () => void; disabled?: boolean; all?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className={smallButton}>
       <span className="inline-flex items-center gap-2">
         <Icon name="undo" size={16} />
-        {copy.ember.undo}
+        {all ? copy.ember.cards.undoAll : copy.ember.undo}
       </span>
     </button>
   );
@@ -748,12 +759,7 @@ function Message({
             </button>
           </div>
         )}
-        {m.status === "done" && (
-          <p className={cx("flex items-start gap-2 text-body", m.undo ? "text-muted line-through" : "text-text")}>
-            <Icon name="check" size={16} className="mt-1 shrink-0 text-accent" />
-            <span className="prewrap">{m.summary}</span>
-          </p>
-        )}
+        {m.status === "done" && <ActionCards cards={[m.card ?? cardFromLine(m.summary ?? copy.ember.confirmed)]} undone={Boolean(m.undo)} onNavigate={onNavigate} />}
         {m.status === "cancelled" && <p className="text-small text-muted">{copy.ember.cancelled}</p>}
         {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
         <UndoNote undo={m.undo} skipped={m.skipped} />
@@ -766,20 +772,12 @@ function Message({
   const blocks = (m.blocks ?? textToBlocks(m.reply)).filter((x) => x.type !== "line" || showLines);
   const empty = !m.saved.length && !m.questions.length && !blocks.length;
   // Tiles, rows and plans are cards of their own, so a reply holding them goes full width with no bubble around it.
-  const rich = blocks.some((x) => x.type === "stats" || x.type === "rows" || x.type === "plan");
+  const cards = m.cards ?? m.saved.map(cardFromLine);
+  const rich = cards.length > 0 || blocks.some((x) => x.type === "stats" || x.type === "rows" || x.type === "plan");
   return (
     <div className={rich ? "space-y-2" : bubble}>
       <span className="sr-only">{copy.ember.name}: </span>
-      {m.saved.length > 0 && (
-        <ul className={cx("space-y-1", m.undo && "text-muted line-through")}>
-          {m.saved.map((s, i) => (
-            <li key={i} className="flex items-start gap-2 text-body">
-              <Icon name="check" size={16} className="mt-1 shrink-0 text-accent" />
-              <span className="prewrap">{s}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {cards.length > 0 && <ActionCards cards={cards} undone={Boolean(m.undo)} onNavigate={onNavigate} />}
       {m.questions.map((q, i) => (
         <p key={i} className="prewrap text-body text-text">
           {q}
@@ -788,7 +786,7 @@ function Message({
       {blocks.length > 0 && <ReplyBlocks blocks={blocks} choicesActive={latest && !disabled} onChoice={onChoice} onNavigate={onNavigate} />}
       {empty && <p className="text-body text-muted">{copy.agent.nothingSaved}</p>}
       <UndoNote undo={m.undo} skipped={m.skipped} />
-      {m.batchId && m.saved.length > 0 && !m.undo && <UndoButton onClick={() => onUndo(m.id, m.batchId as number)} />}
+      {m.batchId && m.saved.length > 0 && !m.undo && <UndoButton all={cards.length > 1} onClick={() => onUndo(m.id, m.batchId as number)} />}
     </div>
   );
 }
