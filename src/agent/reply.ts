@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { copy } from "@/copy";
 import { formatDate } from "@/domain/dates";
-import { withoutClaims } from "@/domain/honesty";
+import { falseClaims, withoutClaims } from "@/domain/honesty";
 import type { PlanStep, ReplyBlock, ReplyLink, ReplyRow, StatTile } from "@/domain/replyBlocks";
 import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
@@ -351,8 +351,16 @@ export function resolveBlocks(ctx: Ctx, input: ReplyInput): ReplyBlock[] {
  * Never says something was saved unless it was: with nothing saved, sentences in lines and tips that claim a change
  * are taken out, and a plain note says nothing was saved.
  */
-export function honestBlocks(blocks: ReplyBlock[], saved: string[], confirms: number): { blocks: ReplyBlock[]; corrected?: true } {
+export function honestBlocks(blocks: ReplyBlock[], saved: string[], confirms: number, draft = false): { blocks: ReplyBlock[]; corrected?: true } {
   if (saved.length > 0) return { blocks };
+  // With a draft waiting, sentences like "I put the receipts first" describe the plan, so they stay and a note says nothing changed yet.
+  if (draft) {
+    const claims = blocks.some((b) => (b.type === "line" || b.type === "tip") && falseClaims(b.text).length > 0);
+    if (!claims) return { blocks };
+    const at = blocks.reduce((last, x, i) => (x.type === "line" ? i + 1 : last), 0);
+    const noteBlocks = copy.ember.draftWaiting.split("\n").map((t) => ({ type: "line" as const, text: t }));
+    return { blocks: [...blocks.slice(0, at), ...noteBlocks, ...blocks.slice(at)], corrected: true };
+  }
   let removedAny = false;
   const kept: ReplyBlock[] = [];
   for (const block of blocks) {

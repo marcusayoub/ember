@@ -8,7 +8,14 @@ import { badRequest, withSession } from "@/server/http";
 
 export const dynamic = "force-dynamic";
 
-const body = z.object({ id: z.number().int().positive(), action: z.enum(["confirm", "cancel"]) });
+const field = z.union([z.string().max(300), z.number().min(0).max(1440)]);
+const body = z.object({
+  id: z.number().int().positive(),
+  action: z.enum(["confirm", "cancel"]),
+  // For a draft: steps the person removed, and fields they edited. Each step is checked again before it runs.
+  remove: z.array(z.number().int().min(0).max(20)).max(20).optional(),
+  edits: z.record(z.string().regex(/^\d{1,2}$/), z.object({ title: field, name: field, date: field, at: field, minutes: field }).partial()).optional(),
+});
 
 /** The person's tap on a confirm card. This route is the only way a pending delete or bulk change runs. */
 export const POST = withSession(async (req: Request) => {
@@ -20,7 +27,7 @@ export const POST = withSession(async (req: Request) => {
     return NextResponse.json({ kind: "cancelled" });
   }
   try {
-    const result = await confirmPending(ctx, parsed.data.id);
+    const result = await confirmPending(ctx, parsed.data.id, { remove: parsed.data.remove, edits: parsed.data.edits });
     if (result.kind === "done") revalidatePath("/", "layout");
     return NextResponse.json(result);
   } catch {

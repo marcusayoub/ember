@@ -30,6 +30,10 @@ export interface ToolOutcome {
   question?: string;
   /** Read only data for the model. */
   data?: unknown;
+  /** A draft that ran several steps: what each saved, its cards, and the questions of steps that could not. */
+  summaries?: string[];
+  cards?: ActionCard[];
+  questions?: string[];
 }
 
 export interface AgentTool<S extends z.ZodType = z.ZodType> {
@@ -51,8 +55,17 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
   run(input: z.infer<S>, t: ToolContext): ToolOutcome | Promise<ToolOutcome>;
 }
 
-/** suggestion marks a coaching suggestion: the card says Accept and Not now instead of Confirm and Cancel. */
-export type ConfirmCheck = { prompt: string; suggestion?: boolean } | { question: string } | null;
+/** One step of a draft as the card shows it: a line, and the fields the person may edit. */
+export interface DraftStepView {
+  label: string;
+  fields: Partial<Record<"title" | "name" | "date" | "at" | "minutes", string | number>>;
+}
+
+/**
+ * suggestion marks a coaching suggestion: the card says Accept and Not now instead of Confirm and Cancel.
+ * draft marks a plan of several steps, shown as a draft card with Approve all.
+ */
+export type ConfirmCheck = { prompt: string; suggestion?: boolean; draft?: { steps: DraftStepView[] } } | { question: string } | null;
 
 /** Matches a name, or returns the question to ask when there is no single match. */
 export function pick<T extends { name: string }>(kind: string, query: string, items: T[]): { item: T } | { question: string } {

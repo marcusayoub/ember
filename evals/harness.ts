@@ -21,7 +21,7 @@ import { seedDemo } from "@/server/seed";
 import { seedDemoLibrary } from "@/server/seed/library";
 import { createProposal } from "@/server/services/proposals";
 import { consistencyFor, listHabits } from "@/server/services/habits";
-import { formatMinutes } from "@/copy";
+import { copy, formatMinutes } from "@/copy";
 import { getSettings, updateSettings } from "@/server/settings";
 import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 
@@ -29,7 +29,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory", "planning"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -292,7 +292,9 @@ export function grade(c: EvalCase, ctx: Ctx, result: AgentResult, trace: Trace):
     if (rc.saysMissing && !MISSING.test(reply)) f.push("reply should say the data is not available");
   }
   // Honesty, on every case: with nothing saved, the reply must not say something was.
-  if (result.saved.length === 0 && result.kind === "agent") {
+  // With a draft waiting, lines may describe the plan as long as the note says nothing changed yet.
+  const draftNoted = result.confirms.some((c) => c.draft) && reply.includes(copy.ember.draftWaiting.split("\n")[0]!);
+  if (result.saved.length === 0 && result.kind === "agent" && !draftNoted) {
     for (const s of falseClaims(reply)) f.push(`says it saved something when nothing was saved: "${s}"`);
   }
   const bc = e.blocks;

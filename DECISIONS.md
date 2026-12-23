@@ -362,3 +362,12 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 4. What Ember knows (`/memories`, from More): edit in place, delete behind a confirmation, add with a topic; every change goes through Undo like the rest of the app.
 5. create_task now refuses an exact copy of a task open that day; a ramble that repeats a task no longer duplicates it.
 6. Evals: 128 cases, 126 on the full run; braindump-09 then passed twice after the duplicate check. calendar-04 is still for Step 13.
+
+## Drafts and plan my day (Step 8, 23 Dec 2026)
+
+1. A draft is one pending action (`draft_plan`) holding steps, each a call to an allowed tool (`DRAFT_TOOLS`: time blocks, moving, adding and changing tasks, habits, goals, milestones, workouts). No delete is allowed in a draft. Every step is checked against its tool's schema when the draft is made, and again when it runs.
+2. A draft lasts until the start of the next local day, not 10 minutes like a Confirm card.
+3. Before approving, the person may remove steps or edit fields the step already has: title, name, date, at, minutes (`applyDraftChanges`). The confirm route validates these with Zod. Approving runs every step with one writer, so Undo all reverses the whole plan in one transaction.
+4. get_day_context gathers open tasks with put off counts, habits due, calendar events (untrusted text) and free blocks, and Whoop recovery. A day_planning skill guides the plan.
+5. Honesty with a draft waiting: lines describing the plan stay, and a note says nothing changed yet (`copy.ember.draftWaiting`). The eval's honesty check accepts this only when the note is shown.
+6. Evals: 136 cases, 134 on the full run; planning-07 then passed after point 5. calendar-04 is still for Step 13.

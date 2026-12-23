@@ -1,5 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { eq, lt } from "drizzle-orm";
+import { and, eq, lt, ne } from "drizzle-orm";
+import { zonedDateTimeToUtc } from "@/domain/dates";
+import { applyDraftChanges, type DraftChanges, type DraftStep } from "@/domain/drafts";
 import { z } from "zod";
 import { copy } from "@/copy";
 import { cardFromLine, type ActionCard } from "@/domain/actionCards";
@@ -15,7 +17,10 @@ import { systemBlocks } from "./prompt";
 import { memoryLines } from "@/domain/memory";
 import { listMemories } from "@/server/services/memories";
 import { honestBlocks, REPLY_TOOL, replyInputSchema, replyToolDefinition, resolveBlocks } from "./reply";
-import { agentTools, toolDefinitions, type AgentTool, type ToolOutcome } from "./tools";
+import { agentTools, toolDefinitions, type AgentTool, type DraftStepView, type ToolOutcome } from "./tools";
+
+/** The draft tool: its pending item lasts until the end of the day. */
+const DRAFT_TOOL = "draft_plan";
 
 const isAsync = (t: AgentTool) => t.async === true;
 
@@ -24,6 +29,8 @@ export interface PendingConfirm {
   prompt: string;
   /** A coaching suggestion, shown with Accept and Not now. */
   suggestion?: boolean;
+  /** A draft plan: its steps, to remove or edit before Approve all. */
+  draft?: { steps: DraftStepView[] };
 }
 
 export interface AgentResult {
@@ -67,9 +74,12 @@ function historyMessages(history: ChatHistory): Anthropic.MessageParam[] {
   return turns.slice(first).map((h) => ({ role: h.role, content: h.text }));
 }
 
+/** Confirm cards last 10 minutes; a draft lasts until the end of the day it was made. */
 function clearExpired(ctx: Ctx): void {
   const cutoff = new Date(ctx.now.getTime() - PENDING_TTL_MS).toISOString();
-  ctx.db.delete(pendingActions).where(lt(pendingActions.createdAt, cutoff)).run();
+  const dayStart = zonedDateTimeToUtc(ctx.today, "00:00", ctx.settings.timezone).toISOString();
+  ctx.db.delete(pendingActions).where(and(lt(pendingActions.createdAt, cutoff), ne(pendingActions.tool, DRAFT_TOOL))).run();
+  ctx.db.delete(pendingActions).where(and(lt(pendingActions.createdAt, dayStart), eq(pendingActions.tool, DRAFT_TOOL))).run();
 }
 
 /** Runs one tool against a batch, inside a transaction unless it calls another service first. */
@@ -186,8 +196,8 @@ export async function runChat(
               .values({ tool: tool.name, input: parsed.data as Record<string, unknown>, prompt: check.prompt, transcript, createdAt: ctx.now.toISOString() })
               .returning({ id: pendingActions.id })
               .get();
-            confirms.push({ id: row.id, prompt: check.prompt, ...(check.suggestion ? { suggestion: true } : {}) });
-            const shown = check.suggestion ? { suggestion_shown: true } : { confirm_shown: true };
+            confirms.push({ id: row.id, prompt: check.prompt, ...(check.suggestion ? { suggestion: true } : {}), ...(check.draft ? { draft: check.draft } : {}) });
+            const shown = check.draft ? { draft_shown: true } : check.suggestion ? { suggestion_shown: true } : { confirm_shown: true };
             results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ ...shown, prompt: check.prompt }) });
             continue;
           }
@@ -230,7 +240,7 @@ export async function runChat(
   }
 
   // A reply written as plain text still shows, as line blocks.
-  const honest = honestBlocks(blocks ?? textToBlocks(cleanAgentText(reply)), saved, confirms.length);
+  const honest = honestBlocks(blocks ?? textToBlocks(cleanAgentText(reply)), saved, confirms.length, confirms.some((c) => c.draft));
   return {
     kind: "agent",
     transcript,
@@ -251,28 +261,38 @@ export function runUtterance(ctx: Ctx, text: string, source: "voice" | "text", l
 }
 
 export type ConfirmResult =
-  | { kind: "done"; batchId: number | null; summary: string | null; card: ActionCard | null; question: string | null }
+  | { kind: "done"; batchId: number | null; summary: string | null; card: ActionCard | null; question: string | null; cards: ActionCard[]; questions: string[] }
   | { kind: "expired" };
 
 /** Runs a pending delete or bulk change. Only the person's Confirm request reaches this; no agent tool can. */
-export async function confirmPending(ctx: Ctx, id: number): Promise<ConfirmResult> {
+export async function confirmPending(ctx: Ctx, id: number, changes?: DraftChanges): Promise<ConfirmResult> {
   clearExpired(ctx);
   const row = ctx.db.select().from(pendingActions).where(eq(pendingActions.id, id)).get();
   // Removing the row first means a double tap cannot run it twice.
   const removed = ctx.db.delete(pendingActions).where(eq(pendingActions.id, id)).run();
   if (!row || removed.changes === 0) return { kind: "expired" };
   const tool = agentTools().find((t) => t.name === row.tool);
-  const parsed = tool?.schema.safeParse(row.input);
+  // A draft runs as the person left it: removed steps dropped, edited fields applied.
+  const input = row.tool === DRAFT_TOOL ? { ...row.input, steps: applyDraftChanges((row.input as { steps: DraftStep[] }).steps ?? [], changes) } : row.input;
+  const parsed = tool?.schema.safeParse(input);
+  if (row.tool === DRAFT_TOOL && (input as { steps: DraftStep[] }).steps.length === 0) {
+    return { kind: "done", batchId: null, summary: null, card: null, question: copy.ask.draftEmpty, cards: [], questions: [copy.ask.draftEmpty] };
+  }
   if (!tool || !parsed?.success) return { kind: "expired" };
   const batch = openBatch(ctx.db, { transcript: row.transcript, source: "text" });
   const outcome = await runTool(ctx, batch, tool, parsed.data);
-  if (outcome.summary) batch.addSummary(outcome.summary);
+  const summaries = outcome.summaries ?? (outcome.summary ? [outcome.summary] : []);
+  for (const s of summaries) batch.addSummary(s);
+  const cards = outcome.cards ?? (outcome.summary ? [outcome.card ?? cardFromLine(outcome.summary)] : []);
+  const questions = outcome.questions ?? (outcome.question ? [outcome.question] : []);
   return {
     kind: "done",
-    batchId: batch.id(),
-    summary: outcome.summary ?? null,
-    card: outcome.summary ? (outcome.card ?? cardFromLine(outcome.summary)) : null,
-    question: outcome.question ?? null,
+    batchId: summaries.length ? batch.id() : null,
+    summary: summaries[0] ?? null,
+    card: cards[0] ?? null,
+    question: questions[0] ?? null,
+    cards,
+    questions,
   };
 }
 

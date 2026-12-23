@@ -84,6 +84,7 @@ describe("action cards", () => {
       ["remember", { text: "Trains before work", topic: "routine" }],
       ["update_memory", { memory: "Trains before work", text: "Trains before work, around 6:30" }],
       ["forget", { memory: "Trains before work" }],
+      ["draft_plan", { title: "Plan", steps: [{ tool: "create_task", input: { title: "Draft card task" }, label: "Add Draft card task" }] }],
       ["delete_workout", { date: "yesterday" }],
       ["add_journal_entry", { text: "PRIVATE_CARD_WORDS about my day" }],
       ["propose_time_block", { title: "Focus", minutes: 30, date: "tomorrow" }],

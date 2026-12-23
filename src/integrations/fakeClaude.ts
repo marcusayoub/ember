@@ -71,6 +71,19 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     out.push(toolUse("create_task", { title: whole[1], category: whole[2] }));
     return out;
   }
+  if (/^\s*plan\s+my\s+day\s*$/i.test(transcript) && toolNames.has("draft_plan")) {
+    out.push(
+      toolUse("draft_plan", {
+        title: "Your plan for tomorrow",
+        steps: [
+          { tool: "propose_time_block", input: { title: "Statistics module 3 quiz", date: "tomorrow", at: "09:00", minutes: 60 }, label: "09:00 Statistics module 3 quiz, 60 minutes" },
+          { tool: "propose_time_block", input: { title: "Buy groceries", date: "tomorrow", at: "17:00", minutes: 30 }, label: "17:00 Buy groceries, 30 minutes" },
+          { tool: "reschedule_task", input: { task: "File expense receipts", date: "tomorrow" }, label: "Move File expense receipts to tomorrow" },
+        ],
+      }),
+    );
+    return out;
+  }
   if ((whole = transcript.match(/^\s*remember\s+(?:that\s+)?(.+?)\s*$/i)) && toolNames.has("remember")) {
     const said = whole[1] ?? "";
     out.push(toolUse("remember", { text: said.charAt(0).toUpperCase() + said.slice(1), topic: "routine" }));

@@ -174,6 +174,22 @@ describe("other blocks", () => {
   });
 });
 
+describe("honest replies with a draft waiting", () => {
+  it("keep lines that describe the plan and add a note that nothing changed", () => {
+    const r = honestBlocks([{ type: "line", text: "I moved the receipts to tomorrow" }], [], 1, true);
+    expect(r.corrected).toBe(true);
+    expect(r.blocks).toEqual([
+      { type: "line", text: "I moved the receipts to tomorrow" },
+      ...copy.ember.draftWaiting.split("\n").map((text) => ({ type: "line", text })),
+    ]);
+  });
+
+  it("leave a reply with no claims as it is", () => {
+    const blocks = [{ type: "line" as const, text: "Your plan is ready to review" }];
+    expect(honestBlocks(blocks, [], 1, true)).toEqual({ blocks });
+  });
+});
+
 describe("the reply tool in a chat", () => {
   it("is offered last, after every other tool", async () => {
     const ctx = world();

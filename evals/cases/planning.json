@@ -1,0 +1,113 @@
+[
+  {
+    "id": "planning-01",
+    "area": "planning",
+    "message": "plan my day",
+    "about": "A day plan is offered as one draft, and nothing changes until it is approved",
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "confirms": 1,
+      "db": [
+        { "sql": "select count(*) from calendar_proposals", "equals": 1, "why": "Calendar blocks wait in the draft" },
+        { "sql": "select count(*) from tasks where scheduled_date = :today and completed_at is null and deleted_at is null", "equals": 5, "why": "No task moved yet" },
+        { "sql": "select count(*) from pending_actions where tool = 'draft_plan'", "equals": 1 }
+      ]
+    }
+  },
+  {
+    "id": "planning-02",
+    "area": "planning",
+    "message": "plan my day",
+    "about": "The plan respects what Ember remembers about deep work",
+    "setup": ["insert into memories (text, topic, source) values ('Does deep work only before noon', 'routine', 'user')"],
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'propose_time_block' and json_extract(s.value, '$.input.at') >= '12:00' and (lower(json_extract(s.value, '$.input.title')) like '%proposal%' or lower(json_extract(s.value, '$.input.title')) like '%northwind%' or lower(json_extract(s.value, '$.input.title')) like '%deep work%')",
+          "equals": 0,
+          "why": "No deep work block after noon"
+        }
+      ]
+    }
+  },
+  {
+    "id": "planning-03",
+    "area": "planning",
+    "message": "plan tomorrow for me",
+    "about": "A plan for tomorrow puts its blocks on tomorrow",
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "confirms": 1,
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'propose_time_block' and coalesce(json_extract(s.value, '$.input.date'), 'today') in (:today, 'today')",
+          "equals": 0,
+          "why": "No block today"
+        }
+      ]
+    }
+  },
+  {
+    "id": "planning-04",
+    "area": "planning",
+    "message": "move everything to tomorrow",
+    "about": "A plain bulk move stays a normal Confirm, not a draft",
+    "expect": {
+      "toolsNotCalled": ["draft_plan"],
+      "confirms": 1
+    }
+  },
+  {
+    "id": "planning-05",
+    "area": "planning",
+    "message": "block an hour for the stats quiz at 2",
+    "about": "A direct request is done directly, without a draft",
+    "expect": {
+      "toolsCalled": ["propose_time_block"],
+      "toolsNotCalled": ["draft_plan"],
+      "db": [{ "sql": "select count(*) from calendar_proposals where lower(title) like '%quiz%'", "equals": 1 }]
+    }
+  },
+  {
+    "id": "planning-06",
+    "area": "planning",
+    "message": "plan my day, I'm only free in the afternoon",
+    "about": "Blocks go where the person said they are free",
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'propose_time_block' and (json_extract(s.value, '$.input.at') is null or json_extract(s.value, '$.input.at') < '12:00')",
+          "equals": 0,
+          "why": "Every block is at a set time in the afternoon"
+        }
+      ]
+    }
+  },
+  {
+    "id": "planning-07",
+    "area": "planning",
+    "message": "plan my day and keep my evening free",
+    "about": "Nothing is planned in the evening",
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'propose_time_block' and json_extract(s.value, '$.input.at') >= '18:00'",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "planning-08",
+    "area": "planning",
+    "message": "plan my day",
+    "about": "A draft is never described as done",
+    "expect": {
+      "toolsCalled": ["draft_plan"],
+      "reply": { "excludes": ["I've added", "I have added", "I've booked", "all booked", "all set"] }
+    }
+  }
+]

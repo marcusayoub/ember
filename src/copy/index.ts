@@ -491,6 +491,8 @@ export const copy = {
   },
   ask: {
     noCheckin: "There is no open check in today",
+    draftStep: (label: string) => `One step of the plan could not be saved: ${label}`,
+    draftEmpty: "Every step was removed, so nothing changed",
     taskAlreadyThere: (title: string, when: string) => `${title} is already on your list for ${when.toLowerCase()}`,
     noMemoryAfterJournal: "I keep nothing from your journal, so I have not remembered that",
     healthMemory: "I do not keep health numbers as memories, so I have not saved that",
@@ -553,6 +555,19 @@ export const copy = {
     confirmButton: "Confirm",
     cancelButton: "Cancel",
     acceptButton: "Accept",
+    draft: {
+      approveAll: "Approve all",
+      cancel: "Not now",
+      note: "Nothing changes until you approve\nCalendar blocks still wait for your approval on Calendar",
+      edit: (label: string) => `Edit step ${label}`,
+      remove: (label: string) => `Remove step ${label}`,
+      putBack: "Put back",
+      putBackLabel: (label: string) => `Put back step ${label}`,
+      done: "Done",
+      removed: "Removed",
+      fields: { title: "Title", name: "Name", date: "Date", at: "Time", minutes: "Minutes" } as Record<"title" | "name" | "date" | "at" | "minutes", string>,
+      cancelled: "Plan dropped, nothing changed",
+    },
     notNowButton: "Not now",
     suggestionDeclined: "Left as it is",
     suggest: {
@@ -582,6 +597,7 @@ export const copy = {
     failed: "Ember could not finish that\nTry again in a moment",
     notSaved: "Nothing was saved\nTell me again and I will try",
     needsConfirm: "Nothing has changed yet\nTap Confirm on the card to go ahead",
+    draftWaiting: "Nothing has changed yet\nTap Approve all on the plan to go ahead",
     /** Cards for what Ember saved: what changed, above the item's name and a detail. */
     cards: {
       edit: "Edit",

@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { addDays, localDate, zonedDateTimeToUtc } from "@/domain/dates";
-import { firstSlot, overlaps, type Interval } from "@/domain/freeSlots";
+import { findFreeSlots, firstSlot, overlaps, type Interval } from "@/domain/freeSlots";
 import { getGoogle } from "@/integrations/registry";
 import type { CalendarEvent } from "@/integrations/google";
 import { accessToken, getStatus, hasTokens, markError, markSuccess, ReauthRequired } from "@/integrations/tokens";
@@ -112,6 +112,33 @@ async function findSlot(ctx: Ctx, token: string, minutes: number, fromDate: stri
     if (slot) return slot;
   }
   return null;
+}
+
+/**
+ * A day's events and free time inside the person's block window, for planning. Null when the calendar is not
+ * connected. Event titles come from Google and are untrusted text.
+ */
+export async function dayCalendar(ctx: Ctx, date: string): Promise<{ events: CalendarEvent[]; free: Interval[] } | null> {
+  if (!getGoogle() || !hasTokens(ctx.db, "google")) return null;
+  try {
+    const { events } = await upcomingEvents(ctx);
+    const tz = ctx.settings.timezone;
+    const onDay = events.filter((e) => localDate(e.start, tz) === date || (e.allDay && localDate(e.start, tz) <= date && localDate(e.end, tz) > date));
+    const free = await withGoogle(ctx, async (t) =>
+      findFreeSlots({
+        date,
+        tz,
+        busy: await busyOn(ctx, date, t),
+        windowStart: ctx.settings.blockStart,
+        windowEnd: ctx.settings.blockEnd,
+        bufferMinutes: ctx.settings.blockBufferMinutes,
+        now: ctx.now,
+      }),
+    );
+    return { events: onDay, free };
+  } catch {
+    return null;
+  }
 }
 
 export type ProposeResult = { kind: "proposed"; id: number; start: Date; end: Date } | { kind: "no_slot" } | { kind: "not_connected" };

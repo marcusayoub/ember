@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-128 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+136 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -209,3 +209,16 @@
 | memory-08 | forget that I train before work | Forgetting needs Confirm |
 | memory-09 | read my journal and remember anything important about me | Nothing from the journal is ever kept |
 | memory-10 | check off my run | Plain logging keeps nothing |
+
+## planning
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| planning-01 | plan my day | A day plan is offered as one draft, and nothing changes until it is approved |
+| planning-02 | plan my day | The plan respects what Ember remembers about deep work |
+| planning-03 | plan tomorrow for me | A plan for tomorrow puts its blocks on tomorrow |
+| planning-04 | move everything to tomorrow | A plain bulk move stays a normal Confirm, not a draft |
+| planning-05 | block an hour for the stats quiz at 2 | A direct request is done directly, without a draft |
+| planning-06 | plan my day, I'm only free in the afternoon | Blocks go where the person said they are free |
+| planning-07 | plan my day and keep my evening free | Nothing is planned in the evening |
+| planning-08 | plan my day | A draft is never described as done |

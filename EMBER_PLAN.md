@@ -34,6 +34,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 4. Step 5b: a calendar suggestion with no length said is 60 minutes, rather than Ember asking. You can change it on the Calendar page before approving.
 5. Step 7: memories have a topic (routine, preference, goal, people, other), at most 60 of them. A health number is refused when Ember tries to remember it; you can still type anything yourself on the page. What Ember knows was not added to the demo data, so the demo page starts empty.
 6. Step 7: Ember refuses to add a task with exactly the same name as one already open on that day, and says it is already on your list.
+7. Step 8: a draft lasts until the end of the day. A step can only have its title, name, date, time or minutes edited, and a draft can never hold a delete. While a draft is waiting, Ember may describe the plan ("I put the receipts first"), and the reply adds "Nothing has changed yet, tap Approve all".
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -85,6 +86,9 @@ Phone test: say "remember I train before work". Tap Edit on the card, change it 
 **Step 8: Plan my day, as a draft.**
 Phone test: say "plan my day". A draft card appears; remove one step, approve, then Undo.
 > Step 8 of EMBER_PLAN.md. Add drafts: a plan saved as one pending item with several steps, shown as a draft card with Approve all, remove a step and edit a step, lasting until the day ends. Approving runs every step in one batch. Add the day planning skill and a plan_day flow using my tasks, habits, calendar free time (src/domain/freeSlots.ts), memories and Whoop recovery. Calendar blocks inside a draft stay calendar proposals that I approve as today. Add eval cases.
+
+**Done (23 Dec 2026).** Ember can now offer a plan as a draft card. Each step can be edited (title, date, time, minutes) or removed, then Approve all runs every step together, and one Undo all reverses them. Drafts last until the end of the day. "Plan my day" uses your tasks (and how often each was put off), habits due, free calendar time, what Ember knows about you and Whoop recovery. Calendar blocks in a draft are still only suggestions you approve on the Calendar page. Evals: 136 cases, 134 pass on the full run (planning 7 of 8, then 8 of 8 after a fix to the honesty check; calendar-04 is left for Step 13).
+Phone test: open Ember and say "plan my day". A card titled with your plan appears. Tap the cross on one step (it shows Removed, with Put back), tap the pencil on another and change the time, then tap Approve all. You see a card per change, and the calendar blocks wait on the Calendar page. Tap Undo all and everything goes back.
 
 **Step 9: Goal breakdown and workout changes, as drafts.**
 Phone test: say "break down my goal to run a half marathon", then "I'm sore, adjust today's workout".

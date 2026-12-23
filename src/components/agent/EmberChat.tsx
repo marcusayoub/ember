@@ -7,6 +7,9 @@ import { copy } from "@/copy";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui";
 import { ReplyBlocks } from "./ReplyBlocks";
+import { DraftCard } from "./DraftCard";
+import type { DraftStepView } from "@/agent/tools";
+import type { DraftChanges } from "@/domain/drafts";
 import { ActionCards } from "./ActionCards";
 import { cardFromLine, type ActionCard } from "@/domain/actionCards";
 import { textToBlocks, type ReplyBlock } from "@/domain/replyBlocks";
@@ -37,7 +40,7 @@ interface AgentResult {
   /** Older servers send only saved. */
   cards?: ActionCard[];
   questions: string[];
-  confirms: Array<{ id: number; prompt: string; suggestion?: boolean }>;
+  confirms: Array<{ id: number; prompt: string; suggestion?: boolean; draft?: { steps: DraftStepView[] } }>;
   reply: string;
   /** Older servers send only reply. */
   blocks?: ReplyBlock[];
@@ -70,6 +73,10 @@ type Msg =
       prompt: string;
       /** A coaching suggestion: Accept and Not now. Older saved chats have no flag. */
       suggestion?: boolean;
+      /** A draft plan of steps, with Approve all. */
+      draft?: { steps: DraftStepView[] };
+      /** What an approved draft saved, one card per step. */
+      cards?: ActionCard[];
       status: "open" | "busy" | "done" | "cancelled" | "expired";
       summary?: string;
       card?: ActionCard;
@@ -290,6 +297,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
           pendingId: c.id,
           prompt: c.prompt,
           ...(c.suggestion ? { suggestion: true } : {}),
+          ...(c.draft ? { draft: c.draft } : {}),
           status: "open",
         });
       if (r.batchId) router.refresh();
@@ -404,11 +412,12 @@ export function EmberChat({ status }: { status: EmberStatus }) {
     router.refresh();
   };
 
-  const decide = async (m: Extract<Msg, { kind: "confirm" }>, action: "confirm" | "cancel") => {
+  const decide = async (m: Extract<Msg, { kind: "confirm" }>, action: "confirm" | "cancel", changes?: DraftChanges) => {
     patch(m.id, { status: "busy" });
     const res = await post("/api/agent/confirm", {
       id: m.pendingId,
       action,
+      ...(changes ?? {}),
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as {
       kind: string;
@@ -416,6 +425,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
       summary?: string | null;
       card?: ActionCard | null;
       question?: string | null;
+      cards?: ActionCard[];
     } | null;
     // The tapped button goes away, so focus returns to the message box.
     inputRef.current?.focus();
@@ -426,6 +436,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
       status: "done",
       summary: body.summary ?? body.question ?? copy.ember.confirmed,
       card: body.card ?? undefined,
+      ...(body.cards && body.cards.length > 1 ? { cards: body.cards } : {}),
       batchId: body.batchId ?? null,
     });
     router.refresh();
@@ -704,7 +715,7 @@ function Message({
   onChoice: (text: string) => void;
   onNavigate: () => void;
   onUndo: (id: string, batchId: number) => void;
-  onDecide: (m: Extract<Msg, { kind: "confirm" }>, action: "confirm" | "cancel") => void;
+  onDecide: (m: Extract<Msg, { kind: "confirm" }>, action: "confirm" | "cancel", changes?: DraftChanges) => void;
   onRetryText: (id: string, text: string) => void;
   onRetryAudio: (id: string) => void;
   onDiscardAudio: (id: string) => void;
@@ -744,6 +755,23 @@ function Message({
             )}
           </div>
         )}
+      </div>
+    );
+  }
+  if (m.kind === "confirm" && m.draft) {
+    const settled = m.status === "done" || m.status === "cancelled" || m.status === "expired";
+    return (
+      <div className="w-full space-y-2">
+        {!settled && <DraftCard title={m.prompt} steps={m.draft.steps} busy={m.status === "busy"} onApprove={(c) => onDecide(m, "confirm", c)} onCancel={() => onDecide(m, "cancel")} />}
+        {settled && <p className="text-body font-semibold text-text">{m.prompt}</p>}
+        {m.status === "done" && (m.cards ?? (m.card ? [m.card] : [])).length > 0 && (
+          <ActionCards cards={m.cards ?? (m.card ? [m.card] : [])} undone={Boolean(m.undo)} onNavigate={onNavigate} />
+        )}
+        {m.status === "done" && !m.card && !m.cards && m.summary && <p className="prewrap text-small text-muted">{m.summary}</p>}
+        {m.status === "cancelled" && <p className="text-small text-muted">{copy.ember.draft.cancelled}</p>}
+        {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
+        <UndoNote undo={m.undo} skipped={m.skipped} />
+        {m.status === "done" && m.batchId && !m.undo && <UndoButton all={(m.cards?.length ?? 1) > 1} onClick={() => onUndo(m.id, m.batchId as number)} />}
       </div>
     );
   }

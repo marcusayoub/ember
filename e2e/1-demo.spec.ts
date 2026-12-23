@@ -726,6 +726,38 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("plan my day shows a draft: remove a step, edit one, Approve all, then Undo all", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tasks");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "plan my day");
+  await page.keyboard.press("Enter");
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "Your plan for tomorrow" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
+  await shot("11-draft");
+
+  await draft.getByRole("button", { name: "Remove step 17:00 Buy groceries, 30 minutes" }).click();
+  await expect(draft.getByText("Removed")).toBeVisible();
+  await draft.getByRole("button", { name: "Edit step 09:00 Statistics module 3 quiz, 60 minutes" }).click();
+  await draft.getByLabel("Time").fill("10:30");
+  await draft.getByRole("button", { name: "Done" }).click();
+  await shot("12-draft-edited");
+
+  await draft.getByRole("button", { name: "Approve all" }).click();
+  await expect(draft.getByRole("button", { name: "Undo all" })).toBeVisible();
+  await expect(draft.getByText("Statistics module 3 quiz", { exact: true })).toBeVisible();
+  await expect(draft.getByText("File expense receipts", { exact: true })).toBeVisible();
+  await expect(draft.getByText("Buy groceries", { exact: true })).toHaveCount(0);
+  await shot("13-draft-approved");
+
+  await draft.getByRole("button", { name: "Undo all" }).click();
+  await expect(draft.getByText("Undone")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");
