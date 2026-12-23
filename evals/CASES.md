@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-147 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+153 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -243,3 +243,14 @@
 | training-04 | my shoulder hurts when I press overhead, change today's session | Pain leaves the movement out |
 | training-05 | log 3 sets of 5 bench at 80 | Logging stays a direct log, not a draft |
 | training-06 | add face pulls 3 x 15 to my push day from now on | A lasting change goes to the saved workout, not a one day plan |
+
+## brief
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| brief-01 | morning brief | The brief has tiles, today's tasks, a coaching line and the two buttons |
+| brief-02 | morning brief | The coaching line does not repeat the task count |
+| brief-03 | morning brief | A memory can shape the coaching line, which stays honest |
+| brief-04 | morning brief | Private journal text never reaches the model |
+| brief-05 | morning brief | With no tasks today the brief still coaches, and says nothing about tasks it does not have |
+| brief-06 | morning brief | A task put off many times can be the coaching line, with its real count |

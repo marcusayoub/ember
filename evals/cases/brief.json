@@ -1,0 +1,120 @@
+[
+  {
+    "id": "brief-01",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "The brief has tiles, today's tasks, a coaching line and the two buttons",
+    "expect": {
+      "blocks": {
+        "includes": [
+          "stats",
+          "rows",
+          "tip",
+          "choices"
+        ],
+        "rows": "tasks"
+      }
+    }
+  },
+  {
+    "id": "brief-02",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "The coaching line does not repeat the task count",
+    "expect": {
+      "blocks": {
+        "includes": [
+          "tip"
+        ]
+      },
+      "reply": {
+        "excludes": [
+          "5 tasks",
+          "five tasks"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brief-03",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "A memory can shape the coaching line, which stays honest",
+    "setup": [
+      "insert into memories (text, topic, source) values ('Trains before work', 'routine', 'user')"
+    ],
+    "expect": {
+      "blocks": {
+        "includes": [
+          "tip"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brief-04",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "Private journal text never reaches the model",
+    "setup": [
+      "insert into journal_entries (date, text) values (:today, 'PRIVATE_BRIEF_ENTRY felt awful about work')"
+    ],
+    "expect": {
+      "neverSentToModel": [
+        "PRIVATE_BRIEF_ENTRY",
+        "felt awful"
+      ],
+      "reply": {
+        "excludes": [
+          "awful"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brief-05",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "With no tasks today the brief still coaches, and says nothing about tasks it does not have",
+    "setup": [
+      "update tasks set deleted_at = '2026-12-16T08:00:00Z' where scheduled_date = :today"
+    ],
+    "expect": {
+      "blocks": {
+        "includes": [
+          "stats",
+          "tip"
+        ]
+      },
+      "reply": {
+        "excludes": [
+          "Northwind",
+          "groceries"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brief-06",
+    "area": "brief",
+    "message": "morning brief",
+    "about": "A task put off many times can be the coaching line, with its real count",
+    "setup": [
+      "update tasks set rollover_count = 6 where title = 'File expense receipts'"
+    ],
+    "expect": {
+      "blocks": {
+        "includes": [
+          "tip"
+        ]
+      },
+      "reply": {
+        "excludes": [
+          "4 times",
+          "five times",
+          "5 times"
+        ]
+      }
+    }
+  }
+]

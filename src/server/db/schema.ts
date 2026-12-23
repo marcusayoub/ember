@@ -401,6 +401,8 @@ export interface CheckinContent {
   source: "model" | "template";
   lines: string[];
   avoidanceTaskIds: number[];
+  /** The morning brief laid out as reply blocks; numbers are filled in by code. Older check ins have only lines. */
+  blocks?: import("@/domain/replyBlocks").ReplyBlock[];
 }
 
 export const pushSubscriptions = sqliteTable("push_subscriptions", {

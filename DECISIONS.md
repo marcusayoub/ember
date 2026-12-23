@@ -380,3 +380,12 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 4. Weights: the training skill and prompt say weights come only from logged sets, and an exercise never logged gets no weight. This is checked by evals (training-01, training-02), not in code.
 5. Tips keep one sentence per line, so a removed full stop never runs two sentences together.
 6. Evals: 147 cases, 145 on the full run. braindump-04 (a mentioned goal was turned into a breakdown) was fixed by point 1 and passed 3 of 3. calendar-04 is still for Step 13.
+
+## Morning brief (Step 10, 23 Dec 2026)
+
+1. The morning check in's content gains optional `blocks` (reply blocks) beside `lines`; it is the same JSON column, so there is no migration, and older check ins still render from lines.
+2. Tiles and rows come from `resolveBlocks` with fixed tiles (tasks_open_today, habits_overall over 7 days, last_night_sleep), so numbers are the same code as Ember's tiles. Tiles with no data are left out without the "left out" note.
+3. The coaching line is a separate small model call (BRIEF_SYSTEM) on plain facts: streaks, the 7 day trend, tasks put off twice or more, and memories. It is kept only if every number in it appears in those facts, it has no banned characters, and it is under 300 characters; otherwise the brief has no tip (the template fallback).
+4. Plan my day and Talk to Ember are a choices block; on the check in page, choosing opens the chat through the shared store (`openEmberChat(el, say)`), sending Plan my day and only opening for Talk to Ember.
+5. Evals: a brief area. A brief case builds the morning brief with the real model instead of sending a message, then is graded like a reply (blocks, words, never sent to the model). 6 of 6.
+6. Tips keep one sentence per line. The demo's fake model writes a tip from the longest streak still due, with its real numbers.

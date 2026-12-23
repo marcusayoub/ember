@@ -202,14 +202,6 @@ export function EmberChat({ status }: { status: EmberStatus }) {
   useEffect(() => {
     openPanelRef.current = openPanel;
   });
-  useEffect(
-    () =>
-      registerEmberChatOpener((returnFocusTo) => {
-        returnFocusRef.current = returnFocusTo;
-        openPanelRef.current();
-      }),
-    [],
-  );
   useEffect(() => {
     router.prefetch(EMBER_PAGE);
   }, [router]);
@@ -335,6 +327,19 @@ export function EmberChat({ status }: { status: EmberStatus }) {
       }
     },
     [add, showResult, replied],
+  );
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  useEffect(
+    () =>
+      registerEmberChatOpener((returnFocusTo, say) => {
+        returnFocusRef.current = returnFocusTo;
+        openPanelRef.current();
+        if (say) queueMicrotask(() => void sendRef.current(say));
+      }),
+    [],
   );
 
   /** Dictated words go into the message box to check and edit; nothing is sent until you tap Send. */

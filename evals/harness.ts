@@ -9,6 +9,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { chatHistorySchema, runChat, type AgentResult } from "@/agent/runner";
 import { agentTools } from "@/agent/tools";
+import { createCheckin, getCheckin } from "@/agent/checkins";
+import { blocksToText } from "@/domain/replyBlocks";
 import { directWriter } from "@/server/actions/writer";
 import { addDays } from "@/domain/dates";
 import type { LlmClient, LlmRequest } from "@/integrations/claude";
@@ -29,7 +31,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory", "planning", "goals", "training"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory", "planning", "goals", "training", "brief"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -343,12 +345,19 @@ function tileNumbersNotInData(ctx: Ctx, blocks: AgentResult["blocks"], trace: Tr
 }
 
 /** Runs one case on a fresh world. */
+async function briefResult(ctx: Ctx, llm: LlmClient): Promise<AgentResult> {
+  await createCheckin(ctx, "morning", llm);
+  const blocks = getCheckin(ctx, "morning", ctx.today)?.content.blocks ?? [];
+  return { kind: "agent", transcript: "", batchId: null, saved: [], cards: [], questions: [], confirms: [], reply: blocksToText(blocks), blocks };
+}
+
 export async function runCase(c: EvalCase, llm: LlmClient): Promise<CaseResult> {
   const { ctx } = await freshWorld();
   for (const sql of c.setup ?? []) ctx.db.$client.exec(bindDates(sql, ctx.today));
   const trace: Trace = { requests: [], toolCalls: [], usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, calls: 0 };
   const started = Date.now();
-  const result = await runChat(ctx, { text: c.message, history: c.history ?? [], source: "text" }, record(llm, trace));
+  // A brief case builds the morning brief instead of sending a message; its blocks are graded like a reply.
+  const result = c.area === "brief" ? await briefResult(ctx, record(llm, trace)) : await runChat(ctx, { text: c.message, history: c.history ?? [], source: "text" }, record(llm, trace));
   const failures = grade(c, ctx, result, trace);
   return {
     id: c.id,

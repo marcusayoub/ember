@@ -212,6 +212,17 @@ export function fakeClaude(): LlmClient {
         const { habit, groups } = JSON.parse(typeof ask?.content === "string" ? ask.content : "{}") as { habit?: string; groups?: string[] };
         return message([text(guessGroup(habit ?? "", groups ?? []) ?? "None")], "end_turn");
       }
+      // The morning brief's coaching line: the longest streak still due today, with its real numbers.
+      if (typeof req.system === "string" && req.system.startsWith("You write one short coaching line")) {
+        const ask = lastUser(req);
+        const facts = typeof ask?.content === "string" ? ask.content.split("\n") : [];
+        let best: { name: string; n: number; unit: string } | null = null;
+        for (const f of facts) {
+          const m = /^FACT: Habit (.+?): current streak (\d+) (days|weeks), best \d+ \w+, still due today$/.exec(f);
+          if (m && Number(m[2]) > (best?.n ?? 0)) best = { name: m[1] ?? "", n: Number(m[2]), unit: m[3] ?? "days" };
+        }
+        return message([text(best ? `Your ${best.name} streak is at ${best.n} ${best.unit}\nKeep it going today` : "One small step today is enough")], "end_turn");
+      }
       const user = lastUser(req);
       const toolNames = new Set((req.tools ?? []).map((t) => t.name));
       // After tool results, finish with a short reply built from what the tools said.

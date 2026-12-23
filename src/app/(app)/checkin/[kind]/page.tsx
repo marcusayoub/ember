@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { copy } from "@/copy";
 import { createCheckin, getCheckin, type CheckinKind } from "@/agent/checkins";
 import { AvoidanceChoices, CompleteCheckin } from "@/components/checkin/CheckinControls";
+import { BriefBlocks } from "@/components/checkin/BriefBlocks";
 import { PageTitle, Panel, SectionHeading } from "@/components/ui";
 import { addDays } from "@/domain/dates";
 import { getLlm } from "@/integrations/registry";
@@ -30,14 +31,20 @@ export default async function CheckinPage({ params }: { params: Promise<{ kind: 
   return (
     <div className="flex flex-col gap-4">
       <PageTitle back={{ href: "/habits", label: copy.nav.habits }} action={checkin.completedAt ? <span className="label text-accent">{copy.checkin.completed}</span> : undefined}>{copy.checkin.title(label)}</PageTitle>
-      <Panel inner="p-4 space-y-2">
-        {checkin.content.lines.map((l, i) => (
-          <p key={i} className={i === 0 ? "heading text-heading text-text" : "text-body text-text"}>
-            {l}
-          </p>
-        ))}
-      </Panel>
-      {checkin.content.source === "template" && <p className="text-small text-muted">{copy.checkin.fromTemplate}</p>}
+      {checkin.content.blocks ? (
+        <Panel inner="p-4">
+          <BriefBlocks blocks={checkin.content.blocks} />
+        </Panel>
+      ) : (
+        <Panel inner="p-4 space-y-2">
+          {checkin.content.lines.map((l, i) => (
+            <p key={i} className={i === 0 ? "heading text-heading text-text" : "text-body text-text"}>
+              {l}
+            </p>
+          ))}
+        </Panel>
+      )}
+      {checkin.content.source === "template" && !checkin.content.blocks && <p className="text-small text-muted">{copy.checkin.fromTemplate}</p>}
       {avoid.length > 0 && (
         <section aria-labelledby="avoid-heading" className="space-y-3">
           <SectionHeading id="avoid-heading">{copy.checkin.avoidanceTitle}</SectionHeading>

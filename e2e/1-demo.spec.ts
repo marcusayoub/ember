@@ -805,6 +805,29 @@ test("break down a goal shows milestones and a first task as a draft", async () 
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("the morning brief shows facts as tiles and rows with a coaching tip, and Plan my day opens Ember with a draft", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/checkin/morning");
+  await expect(page.getByText("Good morning")).toBeVisible();
+  await expect(page.getByText("Tasks open today")).toBeVisible();
+  await expect(page.getByText("Send proposal to Northwind")).toBeVisible();
+  await expect(page.getByText(/streak is at \d+/)).toBeVisible();
+  await shot("17-morning-brief");
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "Your plan for tomorrow" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
+  await draft.getByRole("button", { name: "Not now" }).click();
+  await expect(draft.getByText("Plan dropped, nothing changed")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
+  await expect(chat.getByText("What can I do for you?")).toBeVisible();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");

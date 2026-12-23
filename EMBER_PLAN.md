@@ -36,6 +36,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 6. Step 7: Ember refuses to add a task with exactly the same name as one already open on that day, and says it is already on your list.
 7. Step 8: a draft lasts until the end of the day. A step can only have its title, name, date, time or minutes edited, and a draft can never hold a delete. While a draft is waiting, Ember may describe the plan ("I put the receipts first"), and the reply adds "Nothing has changed yet, tap Approve all".
 8. Step 9: "adjust today's workout" changes the workout for that day only (a new one-day plan, shown on Train as "Changed for today"). The saved workout is changed only when you say "from now on". Draft steps for workouts can be removed but their sets cannot be edited on the card yet. A goal you only mention in a ramble is saved directly; a breakdown happens only when you ask for one.
+9. Step 10: the brief's coaching line is checked in code. If it has a number that is not in the facts, it is left out and the brief shows facts only. The check in already made today stays as it was; the new brief starts with the next morning check in. The evening check in is unchanged until Step 11.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -101,6 +102,15 @@ Phone test: open Ember and say "break down my goal to run a half marathon". A dr
 **Step 10: A morning brief that coaches.**
 Phone test: set the morning time 2 minutes ahead, wait for the push, open it, and tap "Plan my day" on it.
 > Step 10 of EMBER_PLAN.md. Upgrade the morning check-in into a brief: facts from code as now, plus one coaching line using memories and recent trends, and buttons for Plan my day and Talk to Ember, all laid out with the reply blocks from step 3 (stats, rows, tip, choices). Numbers must match the facts exactly, with the template as the fallback. Keep the existing push and time settings. Add eval cases for the brief's honesty.
+
+**Done (23 Dec 2026).** The morning check in is now a brief, laid out like Ember's replies:
+- Number tiles: tasks open today, all habits over 7 days, last night's sleep when Whoop has it.
+- Today's tasks as tappable rows, plus the events count, proposed blocks and the library item as before.
+- One coaching line from Ember, using your streaks, your last 7 days against the 7 before, tasks you keep putting off, and what Ember knows about you.
+- Two buttons: Plan my day opens Ember and sends it; Talk to Ember just opens the chat.
+
+Every number is filled in by code. The coaching line is dropped if it holds any number not in the facts, so the brief never shows a made up number. If the model is down, the brief shows the facts without a tip. The push notification and the time settings are unchanged. Evals: 6 brief cases, all pass, about 1 cent a run. No full run this step, because nothing Ember does in chat changed.
+Phone test: today's check in was already made the old way, so the new brief starts tomorrow morning. When the push comes (or open Habits and tap the check in), you should see the tiles, today's tasks and a coaching line under Tip. Tap Plan my day: Ember opens with a plan draft. Tap Talk to Ember to just open the chat.
 
 **Step 11: An evening check-in I can answer.**
 Phone test: at the evening time, open it and reply "did my reading, skipped the run, felt tired". Habits update with Undo.

@@ -881,6 +881,8 @@ export const copy = {
     doneCount: (habits: number, tasks: number) => `Done today: ${plural(habits, "habit", "habits")} and ${plural(tasks, "task", "tasks")}`,
     openCount: (habits: number, tasks: number) => `Still open: ${plural(habits, "habit", "habits")} and ${plural(tasks, "task", "tasks")}`,
     goodMorning: "Good morning",
+    planMyDay: "Plan my day",
+    talkToEmber: "Talk to Ember",
     goodNight: "Evening review",
     pushTitle: (kind: string) => `${kind} check in`,
     pushBody: "Tap to open",
