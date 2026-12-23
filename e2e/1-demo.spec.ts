@@ -566,14 +566,31 @@ test("every change offers Undo: unlog a workout and bring it back, undo a one ta
   await expect(page.getByText(/, You$/).first()).toBeVisible();
 });
 
+/** The round button opens the Ember page; "Talk to Ember" there opens the chat. */
+async function openEmberChat() {
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await expect(page).toHaveURL(/\/ember$/);
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  await expect(chat).toBeVisible();
+  return chat;
+}
+
+/** Escape closes the chat, focus goes back to "Talk to Ember", and a second Escape closes the Ember page. */
+async function closeEmberChat() {
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Talk to Ember" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Open Ember/ })).toBeVisible();
+}
+
 test("Ember adds a task to a category and checks off a habit, the app updates, and Undo reverses it", async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/tasks");
   // The old voice button is gone.
   await expect(page.getByRole("button", { name: "Record", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /Open Ember/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
-  await expect(chat).toBeVisible();
+  const chat = await openEmberChat();
   await expect(page.locator("#ember-input")).toBeFocused();
 
   await page.fill("#ember-input", "add email Kayla to Entrepreneurship");
@@ -584,26 +601,24 @@ test("Ember adds a task to a category and checks off a habit, the app updates, a
   await page.keyboard.press("Enter");
   await expect(chat.getByText(/^Morning prayer (was already )?done$/)).toBeVisible({ timeout: 15_000 });
 
-  // Escape closes the panel and the page behind already shows the new task in its category.
-  await page.keyboard.press("Escape");
-  await expect(chat).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Open Ember/ })).toBeFocused();
+  // Escape closes the panel, then the Ember page, and the page behind already shows the new task in its category.
+  await closeEmberChat();
+  await expect(page).toHaveURL(/\/tasks$/);
   const career = page.locator("section", { has: page.getByRole("button", { name: /Entrepreneurship \/ Career/ }), hasNot: page.locator("#tasks-heading") });
   await expect(career.getByText("email Kayla")).toBeVisible();
 
   // The chat is still there when it opens again, and Undo reverses the add.
-  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await openEmberChat();
   const added = chat.locator('[role="log"] > ul > li').filter({ hasText: "email Kayla" }).last();
   await added.getByRole("button", { name: "Undo" }).click();
   await expect(added.getByText("Undone")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeEmberChat();
   await expect(career.getByText("email Kayla")).toHaveCount(0);
 });
 
 test("Ember asks before deleting, and nothing changes until Confirm", async () => {
   await page.goto("/tasks");
-  await page.getByRole("button", { name: /Open Ember/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  const chat = await openEmberChat();
   await page.fill("#ember-input", "add Pay rent to Life");
   await page.keyboard.press("Enter");
   await expect(chat.getByText("Task added to Life: Pay rent")).toBeVisible({ timeout: 15_000 });
@@ -614,38 +629,38 @@ test("Ember asks before deleting, and nothing changes until Confirm", async () =
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.getByRole("button", { name: "Cancel" }).click();
   await expect(card.getByText("Cancelled, nothing changed")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeEmberChat();
   const life = page.locator("section", { has: page.getByRole("button", { name: /^Life/ }), hasNot: page.locator("#tasks-heading") });
   await expect(life.getByText("Pay rent")).toBeVisible();
 
-  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await openEmberChat();
   await page.fill("#ember-input", "delete pay rent");
   await page.keyboard.press("Enter");
   const second = chat.locator('[role="log"] > ul > li').filter({ hasText: "Delete the task Pay rent?" }).last();
   await second.getByRole("button", { name: "Confirm" }).click();
   await expect(second.getByText("Task deleted: Pay rent")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeEmberChat();
   await expect(life.getByText("Pay rent")).toHaveCount(0);
 
   // Undo on the confirmed delete brings it back.
-  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await openEmberChat();
   await second.getByRole("button", { name: "Undo" }).click();
   await expect(second.getByText("Undone")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeEmberChat();
   await expect(life.getByText("Pay rent")).toBeVisible();
 });
 
 test("Ember is full screen on a phone, keeps the chat after a reload, and New chat clears it", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/habits");
-  await page.getByRole("button", { name: /Open Ember/ }).click();
-  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  const chat = await openEmberChat();
   // The panel slides up as it opens, so measure once it has settled.
   await expect.poll(async () => chat.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
   await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
 
+  // A reload stays on the Ember page.
   await page.reload();
-  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
   await expect(chat.getByText("Task deleted: Pay rent")).toBeVisible();
   await chat.getByRole("button", { name: "New chat" }).click();
   await expect(chat.getByText("What can I do for you?")).toBeVisible();
@@ -682,9 +697,13 @@ test("Ember's button shows Ember at today's heat: it breathes, quickens while Em
     await held;
     await route.continue();
   });
-  await button.click();
+  await openEmberChat();
   await page.fill("#ember-input", "what is due today");
   await page.keyboard.press("Enter");
+  // The Ember page says Ember is working, and so does the button once the page closes.
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Ember is working")).toBeVisible();
+  await expect(page.locator('[role="dialog"] .ember').first()).toHaveClass(/ember-busy/);
   await page.keyboard.press("Escape");
   await expect(button).toHaveAccessibleName(/working/);
   await expect.poll(running).toEqual(["ember-breathe 1400", "ember-flicker 1200"]);
@@ -694,9 +713,13 @@ test("Ember's button shows Ember at today's heat: it breathes, quickens while Em
   // The button is not filled, so Ember stays in view.
   await expect(button).not.toHaveClass(/(^|\s)bg-accent(\s|$)/);
   await page.unroute("**/api/agent");
+  // With a reply ready the button opens the chat directly, not the Ember page.
   await button.click();
+  await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toBeVisible();
+  await expect(page).toHaveURL(/\/habits$/);
   await page.keyboard.press("Escape");
   await expect(button).toHaveAccessibleName(/^Open Ember, \w+$/);
+  await expect(button).toBeFocused();
 });
 
 test("Ember stays still with reduced motion", async () => {
@@ -706,6 +729,109 @@ test("Ember stays still with reduced motion", async () => {
   await expect(ember).toBeVisible();
   expect(await ember.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   await page.emulateMedia({ reducedMotion: null });
+});
+
+/** Records every script animation on the page, so a test can see how the Ember page opened and closed. */
+async function recordAnimations() {
+  await page.evaluate(() => {
+    const w = window as unknown as { __anims: string[]; __animate?: typeof Element.prototype.animate };
+    w.__anims = [];
+    w.__animate ??= Element.prototype.animate;
+    const original = w.__animate;
+    Element.prototype.animate = function (keyframes, options) {
+      w.__anims.push(JSON.stringify(keyframes));
+      return original.call(this, keyframes, options);
+    };
+  });
+}
+const animations = () => page.evaluate(() => (window as unknown as { __anims: string[] }).__anims.splice(0));
+
+test("the Ember button opens the Ember page: Ember large in today's look, habits left, Talk to Ember, the last 7 days, and a close", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  const button = page.getByRole("button", { name: /Open Ember/ });
+  const state = (await button.locator(".ember").getAttribute("data-state"))!;
+  await recordAnimations();
+  await button.click();
+  await expect(page).toHaveURL(/\/ember$/);
+  const screen = page.getByRole("dialog", { name: "Ember" });
+  await expect(screen).toBeVisible();
+  // The round button hides while the page is open.
+  await expect(page.getByRole("button", { name: /Open Ember/ })).toHaveCount(0);
+  // Ember grows out of the button: a move and scale from the button to the middle.
+  expect((await animations()).some((k) => k.includes("scale("))).toBe(true);
+  const big = screen.locator(".ember").first();
+  await expect(big).toHaveAttribute("data-state", state);
+  // About 60% of the screen tall: Ember is about 90% of its square.
+  await expect.poll(async () => ((await big.boundingBox())!.height * 0.9) / 844).toBeGreaterThan(0.55);
+  const box = (await big.boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - 195)).toBeLessThan(2);
+  await expect(screen.getByText(`${state[0]!.toUpperCase()}${state.slice(1)}`, { exact: true })).toBeVisible();
+  await expect(screen.getByText(/^(\d+ habits? left today|No habits due today|All of today's habits are done)$/)).toBeVisible();
+  await expect(screen.getByRole("button", { name: "Talk to Ember" })).toBeInViewport();
+
+  // Swiping up shows the last 7 days and what would warm Ember today.
+  await screen.getByRole("button", { name: "Last 7 days" }).click();
+  await expect(screen.getByRole("heading", { name: "Last 7 days" })).toBeInViewport();
+  await expect(screen.locator("ol > li")).toHaveCount(7);
+  await expect(screen.locator("ol > li").last()).toContainText(/(Sleepy|Warm|Glowing|Blazing|Not tracked yet)$/);
+  await expect(screen.getByRole("heading", { name: "Would warm Ember today" })).toBeVisible();
+
+  // Close shrinks Ember back into the button and returns to where it was opened.
+  await screen.getByRole("button", { name: "Close Ember" }).click();
+  await expect(page).toHaveURL(/\/habits$/);
+  await expect(page.getByRole("button", { name: /Open Ember/ })).toBeVisible();
+  expect((await animations()).some((k) => k.includes("scale("))).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("the Ember page updates as soon as a habit is checked off", async () => {
+  await page.goto("/habits");
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  const screen = page.getByRole("dialog", { name: "Ember" });
+  const left = screen.getByText(/^(\d+) habits? left today$/);
+  const before = Number((await left.textContent())!.match(/\d+/)![0]);
+  const habit = (await screen.locator("ul > li").first().textContent())!.trim();
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
+  await page.fill("#ember-input", `check off ${habit}`);
+  await page.keyboard.press("Enter");
+  const chat = page.getByRole("dialog", { name: "Chat with Ember" });
+  await expect(chat.getByText(`${habit} done`, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  const after = before - 1;
+  await expect(screen.getByText(after === 0 ? "All of today's habits are done" : `${after} habit${after === 1 ? "" : "s"} left today`)).toBeVisible();
+  await expect(screen.locator("ul > li").filter({ hasText: habit })).toHaveCount(0);
+  // Undo it again through the chat.
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
+  const row = chat.locator('[role="log"] > ul > li').filter({ hasText: `${habit} done` }).last();
+  await row.getByRole("button", { name: "Undo" }).click();
+  await expect(row.getByText("Undone")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(screen.getByText(/^(\d+) habits? left today$/)).toHaveText(`${before} habit${before === 1 ? "" : "s"} left today`);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/habits$/);
+});
+
+test("the Ember page fades instead of growing with reduced motion, and a direct visit closes to Home", async () => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/habits");
+  await recordAnimations();
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  await expect(page.getByRole("dialog", { name: "Ember" })).toBeVisible();
+  let seen = await animations();
+  expect(seen.some((k) => k.includes("transform"))).toBe(false);
+  expect(seen.some((k) => k.includes("opacity"))).toBe(true);
+  await page.getByRole("button", { name: "Close Ember" }).click();
+  await expect(page).toHaveURL(/\/habits$/);
+  seen = await animations();
+  expect(seen.some((k) => k.includes("transform"))).toBe(false);
+  await page.emulateMedia({ reducedMotion: null });
+
+  await page.goto("/ember");
+  await expect(page.getByRole("dialog", { name: "Ember" })).toBeVisible();
+  await page.getByRole("button", { name: "Close Ember" }).click();
+  await expect(page.getByRole("button", { name: /Open Ember/ })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/ember$/);
 });
 
 test("the Ember preview shows all four looks and a slider that changes the look", async () => {

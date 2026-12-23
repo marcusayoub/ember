@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampHeat, emberHeat, emberState } from "@/domain/ember";
+import { clampHeat, emberGainForOneMore, emberHeat, emberHeatsByDay, emberState } from "@/domain/ember";
 
 describe("emberState", () => {
   it("splits heat into the four bands at their edges", () => {
@@ -60,5 +60,32 @@ describe("emberHeat", () => {
   it("is 0 when nothing was ever due", () => {
     expect(emberHeat([], today)).toBe(0);
     expect(emberHeat([day(today, null)], today)).toBe(0);
+  });
+});
+
+describe("emberHeatsByDay", () => {
+  it("scores each day with only the days up to it, and nothing before the start", () => {
+    const days = [day("2026-12-19", 100), day("2026-12-20", 0), day("2026-12-21", 50)];
+    expect(emberHeatsByDay(days, ["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"], "2026-12-19")).toEqual([
+      { date: "2026-12-18", heat: null },
+      { date: "2026-12-19", heat: 100 },
+      // 0.6 × 100 + 0.4 × 0
+      { date: "2026-12-20", heat: 60 },
+      // 0.6 × 50 + 0.4 × 50
+      { date: "2026-12-21", heat: 50 },
+    ]);
+  });
+});
+
+describe("emberGainForOneMore", () => {
+  const today = "2026-12-22";
+  it("is what one more daily habit adds to today's heat", () => {
+    const days = [day("2026-12-21", 50), day(today, 25)];
+    // now 0.6 × 50 + 0.4 × 25 = 40; with 2 of 4 done 0.6 × 50 + 0.4 × 50 = 50
+    expect(emberGainForOneMore(days, today, { done: 1, due: 4 })).toBe(10);
+  });
+  it("is 0 when everything due is done or nothing is due", () => {
+    expect(emberGainForOneMore([day(today, 100)], today, { done: 2, due: 2 })).toBe(0);
+    expect(emberGainForOneMore([], today, { done: 0, due: 0 })).toBe(0);
   });
 });

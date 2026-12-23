@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { copy } from "@/copy";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui";
@@ -11,12 +11,15 @@ import { Ember } from "@/components/ember/Ember";
 import { emberState } from "@/domain/ember";
 import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pendingAudio";
 import { reducedMotion } from "@/components/ui/motion";
+import { registerEmberChatOpener, saveEmberOrigin, setEmberChatStatus, setEmberHeatHint } from "./emberChatStore";
 
 /**
  * Saved chats live under this key, and the assistant's messages in them carry role "marco": both come from when the
  * assistant was called Marco and stay as they are, so chats saved before the rename still load.
  */
 const STORAGE_KEY = "marco-chat-v1";
+/** The full size Ember page, which the round button opens. */
+export const EMBER_PAGE = "/ember";
 const MAX_STORED = 50;
 const HISTORY_TURNS = 20;
 const MAX_SECONDS = 180;
@@ -127,6 +130,7 @@ const post = (url: string, body: unknown) =>
  */
 export function EmberChat({ heat }: { heat: number }) {
   const router = useRouter();
+  const onEmberPage = usePathname() === EMBER_PAGE;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -134,6 +138,9 @@ export function EmberChat({ heat }: { heat: number }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const emberRef = useRef<HTMLSpanElement>(null);
+  // Where focus goes when the panel closes, when something other than the round button opened it.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -176,6 +183,23 @@ export function EmberChat({ heat }: { heat: number }) {
     setOpen(true);
   };
 
+  // The Ember page opens the same panel through the shared store.
+  const openPanelRef = useRef(openPanel);
+  useEffect(() => {
+    openPanelRef.current = openPanel;
+  });
+  useEffect(
+    () =>
+      registerEmberChatOpener((returnFocusTo) => {
+        returnFocusRef.current = returnFocusTo;
+        openPanelRef.current();
+      }),
+    [],
+  );
+  useEffect(() => {
+    router.prefetch(EMBER_PAGE);
+  }, [router]);
+
   useEffect(() => {
     if (!loaded) return;
     try {
@@ -195,7 +219,7 @@ export function EmberChat({ heat }: { heat: number }) {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     inputRef.current?.focus();
-    const button = buttonRef.current;
+    const button = returnFocusRef.current ?? buttonRef.current;
     // Escape closes the panel wherever focus is.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -207,6 +231,7 @@ export function EmberChat({ heat }: { heat: number }) {
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      returnFocusRef.current = null;
       button?.focus();
     };
   }, [open]);
@@ -497,30 +522,43 @@ export function EmberChat({ heat }: { heat: number }) {
 
   const busy = phase !== "idle";
   const buttonState: "idle" | "thinking" | "done" = phase === "thinking" || phase === "transcribing" ? "thinking" : unread || flash ? "done" : "idle";
+  useEffect(() => setEmberChatStatus(buttonState), [buttonState]);
+  useEffect(() => setEmberHeatHint(heat), [heat]);
+  // A reply that landed while the chat was closed: straight into the chat. Otherwise the button opens the Ember page,
+  // which grows out of the button.
+  const onButton = () => {
+    if (unread) return openPanel();
+    const rect = emberRef.current?.getBoundingClientRect();
+    if (rect) saveEmberOrigin(rect);
+    router.push(EMBER_PAGE);
+  };
   const iconButton = "flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-line text-muted hover:border-text hover:text-text disabled:opacity-40";
 
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={openPanel}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls="ember-panel"
-        className={cx(
-          "motion-base pointer-events-auto flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-pill border border-accent bg-bg transition-[box-shadow,background-color] hover:bg-accent/10",
-          // A reply ready: an accent ring around the button rather than a fill, so Ember stays in view.
-          buttonState === "done" ? "shadow-[0_0_22px_rgb(var(--accent-rgb)/0.6)] ring-2 ring-accent ring-offset-2 ring-offset-bg" : "shadow-[0_0_14px_rgb(var(--accent-rgb)/0.35)]",
-        )}
-      >
-        {/* Ember is about 90% of its box tall: a 64 px box makes it about 58 px tall inside the 68 px circle. */}
-        <Ember heat={heat} size={64} busy={buttonState === "thinking"} className="pointer-events-none" />
-        <span className="sr-only">
-          {copy.ember.open}, {copy.ember.states[emberState(heat)]}
-          {buttonState === "thinking" ? `, ${copy.ember.stateThinking}` : buttonState === "done" ? `, ${copy.ember.stateDone}` : ""}
-        </span>
-      </button>
+      {/* Hidden on the Ember page, which has its own way in to the chat. */}
+      {!onEmberPage && (
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={onButton}
+          aria-haspopup={unread ? "dialog" : undefined}
+          aria-expanded={unread ? open : undefined}
+          aria-controls={unread ? "ember-panel" : undefined}
+          className={cx(
+            "motion-base pointer-events-auto flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-pill border border-accent bg-bg transition-[box-shadow,background-color] hover:bg-accent/10",
+            // A reply ready: an accent ring around the button rather than a fill, so Ember stays in view.
+            buttonState === "done" ? "shadow-[0_0_22px_rgb(var(--accent-rgb)/0.6)] ring-2 ring-accent ring-offset-2 ring-offset-bg" : "shadow-[0_0_14px_rgb(var(--accent-rgb)/0.35)]",
+          )}
+        >
+          {/* Ember is about 90% of its box tall: a 64 px box makes it about 58 px tall inside the 68 px circle. */}
+          <Ember ref={emberRef} heat={heat} size={64} busy={buttonState === "thinking"} className="pointer-events-none" />
+          <span className="sr-only">
+            {copy.ember.open}, {copy.ember.states[emberState(heat)]}
+            {buttonState === "thinking" ? `, ${copy.ember.stateThinking}` : buttonState === "done" ? `, ${copy.ember.stateDone}` : ""}
+          </span>
+        </button>
+      )}
 
       {/* The panel renders on the body, outside the bottom bar, so it sits above everything and takes taps. */}
       {open &&

@@ -51,3 +51,30 @@ export function emberHeat(days: ReadonlyArray<{ date: DateStr; pct: number | nul
   if (now !== null) return clampHeat(now);
   return 0;
 }
+
+/**
+ * Ember's heat on each of `dates`, as it stood at the end of that day: each day is scored by emberHeat with only the
+ * days up to it. A date before `start` (the first tracked day) is null, since there was nothing to score yet.
+ */
+export function emberHeatsByDay(
+  days: ReadonlyArray<{ date: DateStr; pct: number | null }>,
+  dates: ReadonlyArray<DateStr>,
+  start: DateStr | null,
+): Array<{ date: DateStr; heat: number | null }> {
+  return dates.map((date) => ({ date, heat: start && date < start ? null : emberHeat(days.filter((d) => d.date <= date), date) }));
+}
+
+/**
+ * How much heat one more of today's daily habits would add, from today's done and due counts. Every daily habit
+ * counts the same, so it is one number for all of them; 0 when nothing more is due.
+ */
+export function emberGainForOneMore(
+  days: ReadonlyArray<{ date: DateStr; pct: number | null }>,
+  today: DateStr,
+  todayCounts: { done: number; due: number },
+): number {
+  const { done, due } = todayCounts;
+  if (due === 0 || done >= due) return 0;
+  const after = days.filter((d) => d.date !== today).concat({ date: today, pct: ((done + 1) / due) * 100 });
+  return Math.max(0, emberHeat(after, today) - emberHeat(days, today));
+}

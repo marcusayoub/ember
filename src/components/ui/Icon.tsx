@@ -13,6 +13,7 @@ export const iconPaths = {
   edit: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
   back: "M15 4l-8 8 8 8",
   forward: "M9 4l8 8-8 8",
+  up: "M4 15l8-8 8 8",
   undo: "M4 9h11a5 5 0 0 1 0 10H9 M8 5L4 9l4 4",
   send: "M3 12h14 M12 5l7 7-7 7",
   search: "M4 4h10v10H4z M14 14l6 6",
