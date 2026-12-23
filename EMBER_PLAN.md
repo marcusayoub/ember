@@ -30,7 +30,8 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 
 1. Step 6: a coaching suggestion reuses the Confirm card, with Accept and Not now. Like a Confirm card, it expires after 10 minutes, then says to ask again.
 2. Paid evals: one full run per step (about $1 each), plus single case reruns after fixing a case. Each step's score is in its note below.
-3. Stopped after Step 5b on 23 Dec 2026: the Anthropic account ran out of credit during the brain dump eval ("Your credit balance is too low"). Ember in the live app cannot answer until credit is added. Steps 7 to 13 are not started.
+3. Paused after Step 5b on 23 Dec 2026 when the API credit ran out; resumed the same day after you added credit.
+4. Step 5b: a calendar suggestion with no length said is 60 minutes, rather than Ember asking. You can change it on the Calendar page before approving.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -62,7 +63,7 @@ Phone test: say "make a group called Mind and move reading into it", then "chang
 **Done (23 Dec 2026).** Nine new tools: habit groups (create, rename, move, delete with Confirm), editing a logged workout, task order, restoring a deleted task, the put off task choices and finishing a check in. Clearing a saved workout's days works too. Undo now also removes a group made in the same message. Evals 95 of 98.
 Phone test: say "make a group called Mind and move reading into it", then "change yesterday's bench to 3 sets of 5", then tap Undo all on each.
 
-**Step 5b, brain dumps: code done, real model check waiting for API credit (23 Dec 2026).** A brain_dump skill: one rambling message, with um, corrections ("Friday, no wait, Monday") and changes of mind ("forget the mattress"), becomes tasks, logged habits, new habits, goals and calendar suggestions. Calendar suggestions can now be at a time you say ("Sunday at 4"); they still wait for your approval. 10 eval cases. In the one real run before the credit ran out, Ember added a second copy of two tasks that already existed (braindump-09); the guide now asks it to check first, not yet rechecked.
+**Step 5b, brain dumps: done (23 Dec 2026).** A brain_dump skill: one rambling message, with um, corrections ("Friday, no wait, Monday") and changes of mind ("forget the mattress"), becomes tasks, logged habits, new habits, goals and calendar suggestions, without adding copies of things you already have. Calendar suggestions can be at a time you say ("Sunday at 4"), default to an hour when you give no length, and still wait for your approval. Evals: 10 of 10 brain dump cases.
 Phone test: by voice, say "um so tomorrow I need to call the bank, oh and I want to start flossing every night, and block an hour on Friday morning for my tax return, actually forget the bank". You should get a flossing habit and a Friday block waiting on the Calendar page, and no bank task.
 
 **Step 6: Skills, starting with its voice and habit coaching.**

@@ -134,7 +134,7 @@ const proposeTimeBlockTool = defineTool({
   async: true,
   schema: z.object({
     title: z.string().min(1).max(200),
-    minutes: z.number().int().min(10).max(480),
+    minutes: z.number().int().min(10).max(480).optional().describe("Length in minutes. Omit when the person gave none: 60 is used, or say 30 for a short call. Never ask just for the length."),
     date: z.string().max(20).optional().describe("YYYY-MM-DD, today or tomorrow. Without at, the first free slot from that day is used."),
     at: z
       .string()
@@ -153,7 +153,7 @@ const proposeTimeBlockTool = defineTool({
       if (m.kind === "ambiguous") return { question: copy.ask.which("task", m.options[0]?.title ?? "", m.options[1]?.title ?? "") };
       if (m.kind === "match") taskId = m.item.id;
     }
-    const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes, date, at: input.at, taskId }, writer);
+    const res = await proposeTimeBlock(ctx, { title: input.title, minutes: input.minutes ?? 60, date, at: input.at, taskId }, writer);
     if (res.kind === "not_connected") return { question: copy.calendar.notConnectedAgent };
     if (res.kind === "no_slot") return { question: copy.calendar.noSlot };
     const tz = ctx.settings.timezone;
