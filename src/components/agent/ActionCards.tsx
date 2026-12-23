@@ -21,6 +21,7 @@ const ICON: Record<CardKind, IconName> = {
   category: "tasks",
   group: "habits",
   checkin: "check",
+  memory: "memory",
   health: "heart",
   settings: "settings",
   saved: "check",

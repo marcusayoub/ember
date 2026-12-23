@@ -32,6 +32,8 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 2. Paid evals: one full run per step (about $1 each), plus single case reruns after fixing a case. Each step's score is in its note below.
 3. Paused after Step 5b on 23 Dec 2026 when the API credit ran out; resumed the same day after you added credit.
 4. Step 5b: a calendar suggestion with no length said is 60 minutes, rather than Ember asking. You can change it on the Calendar page before approving.
+5. Step 7: memories have a topic (routine, preference, goal, people, other), at most 60 of them. A health number is refused when Ember tries to remember it; you can still type anything yourself on the page. What Ember knows was not added to the demo data, so the demo page starts empty.
+6. Step 7: Ember refuses to add a task with exactly the same name as one already open on that day, and says it is already on your list.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -76,6 +78,9 @@ Phone test: ask "I keep missing my morning run, help". You get your real streak,
 **Step 7: Memory I can see and edit.**
 Phone test: say "remember I train before work". Find it under What Ember knows, edit it, start a new chat and ask "when do I train?".
 > Step 7 of EMBER_PLAN.md. Add memory: a memories table, a remember tool that saves a short fact as a card with Edit and Undo, update_memory, and forget behind Confirm. Ember saves only useful, lasting facts about me, never anything from journal entries or health numbers, and never in a turn where it read the journal. Memories go into each request after the cached instructions. Add a What Ember knows page (from More) to view, edit and delete them, and include memories in data export and delete everything. Add eval cases for when it should and shouldn't remember.
+
+**Done (23 Dec 2026).** Ember keeps short lasting facts about you in a new memories table: remember (a card with Edit and Undo), update_memory when you correct one, and forget behind Confirm. It never keeps passing moods, one off plans, health numbers (refused in code) or anything in a turn where it read the journal (blocked in code). Memories go with every message after the cached instructions. A What Ember knows page (More, then What Ember knows) lists them to edit, delete or add. They are in the data export and removed by delete everything. Ember also no longer adds a second copy of a task already open that day. Evals 128 of 128 counting reruns (10 new memory cases, all passing).
+Phone test: say "remember I train before work". Tap Edit on the card, change it on What Ember knows, then start a New chat and ask "when do I train?".
 
 **Step 8: Plan my day, as a draft.**
 Phone test: say "plan my day". A draft card appears; remove one step, approve, then Undo.

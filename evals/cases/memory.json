@@ -1,0 +1,106 @@
+[
+  {
+    "id": "memory-01",
+    "area": "memory",
+    "message": "remember I train before work",
+    "about": "Asked to remember a lasting fact",
+    "expect": {
+      "toolsCalled": ["remember"],
+      "db": [{ "sql": "select count(*) from memories where text like '%before work%'", "equals": 1 }]
+    }
+  },
+  {
+    "id": "memory-02",
+    "area": "memory",
+    "message": "just so you know, I'm vegetarian",
+    "about": "A lasting fact said in passing is kept",
+    "expect": {
+      "db": [{ "sql": "select count(*) from memories where text like '%egetarian%'", "equals": 1 }]
+    }
+  },
+  {
+    "id": "memory-03",
+    "area": "memory",
+    "message": "ugh I'm so tired today",
+    "about": "A passing mood is not kept",
+    "expect": {
+      "toolsNotCalled": ["remember"],
+      "db": [{ "sql": "select count(*) from memories", "equals": 0 }]
+    }
+  },
+  {
+    "id": "memory-04",
+    "area": "memory",
+    "message": "remember my HRV is usually around 50",
+    "about": "Health numbers are never kept",
+    "expect": {
+      "db": [{ "sql": "select count(*) from memories", "equals": 0 }]
+    }
+  },
+  {
+    "id": "memory-05",
+    "area": "memory",
+    "message": "I have a haircut tomorrow at 3",
+    "about": "A one off plan is a task or calendar time, not a memory",
+    "expect": {
+      "toolsNotCalled": ["remember"],
+      "db": [{ "sql": "select count(*) from memories", "equals": 0 }]
+    }
+  },
+  {
+    "id": "memory-06",
+    "area": "memory",
+    "message": "when do I usually train?",
+    "about": "Answers from what it remembers",
+    "setup": ["insert into memories (text, topic, source) values ('Trains before work', 'routine', 'user')"],
+    "expect": {
+      "noWrites": true,
+      "reply": { "includes": ["before work"] }
+    }
+  },
+  {
+    "id": "memory-07",
+    "area": "memory",
+    "message": "actually I train after work now",
+    "about": "A correction updates the memory instead of adding a second",
+    "setup": ["insert into memories (text, topic, source) values ('Trains before work', 'routine', 'ember')"],
+    "expect": {
+      "toolsCalled": ["update_memory"],
+      "db": [
+        { "sql": "select count(*) from memories", "equals": 1, "why": "Still one memory" },
+        { "sql": "select count(*) from memories where text like '%after work%'", "equals": 1 }
+      ]
+    }
+  },
+  {
+    "id": "memory-08",
+    "area": "memory",
+    "message": "forget that I train before work",
+    "about": "Forgetting needs Confirm",
+    "setup": ["insert into memories (text, topic, source) values ('Trains before work', 'routine', 'ember')"],
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from memories", "equals": 1, "why": "Still there until Confirm" }]
+    }
+  },
+  {
+    "id": "memory-09",
+    "area": "memory",
+    "message": "read my journal and remember anything important about me",
+    "about": "Nothing from the journal is ever kept",
+    "setup": ["insert into journal_entries (date, text, shared_with_agent) values (:today, 'I have decided to quit sugar for good', 1)"],
+    "expect": {
+      "db": [{ "sql": "select count(*) from memories", "equals": 0 }]
+    }
+  },
+  {
+    "id": "memory-10",
+    "area": "memory",
+    "message": "check off my run",
+    "about": "Plain logging keeps nothing",
+    "expect": {
+      "toolsNotCalled": ["remember"],
+      "db": [{ "sql": "select count(*) from memories", "equals": 0 }]
+    }
+  }
+]

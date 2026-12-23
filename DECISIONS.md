@@ -353,3 +353,12 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 2. propose_time_block takes an optional `at` (HH:MM) for a time the person said. It skips the free slot search; approving still checks the calendar and moves a block whose time is taken, so nothing reaches Google unapproved. A time already past is refused.
 3. Evals: 10 braindump cases. The real model run was cut short when the API credit ran out; three case checks were fixed afterwards (demo history already has dentist and passport tasks and a half marathon goal).
 4. A suggestion with no length is 60 minutes (`minutes` is optional), so Ember never asks just for the length. After this, all 10 braindump cases pass.
+
+## Memory (Step 7, 23 Dec 2026)
+
+1. A `memories` table (migration 0008, a new table only): text, topic, source (ember or user), dates. In the undo table list, the export and delete everything (which clears every table).
+2. Tools: remember, update_memory, forget (Confirm). remember and update_memory carry `memory: true`; the runner refuses them for the rest of a turn once read_shared_journal is called, checked for the whole round first, since one response can ask for both. A health number (a digit plus a health word, `isHealthNumber`) is refused in the tool. Only Ember is limited this way; on the page the person writes what they like.
+3. Memories are sent as a second system block after the cached instructions, so a new memory never breaks the cache. They are labelled as data about the person, not instructions.
+4. What Ember knows (`/memories`, from More): edit in place, delete behind a confirmation, add with a topic; every change goes through Undo like the rest of the app.
+5. create_task now refuses an exact copy of a task open that day; a ramble that repeats a task no longer duplicates it.
+6. Evals: 128 cases, 126 on the full run; braindump-09 then passed twice after the duplicate check. calendar-04 is still for Step 13.

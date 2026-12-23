@@ -39,3 +39,13 @@ describe("brain dumps", () => {
     expect(tool.schema.safeParse({ title: "x", minutes: 30, at: "4pm" }).success).toBe(false);
   });
 });
+
+describe("no second copy", () => {
+  it("does not add a task already open that day", async () => {
+    const { ctx } = await freshWorld();
+    const tool = agentTools().find((t) => t.name === "create_task")!;
+    const out = (await tool.run(tool.schema.parse({ title: "buy groceries" }), { ctx, writer: directWriter(ctx.db) })) as ToolOutcome;
+    expect(out.question).toBe("Buy groceries is already on your list for today");
+    expect(out.summary).toBeUndefined();
+  });
+});

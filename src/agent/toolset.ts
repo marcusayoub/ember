@@ -18,6 +18,7 @@ import "./toolsets/more";
 import "./toolsets/stats";
 import "./toolsets/abilities";
 import "./toolsets/coaching";
+import "./toolsets/memory";
 
 const logWorkout = defineTool({
   name: "log_workout",

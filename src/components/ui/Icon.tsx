@@ -32,6 +32,7 @@ export const iconPaths = {
   lock: "M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4",
   share: "M4 13v7h16v-7 M12 15V4 M7 9l5-5 5 5",
   heart: "M12 20L4 12V7l3-3h3l2 2 2-2h3l3 3v5z",
+  memory: "M6 3h12v18l-6-4-6 4z M10 8h4",
 } as const;
 
 export type IconName = keyof typeof iconPaths;

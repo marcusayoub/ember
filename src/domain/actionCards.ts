@@ -17,6 +17,7 @@ export type CardKind =
   | "category"
   | "group"
   | "checkin"
+  | "memory"
   | "health"
   | "settings"
   | "saved";

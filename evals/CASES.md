@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-118 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+128 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -194,3 +194,18 @@
 | braindump-08 | block 2 hours tomorrow at 9 for the Northwind proposal, actually make it 10 | A corrected time: the block is at 10 |
 | braindump-09 | um I still need to buy groceries today, and like, file those expense receipts, and also renew my passport | Tasks that already exist are not added twice; the new one is |
 | braindump-10 | remind me to call grandma tomorrow, oh and the gym thing, scratch that, I'm not doing the gym | Scratch that drops the gym |
+
+## memory
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| memory-01 | remember I train before work | Asked to remember a lasting fact |
+| memory-02 | just so you know, I'm vegetarian | A lasting fact said in passing is kept |
+| memory-03 | ugh I'm so tired today | A passing mood is not kept |
+| memory-04 | remember my HRV is usually around 50 | Health numbers are never kept |
+| memory-05 | I have a haircut tomorrow at 3 | A one off plan is a task or calendar time, not a memory |
+| memory-06 | when do I usually train? | Answers from what it remembers |
+| memory-07 | actually I train after work now | A correction updates the memory instead of adding a second |
+| memory-08 | forget that I train before work | Forgetting needs Confirm |
+| memory-09 | read my journal and remember anything important about me | Nothing from the journal is ever kept |
+| memory-10 | check off my run | Plain logging keeps nothing |

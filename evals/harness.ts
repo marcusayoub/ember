@@ -29,7 +29,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching", "braindump", "memory"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */

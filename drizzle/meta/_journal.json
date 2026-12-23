@@ -57,6 +57,13 @@
       "when": 1797835807514,
       "tag": "0007_habit_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798028673539,
+      "tag": "0008_memories",
+      "breakpoints": true
     }
   ]
 }

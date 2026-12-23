@@ -420,3 +420,17 @@ export const jobRuns = sqliteTable("job_runs", {
   finishedAt: text("finished_at"),
   createdAt: createdAt(),
 });
+
+export const MEMORY_TOPICS = ["routine", "preference", "goal", "people", "other"] as const;
+export type MemoryTopic = (typeof MEMORY_TOPICS)[number];
+
+/** Short lasting facts Ember keeps about the person, shown and edited on What Ember knows. Never journal text or health numbers. */
+export const memories = sqliteTable("memories", {
+  id: id(),
+  text: text("text").notNull(),
+  topic: text("topic", { enum: MEMORY_TOPICS }).notNull().default("other"),
+  /** Who wrote it: Ember from a chat, or the person on the page. */
+  source: text("source", { enum: ["ember", "user"] }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: text("updated_at"),
+});

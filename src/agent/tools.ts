@@ -38,6 +38,8 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
   schema: S;
   /** Whether this tool writes. Read tools never get a recording writer call. */
   writes: boolean;
+  /** Memory writes. The runner refuses them in a turn that read the journal, so nothing from it is kept. */
+  memory?: boolean;
   /** Async tools (ones that call another service first) set this and run outside the batch transaction. */
   async?: boolean;
   /**
@@ -139,6 +141,9 @@ const createTaskTool = defineTool({
   run(input, { ctx, writer }) {
     const date = parseDate(ctx, input.date);
     if (!date) return { question: copy.ask.badDate };
+    // The same task already open that day is not added twice, such as a task mentioned again in a ramble.
+    const same = tasksForDate(ctx, date).find((t) => !t.completedAt && t.title.trim().toLowerCase() === input.title.trim().toLowerCase());
+    if (same) return { question: copy.ask.taskAlreadyThere(same.title, when(ctx, date)) };
     let milestoneId: number | null = null;
     if (input.milestone) {
       const options = linkableMilestones(ctx).map((m) => ({ ...m, name: m.title }));

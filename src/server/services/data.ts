@@ -33,6 +33,7 @@ const EXPORT_TABLES = [
   s.whoopDays,
   s.calendarProposals,
   s.checkins,
+  s.memories,
   s.actionBatches,
   s.actions,
 ];

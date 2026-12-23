@@ -21,6 +21,7 @@ const LIST: Partial<Record<CardKind, string>> = {
   calendar: "/calendar",
   category: "/tasks/categories",
   group: "/habits",
+  memory: "/memories",
   health: "/train/health",
   settings: "/settings",
   exercise: "/train",

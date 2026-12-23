@@ -12,6 +12,8 @@ import type { LlmClient } from "@/integrations/claude";
 import "./toolset";
 import { addPrivateJournalEntry } from "./journalAccess";
 import { systemBlocks } from "./prompt";
+import { memoryLines } from "@/domain/memory";
+import { listMemories } from "@/server/services/memories";
 import { honestBlocks, REPLY_TOOL, replyInputSchema, replyToolDefinition, resolveBlocks } from "./reply";
 import { agentTools, toolDefinitions, type AgentTool, type ToolOutcome } from "./tools";
 
@@ -129,7 +131,9 @@ export async function runChat(
   // The reply tool goes last, so the tool list stays in the same order and the cached prefix holds.
   const definitions = [...toolDefinitions(), replyToolDefinition()];
   const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${ctx.today}T12:00:00Z`));
-  const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit });
+  const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit, memories: memoryLines(listMemories(ctx)) });
+  // Once the journal has been read in this turn, nothing more may be remembered, so no journal words are kept.
+  let readJournal = false;
   const messages: Anthropic.MessageParam[] = [...historyMessages(opts.history ?? []), { role: "user", content: transcript }];
   let reply = "";
   let blocks: ReplyBlock[] | null = null;
@@ -149,10 +153,17 @@ export async function runChat(
       messages.push({ role: "assistant", content: res.content });
       const results: Anthropic.ToolResultBlockParam[] = [];
       const replyUse = toolUses.find((u) => u.name === REPLY_TOOL);
+      // Checked for the whole round first, since the model can ask to read and remember in one response.
+      if (toolUses.some((u) => u.name === "read_shared_journal")) readJournal = true;
       for (const use of toolUses.filter((u) => u.name !== REPLY_TOOL)) {
         const tool = tools.find((t) => t.name === use.name);
         if (!tool) {
           results.push({ type: "tool_result", tool_use_id: use.id, is_error: true, content: "Unknown tool" });
+          continue;
+        }
+        if (tool.memory && readJournal) {
+          questions.push(copy.ask.noMemoryAfterJournal);
+          results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ refused: copy.ask.noMemoryAfterJournal }) });
           continue;
         }
         // The model's output is a request, not a trusted command: validate it.

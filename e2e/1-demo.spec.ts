@@ -726,6 +726,35 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/more");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "remember I train before work");
+  await page.keyboard.press("Enter");
+  const message = savedCard(chat, "I train before work", "Remembered");
+  await expect(message).toBeVisible({ timeout: 15_000 });
+  await shot("9-remembered");
+  await message.getByRole("link", { name: "Edit I train before work" }).click();
+  await expect(page).toHaveURL(/\/memories$/);
+  await expect(page.getByRole("heading", { name: "What Ember knows" })).toBeVisible();
+
+  const field = page.getByRole("textbox", { name: "Edit memory I train before work" });
+  await field.fill("I train before work, around 6:30");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await shot("10-what-ember-knows");
+
+  await page.getByRole("button", { name: "Delete memory I train before work, around 6:30" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Ember does not know anything about you yet")).toBeVisible();
+
+  // It is reachable from More.
+  await page.goto("/more");
+  await expect(page.getByRole("link", { name: /What Ember knows/ })).toHaveAttribute("href", "/memories");
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember coaches a missed habit with a suggestion card: nothing changes until Accept, and Undo reverses it", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/habits");
