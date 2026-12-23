@@ -523,6 +523,18 @@ export const copy = {
     dateAndCategory: (when: string, category: string) => `${when} in ${category}`,
     confirmButton: "Confirm",
     cancelButton: "Cancel",
+    acceptButton: "Accept",
+    notNowButton: "Not now",
+    suggestionDeclined: "Left as it is",
+    suggest: {
+      prompt: (habit: string, parts: string[]) =>
+        `Try ${habit} ${parts.join(", ")}?\nTap Accept to change it from today`,
+      timesPerWeek: (n: number) => `${n} ${n === 1 ? "time" : "times"} a week`,
+      daily: "every day",
+      yesNo: "as done or not done",
+      target: (n: number, unit: string) => `with a target of ${trimNumber(n)}${unit ? ` ${unit}` : ""}`,
+      note: (note: string) => `with the note ${note}`,
+    },
     confirmed: "Done",
     cancelled: "Cancelled, nothing changed",
     confirmExpired: "That request expired\nAsk again if you still want it",

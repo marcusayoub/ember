@@ -13,6 +13,24 @@ Order and why: tests first, so every change is measured. Then honest answers fro
 - **Eval runs:** about $1 to $3 per full run of around 60 cases. You decide when to run it. I'll ask before each run.
 - **Optional later:** trying Claude Opus 5.5 ($4 / $20, about twice the price) for planning only, if the evals show it plans better.
 
+## Backup before Steps 6 to 13
+A full copy of your database and uploaded files was made on 23 Dec 2026, before any of these steps ran:
+`~/Backups/personal-platform/2026-12-23-before-ember-steps-6-13/` (app.db and files).
+
+To restore it:
+1. Stop the server: `pkill -f "node scripts/start.mjs"`
+2. Keep the current data aside: `mv data/app.db data/app.db.replaced; rm -f data/app.db-wal data/app.db-shm`
+3. Copy the backup in: `cp ~/Backups/personal-platform/2026-12-23-before-ember-steps-6-13/app.db data/app.db` and, if files are missing, `cp -R ~/Backups/personal-platform/2026-12-23-before-ember-steps-6-13/files data/`
+4. Start it again: `nohup node scripts/start.mjs > /tmp/app-server.log 2>&1 &`
+
+To go back to the code of any step, every step has a commit before and after with the step number in its message: `git log --oneline` lists them.
+
+## Decisions for Marcus
+Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the simplest and safest option; tell me to change any of them.
+
+1. Step 6: a coaching suggestion reuses the Confirm card, with Accept and Not now. Like a Confirm card, it expires after 10 minutes, then says to ask again.
+2. Paid evals: one full run per step (about $1 each), plus single case reruns after fixing a case. Each step's score is in its note below.
+
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
 
@@ -40,9 +58,15 @@ Phone test: say "check off meditation and add call mom tomorrow". You should see
 Phone test: say "make a group called Mind and move reading into it", then "change yesterday's bench to 3 sets of 5", then undo.
 > Step 5 of EMBER_PLAN.md. List every action I can take in the app next to Ember's tools and show me the gaps first. Then add tools for the missing ones that are allowed: habit groups (create, rename, move, delete), editing a logged workout, editing or deleting a saved workout's schedule, reordering tasks, restoring a deleted task, the avoided task choices, and finishing a check-in. Deletes and bulk changes need Confirm. No tool may read private journal entries, approve calendar proposals, disconnect services or delete everything. Add eval cases for each.
 
+**Done (23 Dec 2026).** Nine new tools: habit groups (create, rename, move, delete with Confirm), editing a logged workout, task order, restoring a deleted task, the put off task choices and finishing a check in. Clearing a saved workout's days works too. Undo now also removes a group made in the same message. Evals 95 of 98.
+Phone test: say "make a group called Mind and move reading into it", then "change yesterday's bench to 3 sets of 5", then tap Undo all on each.
+
 **Step 6: Skills, starting with its voice and habit coaching.**
 Phone test: ask "I keep missing my morning run, help" and get coaching that uses your real streak, then a suggestion you can accept.
 > Step 6 of EMBER_PLAN.md. Add skills: short Markdown guides in src/agent/skills, opened by an open_skill tool only when needed and listed in the prompt with one line each. Write the voice guide (calm, short, encouraging, no dots or dashes rules, always included) and the habit coaching guide (small habits, cues, streak recovery, using my real data, suggestions offered as changes I can accept). Add eval cases where coaching should and shouldn't happen.
+
+**Done (23 Dec 2026).** Skills live in src/agent/skills as Markdown. The voice guide is in every request; the habit coaching guide is opened with open_skill only when you ask for help. Coaching uses your real streaks and offers one change (a smaller target, fewer days or a cue) as a card with Accept and Not now; nothing changes until you tap Accept, and Undo reverses it. Plain logging and number questions get no coaching. Evals 107 of 108 (10 new coaching cases).
+Phone test: ask "I keep missing my morning run, help". You get your real streak, one tip and a suggestion card. Tap Accept, check the habit, then Undo.
 
 **Step 7: Memory I can see and edit.**
 Phone test: say "remember I train before work". Find it under What Ember knows, edit it, start a new chat and ask "when do I train?".

@@ -726,6 +726,29 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("Ember coaches a missed habit with a suggestion card: nothing changes until Accept, and Undo reverses it", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "I keep missing my run, help");
+  await page.keyboard.press("Enter");
+  const card = chat.locator('[role="log"] > ul > li').filter({ hasText: "Tap Accept to change it from today" }).last();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByText("Try Run with the note Right after waking up?", { exact: false })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Accept" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Not now" })).toBeVisible();
+  await shot("7-suggestion");
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(card.getByRole("link", { name: "Edit Run" })).toBeVisible();
+  await shot("8-suggestion-accepted");
+  await card.getByRole("button", { name: /^Undo/ }).click();
+  await expect(card.getByText("Undone")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember makes a habit group and moves a habit into it, and Undo all puts it back", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/habits");

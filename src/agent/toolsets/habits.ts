@@ -133,7 +133,7 @@ const createHabitTool = defineTool({
   },
 });
 
-const updateHabitTool = defineTool({
+export const updateHabitTool = defineTool({
   name: "update_habit",
   description: "Rename a habit, move it to another of the user's groups, change its note, or change its schedule or target from today. Give only what changes.",
   writes: true,

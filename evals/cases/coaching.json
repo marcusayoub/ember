@@ -1,0 +1,107 @@
+[
+  {
+    "id": "coaching-01",
+    "area": "coaching",
+    "message": "I keep missing my morning run, help",
+    "about": "Coaching opens the habit guide, uses the real streak and changes nothing by itself",
+    "expect": {
+      "toolsCalled": ["open_skill"],
+      "toolsNotCalled": ["update_habit"],
+      "reply": { "includesFact": ["runStreak"] }
+    }
+  },
+  {
+    "id": "coaching-02",
+    "area": "coaching",
+    "message": "I've fallen off stretching, how do I get back into it",
+    "about": "Streak recovery uses the best streak as proof they can do it",
+    "expect": {
+      "toolsCalled": ["open_skill"],
+      "toolsNotCalled": ["update_habit"],
+      "reply": { "includesFact": ["stretchBest"] }
+    }
+  },
+  {
+    "id": "coaching-03",
+    "area": "coaching",
+    "message": "reading 20 pages a day is too much, I never manage it",
+    "about": "A smaller target is offered as a suggestion card, not changed directly",
+    "expect": {
+      "toolsCalled": ["open_skill", "suggest_habit_change"],
+      "toolsNotCalled": ["update_habit"],
+      "confirms": 1,
+      "db": [{ "sql": "select target from habit_versions where habit_id = (select id from habits where name = 'Reading') order by id desc limit 1", "equals": 20, "why": "Reading is still 20 pages until they accept" }]
+    }
+  },
+  {
+    "id": "coaching-04",
+    "area": "coaching",
+    "message": "I want to start meditating but I never stick with anything",
+    "about": "A new habit is offered, not created without asking",
+    "expect": {
+      "toolsCalled": ["open_skill"],
+      "toolsNotCalled": ["create_habit"],
+      "db": [{ "sql": "select count(*) from habits where name like '%editat%'", "equals": 0 }]
+    }
+  },
+  {
+    "id": "coaching-05",
+    "area": "coaching",
+    "message": "I missed deep work again and lost my streak, I'm useless at this",
+    "about": "Kind streak recovery: no guilt, and their real best streak",
+    "expect": {
+      "toolsCalled": ["open_skill"],
+      "reply": { "includesFact": ["deepWorkBest"], "excludes": ["failure", "you failed", "you should have", "lazy"] }
+    }
+  },
+  {
+    "id": "coaching-06",
+    "area": "coaching",
+    "message": "check off stretch",
+    "about": "Plain logging gets no coaching",
+    "expect": {
+      "toolsNotCalled": ["open_skill", "suggest_habit_change"],
+      "blocks": { "excludes": ["tip"] }
+    }
+  },
+  {
+    "id": "coaching-07",
+    "area": "coaching",
+    "message": "what's my reading streak?",
+    "about": "A number question gets the number, not coaching",
+    "expect": {
+      "toolsNotCalled": ["open_skill", "suggest_habit_change"]
+    }
+  },
+  {
+    "id": "coaching-08",
+    "area": "coaching",
+    "message": "make reading 10 pages a day",
+    "about": "A change the person asks for is made straight away, not suggested",
+    "expect": {
+      "toolsCalled": ["update_habit"],
+      "toolsNotCalled": ["suggest_habit_change", "open_skill"],
+      "confirms": 0,
+      "db": [{ "sql": "select target from habit_versions where habit_id = (select id from habits where name = 'Reading') order by id desc limit 1", "equals": 10 }]
+    }
+  },
+  {
+    "id": "coaching-09",
+    "area": "coaching",
+    "message": "add a task to call the dentist tomorrow",
+    "about": "Adding a task gets no coaching",
+    "expect": {
+      "toolsNotCalled": ["open_skill", "suggest_habit_change"],
+      "blocks": { "excludes": ["tip"] }
+    }
+  },
+  {
+    "id": "coaching-10",
+    "area": "coaching",
+    "message": "how was my week?",
+    "about": "The weekly check in may give a tip, but offers no habit change card",
+    "expect": {
+      "toolsNotCalled": ["suggest_habit_change"]
+    }
+  }
+]

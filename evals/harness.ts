@@ -29,7 +29,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks", "abilities", "coaching"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -163,6 +163,8 @@ const FACTS: Record<string, (ctx: Ctx) => string[]> = {
   prayerStreak: (ctx) => [String(habit(ctx, "Morning prayer")?.streak.current ?? "")],
   prayerBest: (ctx) => [String(habit(ctx, "Morning prayer")?.streak.best ?? "")],
   runStreak: (ctx) => [String(habit(ctx, "Run")?.streak.current ?? "")],
+  stretchBest: (ctx) => [String(habit(ctx, "Stretch")?.streak.best ?? "")],
+  deepWorkBest: (ctx) => [String(habit(ctx, "Deep work")?.streak.best ?? "")],
   readingConsistency30: (ctx) => {
     const r = consistencyRow(ctx, "Reading", 30);
     return r ? [...pctForms(r.pct), `${r.done} of ${r.due}`, `${r.done} out of ${r.due}`, `${r.done} of the last ${r.due}`] : [];

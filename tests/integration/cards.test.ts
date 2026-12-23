@@ -80,6 +80,7 @@ describe("action cards", () => {
       ["restore_task", { task: "Card test task renamed" }],
       ["handle_put_off_task", { task: "File expense receipts", choice: "tomorrow_block", time: "09:00" }],
       ["finish_checkin", {}],
+      ["suggest_habit_change", { habit: "Run", note: "After coffee" }],
       ["delete_workout", { date: "yesterday" }],
       ["add_journal_entry", { text: "PRIVATE_CARD_WORDS about my day" }],
       ["propose_time_block", { title: "Focus", minutes: 30, date: "tomorrow" }],

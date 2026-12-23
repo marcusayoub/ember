@@ -49,7 +49,8 @@ export interface AgentTool<S extends z.ZodType = z.ZodType> {
   run(input: z.infer<S>, t: ToolContext): ToolOutcome | Promise<ToolOutcome>;
 }
 
-export type ConfirmCheck = { prompt: string } | { question: string } | null;
+/** suggestion marks a coaching suggestion: the card says Accept and Not now instead of Confirm and Cancel. */
+export type ConfirmCheck = { prompt: string; suggestion?: boolean } | { question: string } | null;
 
 /** Matches a name, or returns the question to ask when there is no single match. */
 export function pick<T extends { name: string }>(kind: string, query: string, items: T[]): { item: T } | { question: string } {

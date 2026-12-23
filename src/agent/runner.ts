@@ -20,6 +20,8 @@ const isAsync = (t: AgentTool) => t.async === true;
 export interface PendingConfirm {
   id: number;
   prompt: string;
+  /** A coaching suggestion, shown with Accept and Not now. */
+  suggestion?: boolean;
 }
 
 export interface AgentResult {
@@ -173,8 +175,9 @@ export async function runChat(
               .values({ tool: tool.name, input: parsed.data as Record<string, unknown>, prompt: check.prompt, transcript, createdAt: ctx.now.toISOString() })
               .returning({ id: pendingActions.id })
               .get();
-            confirms.push({ id: row.id, prompt: check.prompt });
-            results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ confirm_shown: true, prompt: check.prompt }) });
+            confirms.push({ id: row.id, prompt: check.prompt, ...(check.suggestion ? { suggestion: true } : {}) });
+            const shown = check.suggestion ? { suggestion_shown: true } : { confirm_shown: true };
+            results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify({ ...shown, prompt: check.prompt }) });
             continue;
           }
           const outcome = await runTool(ctx, batch, tool, parsed.data);

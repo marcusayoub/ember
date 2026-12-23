@@ -128,6 +128,7 @@ describe("journal", () => {
     expect(readTools.map((t) => t.name)).toEqual(expect.arrayContaining(["get_today", "get_goals", "get_workouts", "search_library", "read_shared_journal"]));
     const samples: Record<string, unknown[]> = {
       search_library: [{ query: "hard day" }],
+      open_skill: [{ name: "habit_coaching" }],
       get_stats: [{ topic: "habits" }, { topic: "tasks" }, { topic: "training" }, { topic: "health" }],
     };
     const outputs: string[] = [];

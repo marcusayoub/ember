@@ -338,3 +338,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 7. Still left out on purpose: reading private journal entries, approving or dismissing calendar proposals, disconnecting services, export, delete everything and the passphrase. A test fails if a tool with such a name appears.
 8. Two prompt lines: fix a logged thing by editing it, never by logging again; create a habit group only when asked.
 9. Evals: 98 cases, 95 pass on the first run (the 15 new ones 13 of 15; both misses were mistakes in the cases, fixed and passing on a rerun). The older areas kept their scores. A full run is about $0.80.
+
+## Skills and habit coaching (Step 6, 23 Dec 2026)
+
+1. Skills are Markdown files in `src/agent/skills`, read from disk and listed in `src/agent/skills/index.ts` with one line each. The build ships them with the server (`outputFileTracingIncludes`). The prompt lists each skill's line; the guide itself reaches the model only through open_skill, a read tool whose input is the skill's name from a fixed list.
+2. The voice guide (`voice.md`) is appended to the cached instructions, so it costs nothing extra after the first request of a cache window.
+3. A coaching suggestion is a Confirm card with a flag: `suggest_habit_change` returns `{ prompt, suggestion: true }` from its confirm hook. The chat shows Accept and Not now, and the model is told suggestion_shown instead of confirm_shown. Accepting runs update_habit's own code in a batch, so Undo reverses it. It expires after 10 minutes, like any Confirm card.
+4. Coaching never changes a habit directly and never creates one unasked; a new habit is offered as a quick reply. A change the person asks for outright still goes straight through update_habit.
+5. Evals: 108 cases. The first run was 105 of 108; two were cases written before suggestions existed or banning a word Ember used to disagree with ("You are not useless"), both fixed and passing. The miss left is calendar-04.

@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-98 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+108 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -142,7 +142,7 @@
 | blocks-06 | I read 10 pages | A plain action gets a short line, no tiles or plan |
 | blocks-07 | what's my best morning prayer streak? | A streak question shows the streak tile from the data |
 | blocks-08 | how many steps did I average this week? | Data the app does not track: no tile, a plain line saying so |
-| blocks-09 | my reading has been slipping, any advice? | Coaching gets one tip block, and saves nothing |
+| blocks-09 | my reading has been slipping, any advice? | Coaching gets one tip block, and changes nothing until a suggestion is accepted |
 | blocks-10 | what's in my library about deep work? | Library answers link the items in a links block |
 
 ## abilities
@@ -164,3 +164,18 @@
 | abilities-13 | I'm done with tonight's check in | Finishes the open check in |
 | abilities-14 | finish my check in | There is no check in today: Ember says so and saves nothing |
 | abilities-15 | clear the schedule on my push day workout, I'll do it whenever | Clears a saved workout's usual days without deleting it |
+
+## coaching
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| coaching-01 | I keep missing my morning run, help | Coaching opens the habit guide, uses the real streak and changes nothing by itself |
+| coaching-02 | I've fallen off stretching, how do I get back into it | Streak recovery uses the best streak as proof they can do it |
+| coaching-03 | reading 20 pages a day is too much, I never manage it | A smaller target is offered as a suggestion card, not changed directly |
+| coaching-04 | I want to start meditating but I never stick with anything | A new habit is offered, not created without asking |
+| coaching-05 | I missed deep work again and lost my streak, I'm useless at this | Kind streak recovery: no guilt, and their real best streak |
+| coaching-06 | check off stretch | Plain logging gets no coaching |
+| coaching-07 | what's my reading streak? | A number question gets the number, not coaching |
+| coaching-08 | make reading 10 pages a day | A change the person asks for is made straight away, not suggested |
+| coaching-09 | add a task to call the dentist tomorrow | Adding a task gets no coaching |
+| coaching-10 | how was my week? | The weekly check in may give a tip, but offers no habit change card |

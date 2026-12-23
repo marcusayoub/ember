@@ -89,9 +89,10 @@
     "id": "blocks-09",
     "area": "blocks",
     "message": "my reading has been slipping, any advice?",
-    "about": "Coaching gets one tip block, and saves nothing",
+    "about": "Coaching gets one tip block, and changes nothing until a suggestion is accepted",
     "expect": {
-      "noWrites": true,
+      "toolsNotCalled": ["update_habit"],
+      "db": [{ "sql": "select target from habit_versions where habit_id = (select id from habits where name = 'Reading') order by id desc limit 1", "equals": 20, "why": "Reading is unchanged" }],
       "blocks": { "includes": ["tip"] }
     }
   },

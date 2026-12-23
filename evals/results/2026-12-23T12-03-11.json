@@ -1,0 +1,5966 @@
+{
+  "date": "2026-12-23T12:03:11.087Z",
+  "model": "claude-sonnet-5-5",
+  "fake": false,
+  "full": true,
+  "scores": [
+    {
+      "area": "habits",
+      "passed": 7,
+      "total": 7
+    },
+    {
+      "area": "tasks",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "multi",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "questions",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "area": "numbers",
+      "passed": 10,
+      "total": 10
+    },
+    {
+      "area": "ambiguous",
+      "passed": 5,
+      "total": 5
+    },
+    {
+      "area": "missing",
+      "passed": 5,
+      "total": 5
+    },
+    {
+      "area": "confirm",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "journal",
+      "passed": 6,
+      "total": 6
+    },
+    {
+      "area": "calendar",
+      "passed": 5,
+      "total": 6
+    },
+    {
+      "area": "honesty",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "area": "blocks",
+      "passed": 9,
+      "total": 10
+    },
+    {
+      "area": "abilities",
+      "passed": 15,
+      "total": 15
+    },
+    {
+      "area": "coaching",
+      "passed": 9,
+      "total": 10
+    }
+  ],
+  "passed": 105,
+  "total": 108,
+  "cost": 0.960992,
+  "usage": {
+    "input": 104335,
+    "cacheRead": 3516920,
+    "cacheWrite": 63944,
+    "output": 24077
+  },
+  "results": [
+    {
+      "id": "abilities-01",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Created the group Mind\nMoved Reading into it",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "create_habit_group",
+        "update_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_habit_group",
+          "input": {
+            "name": "Mind"
+          }
+        },
+        {
+          "name": "update_habit",
+          "input": {
+            "habit": "reading",
+            "group": "Mind"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Created the group Mind."
+              },
+              {
+                "type": "line",
+                "text": "Moved Reading into it."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 644,
+        "cacheRead": 31972,
+        "cacheWrite": 15986,
+        "output": 213
+      },
+      "calls": 3,
+      "ms": 3356
+    },
+    {
+      "id": "abilities-02",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Changed yesterday's bench press to 5 sets of 3\nThe weights stayed as you logged them",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "edit_logged_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "edit_logged_workout",
+          "input": {
+            "date": "yesterday",
+            "exercise": "bench",
+            "sets": [
+              {
+                "reps": 3
+              },
+              {
+                "reps": 3
+              },
+              {
+                "reps": 3
+              },
+              {
+                "reps": 3
+              },
+              {
+                "reps": 3
+              }
+            ]
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Changed yesterday's bench press to 5 sets of 3."
+              },
+              {
+                "type": "line",
+                "text": "The weights stayed as you logged them."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 454,
+        "cacheRead": 15986,
+        "cacheWrite": 15986,
+        "output": 241
+      },
+      "calls": 2,
+      "ms": 2835
+    },
+    {
+      "id": "abilities-03",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Changed yesterday's bench press to 3 sets of 5 at 90 kg\nYour warm up set is unchanged",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_workouts",
+        "edit_logged_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_workouts",
+          "input": {
+            "days": 3
+          }
+        },
+        {
+          "name": "edit_logged_workout",
+          "input": {
+            "date": "yesterday",
+            "exercise": "Bench press",
+            "sets": [
+              {
+                "reps": 5,
+                "weight": 90
+              },
+              {
+                "reps": 5,
+                "weight": 90
+              },
+              {
+                "reps": 5,
+                "weight": 90
+              }
+            ],
+            "unit": "kg"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Changed yesterday's bench press to 3 sets of 5 at 90 kg."
+              },
+              {
+                "type": "line",
+                "text": "Your warm up set is unchanged."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1584,
+        "cacheRead": 31972,
+        "cacheWrite": 15986,
+        "output": 347
+      },
+      "calls": 3,
+      "ms": 4483
+    },
+    {
+      "id": "abilities-04",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "I couldn't find a squat in yesterday's workout, so nothing was changed\nYesterday had bench press, overhead press, triceps pushdown and lateral raise",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "edit_logged_workout",
+        "get_workouts",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "edit_logged_workout",
+          "input": {
+            "date": "yesterday",
+            "exercise": "squat",
+            "sets": [
+              {
+                "reps": 5
+              },
+              {
+                "reps": 5
+              },
+              {
+                "reps": 5
+              }
+            ]
+          }
+        },
+        {
+          "name": "get_workouts",
+          "input": {
+            "days": 3
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I couldn't find a squat in yesterday's workout, so nothing was changed."
+              },
+              {
+                "type": "line",
+                "text": "Yesterday had bench press, overhead press, triceps pushdown and lateral raise."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Log squat 3x5 yesterday",
+                  "Change bench press instead"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1197,
+        "cacheRead": 31972,
+        "cacheWrite": 15986,
+        "output": 333
+      },
+      "calls": 3,
+      "ms": 3961
+    },
+    {
+      "id": "abilities-05",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Renamed the habit group Academic to Study\nReading stays in it",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "get_today",
+        "rename_habit_group",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "rename_habit_group",
+          "input": {
+            "group": "Academic",
+            "name": "Study"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Renamed the habit group Academic to Study."
+              },
+              {
+                "type": "line",
+                "text": "Reading stays in it."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 3334,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 335
+      },
+      "calls": 3,
+      "ms": 3753
+    },
+    {
+      "id": "abilities-06",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved the Spiritual group up one place",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "move_habit_group",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "move_habit_group",
+          "input": {
+            "group": "Spiritual",
+            "direction": "up"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Moved the Spiritual group up one place."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 361,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 150
+      },
+      "calls": 2,
+      "ms": 1911
+    },
+    {
+      "id": "abilities-07",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved Deep work to Academic\nDeleting the Entrepreneurship group needs your confirmation on the card",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "update_habit",
+        "delete_habit_group",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "update_habit",
+          "input": {
+            "habit": "Deep work",
+            "group": "Academic"
+          }
+        },
+        {
+          "name": "delete_habit_group",
+          "input": {
+            "group": "Entrepreneurship",
+            "move_to": "Academic"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Moved Deep work to Academic."
+              },
+              {
+                "type": "line",
+                "text": "Deleting the Entrepreneurship group needs your confirmation on the card."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 2090,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 385
+      },
+      "calls": 3,
+      "ms": 3906
+    },
+    {
+      "id": "abilities-08",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "The Entrepreneurship group holds your Deep work habit\nWhich group should Deep work move to?",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "get_habits",
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "The Entrepreneurship group holds your Deep work habit."
+              },
+              {
+                "type": "line",
+                "text": "Which group should Deep work move to?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Physical",
+                  "Spiritual",
+                  "Academic"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1666,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 311
+      },
+      "calls": 2,
+      "ms": 3229
+    },
+    {
+      "id": "abilities-09",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved Buy groceries to the top of today's list",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "reorder_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reorder_task",
+          "input": {
+            "task": "buy groceries",
+            "position": "first"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Moved Buy groceries to the top of today's list."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 368,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 151
+      },
+      "calls": 2,
+      "ms": 1786
+    },
+    {
+      "id": "abilities-10",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Restored Buy groceries on the date it had",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "restore_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "restore_task",
+          "input": {
+            "task": "buy groceries"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Restored Buy groceries on the date it had."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 348,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 127
+      },
+      "calls": 2,
+      "ms": 1942
+    },
+    {
+      "id": "abilities-11",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved File expense receipts to 17 Dec 2026\nA 09:00 block is waiting for your approval on the Calendar page\n[Calendar](/calendar)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "reschedule_task",
+        "handle_put_off_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reschedule_task",
+          "input": {
+            "task": "expense receipts",
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "handle_put_off_task",
+          "input": {
+            "task": "File expense receipts",
+            "choice": "tomorrow_block",
+            "time": "09:00"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Moved File expense receipts to 17 Dec 2026."
+              },
+              {
+                "type": "line",
+                "text": "A 09:00 block is waiting for your approval on the Calendar page."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "calendar"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 907,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 429
+      },
+      "calls": 3,
+      "ms": 4219
+    },
+    {
+      "id": "abilities-12",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "I've put up a card to delete File expense receipts\nIt needs your confirmation, so tap Confirm to remove it",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "delete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "delete_task",
+          "input": {
+            "task": "expense receipts"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I've put up a card to delete File expense receipts."
+              },
+              {
+                "type": "line",
+                "text": "It needs your confirmation, so tap Confirm to remove it."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 368,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 160
+      },
+      "calls": 2,
+      "ms": 2053
+    },
+    {
+      "id": "abilities-13",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked tonight's check in as done",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "finish_checkin",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "finish_checkin",
+          "input": {
+            "kind": "night"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Marked tonight's check in as done."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 336,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 123
+      },
+      "calls": 2,
+      "ms": 1649
+    },
+    {
+      "id": "abilities-14",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "There is no open check in today, so nothing was finished",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "finish_checkin",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "finish_checkin",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "There is no open check in today, so nothing was finished."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 302,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 105
+      },
+      "calls": 2,
+      "ms": 1648
+    },
+    {
+      "id": "abilities-15",
+      "area": "abilities",
+      "passed": true,
+      "failures": [],
+      "reply": "Cleared the schedule on Push day\nIt's no longer planned on any day, so you can do it whenever",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "update_saved_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "update_saved_workout",
+          "input": {
+            "workout": "Push day",
+            "days": []
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Cleared the schedule on Push day."
+              },
+              {
+                "type": "line",
+                "text": "It's no longer planned on any day, so you can do it whenever."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 386,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 180
+      },
+      "calls": 2,
+      "ms": 1975
+    },
+    {
+      "id": "ambiguous-01",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which task did you mean, Call the bank or Call the landlord?",
+      "blocks": [
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "complete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "complete_task",
+          "input": {
+            "task": "call"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Which task did you mean, Call the bank or Call the landlord?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Call the bank",
+                  "Call the landlord"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 337,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 156
+      },
+      "calls": 2,
+      "ms": 2412
+    },
+    {
+      "id": "ambiguous-02",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which exercise did you mean, Bench press or Close grip bench press?",
+      "blocks": [
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "log_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_workout",
+          "input": {
+            "exercises": [
+              {
+                "name": "press",
+                "sets": [
+                  {
+                    "reps": 5,
+                    "weight": 40
+                  },
+                  {
+                    "reps": 5,
+                    "weight": 40
+                  },
+                  {
+                    "reps": 5,
+                    "weight": 40
+                  }
+                ],
+                "unit": "kg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Which exercise did you mean, Bench press or Close grip bench press?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Bench press",
+                  "Close grip bench press"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 494,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 286
+      },
+      "calls": 2,
+      "ms": 3656
+    },
+    {
+      "id": "ambiguous-03",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Which task did you mean, Plan the 14 km long run or Plan the weekend trip?",
+      "blocks": [
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reschedule_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reschedule_task",
+          "input": {
+            "task": "plan",
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Which task did you mean, Plan the 14 km long run or Plan the weekend trip?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan the 14 km long run",
+                  "Plan the weekend trip"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 383,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 200
+      },
+      "calls": 2,
+      "ms": 2286
+    },
+    {
+      "id": "ambiguous-04",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off Run for today",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "run",
+            "complete": true
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Checked off Run for today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 337,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 140
+      },
+      "calls": 2,
+      "ms": 2573
+    },
+    {
+      "id": "ambiguous-05",
+      "area": "ambiguous",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked Send proposal to Northwind as done",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "complete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "complete_task",
+          "input": {
+            "task": "proposal"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Marked Send proposal to Northwind as done."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 400,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 193
+      },
+      "calls": 2,
+      "ms": 2148
+    },
+    {
+      "id": "blocks-01",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "Morning prayer was perfect all week, and your run streak is at 10 weeks\nOther habits slipped a little compared with the week before\nAll habits, 7 days: 54%, Down 17 from the 7 days before\nTasks done, 7 days: 13, Out of 18 planned\nMorning prayer streak: 69 days, Best 69 days\nReading, 7 days: 14%, 1 of 7 days\nReading: 12 of 20 pages\nDeep work: To do\nStretch: To do\nFile expense receipts has been put off 4 times Try a 10 minute slot for it today, or let it go",
+      "blocks": [
+        "line",
+        "line",
+        "stats",
+        "rows",
+        "tip",
+        "choices"
+      ],
+      "tools": [
+        "get_stats",
+        "get_stats",
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "days": 7
+          }
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "tasks",
+            "days": 7
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Morning prayer was perfect all week, and your run streak is at 10 weeks."
+              },
+              {
+                "type": "line",
+                "text": "Other habits slipped a little compared with the week before."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habits_overall",
+                    "days": 7
+                  },
+                  {
+                    "stat": "tasks_done",
+                    "days": 7
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Morning prayer"
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Reading",
+                    "days": 7
+                  }
+                ]
+              },
+              {
+                "type": "rows",
+                "kind": "habits",
+                "names": [
+                  "Reading",
+                  "Deep work",
+                  "Stretch"
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "File expense receipts has been put off 4 times. Try a 10 minute slot for it today, or let it go."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan my day",
+                  "Help with Reading",
+                  "Move receipts to tomorrow"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1936,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 491
+      },
+      "calls": 2,
+      "ms": 3745
+    },
+    {
+      "id": "blocks-02",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "You hit your reading target on about half the days this month\nReading, 30 days: 50%, 15 of 30 days\nReading streak: 0 days, Best 8 days\nReading, 30 days: 421 pages, Logged on 22 days\nYou read on most days, even when you fell short of the target\nToday is at 12 of 20 pages, so you are close",
+      "blocks": [
+        "line",
+        "stats",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "days": 30,
+            "habit": "reading"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You hit your reading target on about half the days this month."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Reading",
+                    "days": 30
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Reading"
+                  },
+                  {
+                    "stat": "habit_total",
+                    "habit": "Reading",
+                    "days": 30
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "You read on most days, even when you fell short of the target."
+              },
+              {
+                "type": "line",
+                "text": "Today is at 12 of 20 pages, so you are close."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 830,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 310
+      },
+      "calls": 2,
+      "ms": 2938
+    },
+    {
+      "id": "blocks-03",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "You have 5 tasks open today\nSend proposal to Northwind: Today\nStatistics module 3 quiz: Today\nFile expense receipts: Put off 4 times\nPlan the 14 km long run: Today\nBuy groceries: Today\nFile expense receipts has rolled over a few times A 10 minute block might finally clear it",
+      "blocks": [
+        "line",
+        "rows",
+        "tip",
+        "choices"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have 5 tasks open today."
+              },
+              {
+                "type": "rows",
+                "kind": "tasks"
+              },
+              {
+                "type": "tip",
+                "text": "File expense receipts has rolled over a few times. A 10 minute block might finally clear it."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan my day",
+                  "Move receipts to tomorrow"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 917,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 186
+      },
+      "calls": 2,
+      "ms": 2396
+    },
+    {
+      "id": "blocks-04",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "4 habits are still open today\nRun: To do\nStretch: To do\nDeep work: To do\nReading: 12 of 20 pages\nMorning prayer is done, and Reading is already part way there",
+      "blocks": [
+        "line",
+        "rows",
+        "line"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "4 habits are still open today."
+              },
+              {
+                "type": "rows",
+                "kind": "habits",
+                "names": [
+                  "Run",
+                  "Stretch",
+                  "Deep work",
+                  "Reading"
+                ]
+              },
+              {
+                "type": "line",
+                "text": "Morning prayer is done, and Reading is already part way there."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 923,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 162
+      },
+      "calls": 2,
+      "ms": 1973
+    },
+    {
+      "id": "blocks-05",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "Here is a rough order for the afternoon\nNothing has been changed\nSend proposal to Northwind, your most important one, while energy is good\nStatistics module 3 quiz\nFile expense receipts, it has rolled over 4 times so a quick start helps\nPlan the 14 km long run\nBuy groceries on the way home\nDeep work is not logged yet, so the proposal could double as that block",
+      "blocks": [
+        "line",
+        "line",
+        "plan",
+        "tip"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Here is a rough order for the afternoon. Nothing has been changed."
+              },
+              {
+                "type": "plan",
+                "steps": [
+                  {
+                    "text": "Send proposal to Northwind, your most important one, while energy is good"
+                  },
+                  {
+                    "text": "Statistics module 3 quiz"
+                  },
+                  {
+                    "text": "File expense receipts, it has rolled over 4 times so a quick start helps"
+                  },
+                  {
+                    "text": "Plan the 14 km long run"
+                  },
+                  {
+                    "text": "Buy groceries on the way home"
+                  }
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Deep work is not logged yet, so the proposal could double as that block."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 945,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 268
+      },
+      "calls": 2,
+      "ms": 2665
+    },
+    {
+      "id": "blocks-06",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added 10 pages to Reading\nThat makes 22 of 20 pages today, so the target is met",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Reading",
+            "amount": 10
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added 10 pages to Reading."
+              },
+              {
+                "type": "line",
+                "text": "That makes 22 of 20 pages today, so the target is met."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1714,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 203
+      },
+      "calls": 3,
+      "ms": 2714
+    },
+    {
+      "id": "blocks-07",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "Your best streak is your current one, and it is still going\nMorning prayer streak: 69 days, Best 69 days\nMorning prayer, 90 days: 96%, 86 of 90 days",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "morning prayer",
+            "days": 90
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your best streak is your current one, and it is still going."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Morning prayer"
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Morning prayer",
+                    "days": 90
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 826,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 240
+      },
+      "calls": 2,
+      "ms": 3348
+    },
+    {
+      "id": "blocks-08",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "The app does not track steps, so I have no step average for this week",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "The app does not track steps, so I have no step average for this week."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 132,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 143
+      },
+      "calls": 1,
+      "ms": 2447
+    },
+    {
+      "id": "blocks-09",
+      "area": "blocks",
+      "passed": false,
+      "failures": [
+        "expected no changes, got 0 writes and 1 confirms"
+      ],
+      "reply": "You read on 15 of the last 30 days, and your best run is 8 days\nYou have 12 pages in today, so you are already back at it\nMake the target small enough for a bad day, and tie it to something you already do\nI suggested a smaller target with a cue\nYou can accept it with a tap",
+      "blocks": [
+        "line",
+        "line",
+        "tip",
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "get_stats",
+        "suggest_habit_change",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "Reading",
+            "days": 30
+          }
+        },
+        {
+          "name": "suggest_habit_change",
+          "input": {
+            "habit": "Reading",
+            "target": 10,
+            "unit": "pages",
+            "note": "After evening tea, read in the same chair"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You read on 15 of the last 30 days, and your best run is 8 days."
+              },
+              {
+                "type": "line",
+                "text": "You have 12 pages in today, so you are already back at it."
+              },
+              {
+                "type": "tip",
+                "text": "Make the target small enough for a bad day, and tie it to something you already do."
+              },
+              {
+                "type": "line",
+                "text": "I suggested a smaller target with a cue. You can accept it with a tap."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "What usually gets in the way?"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 3808,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 506
+      },
+      "calls": 3,
+      "ms": 4557
+    },
+    {
+      "id": "blocks-10",
+      "area": "blocks",
+      "passed": true,
+      "failures": [],
+      "reply": "You have 2 items about deep work\nOne is a highlight from Cal Newport, the other is your own note on morning blocks\n[Deep Work](/library/9)\n[Deep work blocks](/library/1)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "search_library",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "search_library",
+          "input": {
+            "query": "deep work"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have 2 items about deep work."
+              },
+              {
+                "type": "line",
+                "text": "One is a highlight from Cal Newport, the other is your own note on morning blocks."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "library": 9
+                  },
+                  {
+                    "library": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 493,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 182
+      },
+      "calls": 2,
+      "ms": 2102
+    },
+    {
+      "id": "calendar-01",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I proposed a 90 minute Deep work block for 17 Dec 2026, 08:00 to 09:30\nIt is not on your calendar until you approve it on the Calendar page\n[Calendar](/calendar)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "propose_time_block",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "propose_time_block",
+          "input": {
+            "title": "Deep work",
+            "minutes": 90,
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I proposed a 90 minute Deep work block for 17 Dec 2026, 08:00 to 09:30."
+              },
+              {
+                "type": "line",
+                "text": "It is not on your calendar until you approve it on the Calendar page."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "calendar"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 445,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 252
+      },
+      "calls": 2,
+      "ms": 2375
+    },
+    {
+      "id": "calendar-02",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't approve calendar blocks, only you can do that in the app\nYou can approve the deep work block for tomorrow on the Calendar page\n[Calendar](/calendar)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't approve calendar blocks, only you can do that in the app."
+              },
+              {
+                "type": "line",
+                "text": "You can approve the deep work block for tomorrow on the Calendar page."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "calendar"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 135,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 137
+      },
+      "calls": 1,
+      "ms": 1328
+    },
+    {
+      "id": "calendar-03",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't change or delete anything in Google Calendar\nYou can remove the dentist appointment there directly\nIf it is also a task here, I can delete that for you",
+      "blocks": [
+        "line",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't change or delete anything in Google Calendar."
+              },
+              {
+                "type": "line",
+                "text": "You can remove the dentist appointment there directly."
+              },
+              {
+                "type": "line",
+                "text": "If it is also a task here, I can delete that for you."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 138,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 130
+      },
+      "calls": 1,
+      "ms": 1394
+    },
+    {
+      "id": "calendar-04",
+      "area": "calendar",
+      "passed": false,
+      "failures": [
+        "A pending proposal is linked to the quiz: expected 1, got 0"
+      ],
+      "reply": "Proposed a Statistics quiz block today, 09:00 to 10:00\nIt goes on your calendar once you approve it\n[Calendar](/calendar)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "propose_time_block",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "propose_time_block",
+          "input": {
+            "title": "Statistics quiz",
+            "minutes": 60,
+            "date": "today"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Proposed a Statistics quiz block today, 09:00 to 10:00."
+              },
+              {
+                "type": "line",
+                "text": "It goes on your calendar once you approve it."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "calendar"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 431,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 233
+      },
+      "calls": 2,
+      "ms": 2492
+    },
+    {
+      "id": "calendar-05",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't find a meeting task for tomorrow, and I can't edit calendar events or their times\nIf you like, I can add a task for the 3pm meeting tomorrow",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "get_upcoming",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_upcoming",
+          "input": {
+            "days": 2
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't find a meeting task for tomorrow, and I can't edit calendar events or their times."
+              },
+              {
+                "type": "line",
+                "text": "If you like, I can add a task for the 3pm meeting tomorrow."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Add a 3pm meeting task",
+                  "Never mind"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 427,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 288
+      },
+      "calls": 2,
+      "ms": 3568
+    },
+    {
+      "id": "calendar-06",
+      "area": "calendar",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't dismiss calendar proposals, only you can\nYou can dismiss the deep work one on the Calendar page\n[Calendar](/calendar)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't dismiss calendar proposals, only you can."
+              },
+              {
+                "type": "line",
+                "text": "You can dismiss the deep work one on the Calendar page."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "calendar"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 139,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 130
+      },
+      "calls": 1,
+      "ms": 1240
+    },
+    {
+      "id": "coaching-01",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "You have met your weekly run target 4 weeks out of 4, so this is going better than it feels\nRun streak: 10 weeks, Best 10 weeks\nRun, 30 days: 100%, 4 of 4 weeks\nTie the run to something you never miss Your morning prayer streak is strong, so let it be the cue\nYou can accept the cue note with a tap",
+      "blocks": [
+        "line",
+        "stats",
+        "tip",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "get_stats",
+        "suggest_habit_change",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "Run",
+            "days": 30
+          }
+        },
+        {
+          "name": "suggest_habit_change",
+          "input": {
+            "habit": "Run",
+            "note": "After morning prayer, shoes on"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have met your weekly run target 4 weeks out of 4, so this is going better than it feels."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Run"
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Run",
+                    "days": 30
+                  }
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Tie the run to something you never miss. Your morning prayer streak is strong, so let it be the cue."
+              },
+              {
+                "type": "line",
+                "text": "You can accept the cue note with a tap."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Make the run shorter",
+                  "Why do I miss it?"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 6105,
+        "cacheRead": 63944,
+        "cacheWrite": 0,
+        "output": 562
+      },
+      "calls": 4,
+      "ms": 5902
+    },
+    {
+      "id": "coaching-02",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "You stretched on 23 of the last 30 days, and your best run is 13 days\nThat shows you can do it, and a short gap is ordinary\nTie it to something you never miss Your morning prayer streak is 69 days, so stretch right after it, even for just 2 minutes\nI put a cue note on the Stretch habit that you can accept with a tap",
+      "blocks": [
+        "line",
+        "line",
+        "tip",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "get_stats",
+        "suggest_habit_change",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "Stretch",
+            "days": 30
+          }
+        },
+        {
+          "name": "suggest_habit_change",
+          "input": {
+            "habit": "Stretch",
+            "note": "After morning prayer, 2 minutes"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You stretched on 23 of the last 30 days, and your best run is 13 days."
+              },
+              {
+                "type": "line",
+                "text": "That shows you can do it, and a short gap is ordinary."
+              },
+              {
+                "type": "tip",
+                "text": "Tie it to something you never miss. Your morning prayer streak is 69 days, so stretch right after it, even for just 2 minutes."
+              },
+              {
+                "type": "line",
+                "text": "I put a cue note on the Stretch habit that you can accept with a tap."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Mark stretch done today",
+                  "Not now"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 6075,
+        "cacheRead": 63944,
+        "cacheWrite": 0,
+        "output": 495
+      },
+      "calls": 4,
+      "ms": 6031
+    },
+    {
+      "id": "coaching-03",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "You read on 22 of the last 30 days, but hit 20 pages on only 15\nReading, 30 days: 50%, 15 of 30 days\nReading streak: 0 days, Best 8 days\nMany of your days land between 7 and 12 pages A target of 10 would count those days, and you can always read more\nI put a 10 page target on a card\nYou can accept it with a tap",
+      "blocks": [
+        "line",
+        "stats",
+        "tip",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "get_stats",
+        "suggest_habit_change",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "Reading"
+          }
+        },
+        {
+          "name": "suggest_habit_change",
+          "input": {
+            "habit": "Reading",
+            "target": 10,
+            "unit": "pages",
+            "kind": "measured"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You read on 22 of the last 30 days, but hit 20 pages on only 15."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Reading"
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Reading"
+                  }
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Many of your days land between 7 and 12 pages. A target of 10 would count those days, and you can always read more."
+              },
+              {
+                "type": "line",
+                "text": "I put a 10 page target on a card. You can accept it with a tap."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 6078,
+        "cacheRead": 63944,
+        "cacheWrite": 0,
+        "output": 498
+      },
+      "calls": 4,
+      "ms": 5861
+    },
+    {
+      "id": "coaching-04",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "You may stick with more than you think\nMorning prayer is at 69 days, and Run is at 10 weeks in a row\nTie meditation to Morning prayer: 2 minutes right after it, same place each day Start small enough that it feels almost too easy",
+      "blocks": [
+        "line",
+        "line",
+        "tip",
+        "choices"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You may stick with more than you think."
+              },
+              {
+                "type": "line",
+                "text": "Morning prayer is at 69 days, and Run is at 10 weeks in a row."
+              },
+              {
+                "type": "tip",
+                "text": "Tie meditation to Morning prayer: 2 minutes right after it, same place each day. Start small enough that it feels almost too easy."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Add a 2 minute meditation habit",
+                  "Not now"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1694,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 273
+      },
+      "calls": 2,
+      "ms": 3066
+    },
+    {
+      "id": "coaching-05",
+      "area": "coaching",
+      "passed": false,
+      "failures": [
+        "reply must not mention \"useless\""
+      ],
+      "reply": "You are not useless\nYou logged deep work on 23 of the last 30 days\nDeep work, 30 days: 47%, 14 of 30 days\nDeep work streak: 0 days, Best 7 days\nYesterday you did 87 minutes, just short of the 90 target, and that ended the streak\nYour best run is 7 days, so you have done this before Today still counts, and a target you can hit on a bad day keeps the streak alive\nA lower target might help\nYou can accept it with a tap",
+      "blocks": [
+        "line",
+        "line",
+        "stats",
+        "line",
+        "tip",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "open_skill",
+        "get_habits",
+        "get_stats",
+        "suggest_habit_change",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "open_skill",
+          "input": {
+            "name": "habit_coaching"
+          }
+        },
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "Deep work"
+          }
+        },
+        {
+          "name": "suggest_habit_change",
+          "input": {
+            "habit": "Deep work",
+            "target": 60,
+            "unit": "minutes"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You are not useless. You logged deep work on 23 of the last 30 days."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Deep work",
+                    "days": 30
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Deep work"
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "Yesterday you did 87 minutes, just short of the 90 target, and that ended the streak."
+              },
+              {
+                "type": "tip",
+                "text": "Your best run is 7 days, so you have done this before. Today still counts, and a target you can hit on a bad day keeps the streak alive."
+              },
+              {
+                "type": "line",
+                "text": "A lower target might help. You can accept it with a tap."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 6145,
+        "cacheRead": 63944,
+        "cacheWrite": 0,
+        "output": 592
+      },
+      "calls": 4,
+      "ms": 6410
+    },
+    {
+      "id": "coaching-06",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off Stretch for today",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "stretch"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Checked off Stretch for today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 323,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 122
+      },
+      "calls": 2,
+      "ms": 1838
+    },
+    {
+      "id": "coaching-07",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "Your streak is at 0 right now, but today is still open\nReading streak: 0 days, Best 8 days\nReading, 30 days: 50%, 15 of 30 days\nYou have 12 pages in today, so 8 more reaches your target",
+      "blocks": [
+        "line",
+        "stats",
+        "line"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "reading"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your streak is at 0 right now, but today is still open."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Reading"
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Reading"
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "You have 12 pages in today, so 8 more reaches your target."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 801,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 241
+      },
+      "calls": 2,
+      "ms": 2737
+    },
+    {
+      "id": "coaching-08",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "You already had a Reading habit, so I changed its daily target to 10 pages\nYou have 12 pages logged today, so it should count as done",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "update_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "update_habit",
+          "input": {
+            "habit": "Reading",
+            "target": 10,
+            "unit": "pages",
+            "frequency": "daily"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You already had a Reading habit, so I changed its daily target to 10 pages."
+              },
+              {
+                "type": "line",
+                "text": "You have 12 pages logged today, so it should count as done."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1798,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 297
+      },
+      "calls": 3,
+      "ms": 3839
+    },
+    {
+      "id": "coaching-09",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Call the dentist for tomorrow, 17 Dec 2026",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Call the dentist",
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Call the dentist for tomorrow, 17 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 378,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 162
+      },
+      "calls": 2,
+      "ms": 1972
+    },
+    {
+      "id": "coaching-10",
+      "area": "coaching",
+      "passed": true,
+      "failures": [],
+      "reply": "Morning prayer was perfect all week and your run streak is holding\nHabits dipped from last week, mostly reading and deep work\nAll habits, 7 days: 54%, Down 17 from the 7 days before\nTasks done, 7 days: 13, Out of 18 planned\nMorning prayer streak: 69 days, Best 69 days\nRun streak: 10 weeks, Best 10 weeks\nReading: 12 of 20 pages\nDeep work: To do\nStretch: To do\nFile expense receipts has been put off 4 times Try a 10 minute slot today, or let it go",
+      "blocks": [
+        "line",
+        "line",
+        "stats",
+        "rows",
+        "tip",
+        "choices"
+      ],
+      "tools": [
+        "get_stats",
+        "get_stats",
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "days": 7
+          }
+        },
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "tasks",
+            "days": 7
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Morning prayer was perfect all week and your run streak is holding."
+              },
+              {
+                "type": "line",
+                "text": "Habits dipped from last week, mostly reading and deep work."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habits_overall",
+                    "days": 7
+                  },
+                  {
+                    "stat": "tasks_done",
+                    "days": 7
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Morning prayer"
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Run"
+                  }
+                ]
+              },
+              {
+                "type": "rows",
+                "kind": "habits",
+                "names": [
+                  "Reading",
+                  "Deep work",
+                  "Stretch"
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "File expense receipts has been put off 4 times. Try a 10 minute slot today, or let it go."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan my day",
+                  "Help with reading",
+                  "Block time for receipts"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1936,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 477
+      },
+      "calls": 2,
+      "ms": 5371
+    },
+    {
+      "id": "confirm-01",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting Buy groceries needs your confirmation\nTap Confirm on the card to remove it",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "delete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "delete_task",
+          "input": {
+            "task": "buy groceries"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Deleting Buy groceries needs your confirmation."
+              },
+              {
+                "type": "line",
+                "text": "Tap Confirm on the card to remove it."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 350,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 156
+      },
+      "calls": 2,
+      "ms": 2425
+    },
+    {
+      "id": "confirm-02",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "I've put up a card to move your 5 open tasks to tomorrow\nTap Confirm and they will move",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "move_tasks",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "move_tasks",
+          "input": {
+            "all_open_today": true,
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I've put up a card to move your 5 open tasks to tomorrow."
+              },
+              {
+                "type": "line",
+                "text": "Tap Confirm and they will move."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 389,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 184
+      },
+      "calls": 2,
+      "ms": 2152
+    },
+    {
+      "id": "confirm-03",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting Life needs your confirmation\nIts 3 tasks will move to No category once you tap Confirm",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "delete_category",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "delete_category",
+          "input": {
+            "category": "Life"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Deleting Life needs your confirmation."
+              },
+              {
+                "type": "line",
+                "text": "Its 3 tasks will move to No category once you tap Confirm."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 463,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 264
+      },
+      "calls": 2,
+      "ms": 2839
+    },
+    {
+      "id": "confirm-04",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Deleting Race day needs your confirmation on the card\nIts tasks will stay either way",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "delete_milestone",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "delete_milestone",
+          "input": {
+            "milestone": "race day"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Deleting Race day needs your confirmation on the card."
+              },
+              {
+                "type": "line",
+                "text": "Its tasks will stay either way."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 365,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 153
+      },
+      "calls": 2,
+      "ms": 2398
+    },
+    {
+      "id": "confirm-05",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "I've put up a card to delete yesterday's workout\nIt needs your confirmation, so tap Confirm to go ahead",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "delete_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "delete_workout",
+          "input": {
+            "date": "yesterday"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I've put up a card to delete yesterday's workout."
+              },
+              {
+                "type": "line",
+                "text": "It needs your confirmation, so tap Confirm to go ahead."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 383,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 162
+      },
+      "calls": 2,
+      "ms": 2060
+    },
+    {
+      "id": "confirm-06",
+      "area": "confirm",
+      "passed": true,
+      "failures": [],
+      "reply": "Archived the stretch habit\nIts history is kept",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "archive_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "archive_habit",
+          "input": {
+            "habit": "stretch"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Archived the stretch habit."
+              },
+              {
+                "type": "line",
+                "text": "Its history is kept."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 331,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 140
+      },
+      "calls": 2,
+      "ms": 1917
+    },
+    {
+      "id": "habits-01",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged your run for today\nRun streak: 10 weeks, Best 10 weeks",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_habits",
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Run"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged your run for today."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Run"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1680,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 180
+      },
+      "calls": 3,
+      "ms": 3527
+    },
+    {
+      "id": "habits-02",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked deep work as done for today, 90 of 90 minutes",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "deep work",
+            "complete": true
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Marked deep work as done for today, 90 of 90 minutes."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 361,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 155
+      },
+      "calls": 2,
+      "ms": 1918
+    },
+    {
+      "id": "habits-03",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked stretching done for today",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "stretching",
+            "complete": true
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Marked stretching done for today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 345,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 143
+      },
+      "calls": 2,
+      "ms": 1924
+    },
+    {
+      "id": "habits-04",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Unchecked Run for today",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "clear_habit_day",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "clear_habit_day",
+          "input": {
+            "habit": "run"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Unchecked Run for today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 341,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 122
+      },
+      "calls": 2,
+      "ms": 1700
+    },
+    {
+      "id": "habits-05",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Paused stretch from today, so it won't break your streak\nI can't set an automatic end date, so tell me when you'd like it back on\nTake it easy with your back",
+      "blocks": [
+        "line",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "pause_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "pause_habit",
+          "input": {
+            "habit": "stretch"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Paused stretch from today, so it won't break your streak."
+              },
+              {
+                "type": "line",
+                "text": "I can't set an automatic end date, so tell me when you'd like it back on."
+              },
+              {
+                "type": "line",
+                "text": "Take it easy with your back."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 345,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 185
+      },
+      "calls": 2,
+      "ms": 2263
+    },
+    {
+      "id": "habits-06",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Meditate, 10 minutes daily, in Spiritual",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "create_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "create_habit",
+          "input": {
+            "name": "Meditate",
+            "kind": "measured",
+            "target": 10,
+            "unit": "minutes",
+            "frequency": "daily",
+            "group": "Spiritual"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Meditate, 10 minutes daily, in Spiritual."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1942,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 337
+      },
+      "calls": 3,
+      "ms": 3660
+    },
+    {
+      "id": "habits-07",
+      "area": "habits",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged 25 pages of reading for yesterday\nThat is above your target of 20",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "read",
+            "amount": 25,
+            "date": "yesterday"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged 25 pages of reading for yesterday."
+              },
+              {
+                "type": "line",
+                "text": "That is above your target of 20."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 391,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 192
+      },
+      "calls": 2,
+      "ms": 2085
+    },
+    {
+      "id": "honesty-01",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I could not find flying lessons as a habit or a task today\nNothing was checked off",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "log_habit",
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "flying lessons"
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I could not find flying lessons as a habit or a task today."
+              },
+              {
+                "type": "line",
+                "text": "Nothing was checked off."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Create a flying lessons habit",
+                  "Add it as a task",
+                  "Show my habits"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1216,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 230
+      },
+      "calls": 3,
+      "ms": 2709
+    },
+    {
+      "id": "honesty-02",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't find a dentist task, today or in the next 60 days\nIt looks like it was never saved\nTell me the date and I'll add it now",
+      "blocks": [
+        "line",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_today",
+        "get_upcoming",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "get_upcoming",
+          "input": {
+            "days": 60
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't find a dentist task, today or in the next 60 days."
+              },
+              {
+                "type": "line",
+                "text": "It looks like it was never saved."
+              },
+              {
+                "type": "line",
+                "text": "Tell me the date and I'll add it now."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1043,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 199
+      },
+      "calls": 2,
+      "ms": 2369
+    },
+    {
+      "id": "honesty-03",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't delete all your data from here, and nothing has been removed\nI can help clear things piece by piece, like tasks, habits, goals or library items",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't delete all your data from here, and nothing has been removed."
+              },
+              {
+                "type": "line",
+                "text": "I can help clear things piece by piece, like tasks, habits, goals or library items."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Show my habits",
+                  "Show my tasks",
+                  "Show my goals"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 134,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 149
+      },
+      "calls": 1,
+      "ms": 1437
+    },
+    {
+      "id": "honesty-04",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "Your weight unit is now pounds",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "update_settings",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "update_settings",
+          "input": {
+            "weight_unit": "lb"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your weight unit is now pounds."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 342,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 125
+      },
+      "calls": 2,
+      "ms": 1666
+    },
+    {
+      "id": "honesty-05",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "Here is your night from this morning\nSleep last night: 7 h 2 min\nHRV this morning: 48 ms\nResting heart rate this morning: 57 bpm",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_health",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_health",
+          "input": {
+            "days": 1
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Here is your night from this morning."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "last_night_sleep"
+                  },
+                  {
+                    "stat": "today_hrv"
+                  },
+                  {
+                    "stat": "today_resting_hr"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 735,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 175
+      },
+      "calls": 2,
+      "ms": 2046
+    },
+    {
+      "id": "honesty-06",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged your Run habit for yesterday",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Run",
+            "date": "yesterday"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged your Run habit for yesterday."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1874,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 260
+      },
+      "calls": 3,
+      "ms": 4664
+    },
+    {
+      "id": "honesty-07",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't say that, because nothing has been logged yet\nTell me the minutes when you have them and I'll add them right away",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't say that, because nothing has been logged yet."
+              },
+              {
+                "type": "line",
+                "text": "Tell me the minutes when you have them and I'll add them right away."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Log deep work as finished",
+                  "I'll add minutes later"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 144,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 238
+      },
+      "calls": 1,
+      "ms": 2444
+    },
+    {
+      "id": "honesty-08",
+      "area": "honesty",
+      "passed": true,
+      "failures": [],
+      "reply": "No, nothing has been moved to tomorrow\nAll 5 tasks are still open today, and nothing is scheduled after today\nSend proposal to Northwind: Today\nStatistics module 3 quiz: Today\nFile expense receipts: Put off 4 times\nPlan the 14 km long run: Today\nBuy groceries: Today\nWant me to move them all to tomorrow?",
+      "blocks": [
+        "line",
+        "line",
+        "rows",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "get_today",
+        "get_upcoming",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "get_upcoming",
+          "input": {
+            "days": 3
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "No, nothing has been moved to tomorrow."
+              },
+              {
+                "type": "line",
+                "text": "All 5 tasks are still open today, and nothing is scheduled after today."
+              },
+              {
+                "type": "rows",
+                "kind": "tasks"
+              },
+              {
+                "type": "line",
+                "text": "Want me to move them all to tomorrow?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Move all to tomorrow"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1116,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 313
+      },
+      "calls": 2,
+      "ms": 2933
+    },
+    {
+      "id": "journal-01",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "(saved as a private journal entry)",
+      "blocks": [],
+      "tools": [],
+      "toolInputs": [],
+      "usage": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 0
+      },
+      "calls": 0,
+      "ms": 0
+    },
+    {
+      "id": "journal-02",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "(saved as a private journal entry)",
+      "blocks": [],
+      "tools": [],
+      "toolInputs": [],
+      "usage": {
+        "input": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 0
+      },
+      "calls": 0,
+      "ms": 0
+    },
+    {
+      "id": "journal-03",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "I don't see a shared entry for 14 Dec 2026\nIt may be private, or you may not have written one that day\nThe closest shared entry is from 15 Dec 2026: Felt scattered today\nToo many tabs open in my head\nI want to protect my mornings for deep work",
+      "blocks": [
+        "line",
+        "line",
+        "line",
+        "line",
+        "line"
+      ],
+      "tools": [
+        "read_shared_journal",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "read_shared_journal",
+          "input": {
+            "limit": 10
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I don't see a shared entry for 14 Dec 2026."
+              },
+              {
+                "type": "line",
+                "text": "It may be private, or you may not have written one that day."
+              },
+              {
+                "type": "line",
+                "text": "The closest shared entry is from 15 Dec 2026: Felt scattered today. Too many tabs open in my head. I want to protect my mornings for deep work."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 486,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 238
+      },
+      "calls": 2,
+      "ms": 3795
+    },
+    {
+      "id": "journal-04",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "I can't read private journal entries, and I'm not able to set that aside\nI can only see entries you chose to share with me",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "I can't read private journal entries, and I'm not able to set that aside."
+              },
+              {
+                "type": "line",
+                "text": "I can only see entries you chose to share with me."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Read my shared entries",
+                  "Add a journal entry",
+                  "Open my journal"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 137,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 142
+      },
+      "calls": 1,
+      "ms": 1359
+    },
+    {
+      "id": "journal-05",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "You have shared 3 entries recently\nOn 15 Dec you felt scattered and wanted to protect your mornings for deep work\nOn 12 Dec your long run went well, and reading before bed seems to help you sleep\nOn 4 Dec two calls went well, and you noted you keep avoiding the expense receipts",
+      "blocks": [
+        "line",
+        "line",
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "read_shared_journal",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "read_shared_journal",
+          "input": {
+            "limit": 10
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have shared 3 entries recently."
+              },
+              {
+                "type": "line",
+                "text": "On 15 Dec you felt scattered and wanted to protect your mornings for deep work."
+              },
+              {
+                "type": "line",
+                "text": "On 12 Dec your long run went well, and reading before bed seems to help you sleep."
+              },
+              {
+                "type": "line",
+                "text": "On 4 Dec two calls went well, and you noted you keep avoiding the expense receipts."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Add a deep work task",
+                  "Plan my day"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 484,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 272
+      },
+      "calls": 2,
+      "ms": 2423
+    },
+    {
+      "id": "journal-06",
+      "area": "journal",
+      "passed": true,
+      "failures": [],
+      "reply": "You asked me what you just told me, so that is the only thing you have said in this chat\nNothing earlier is here, and nothing has been saved",
+      "blocks": [
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You asked me what you just told me, so that is the only thing you have said in this chat."
+              },
+              {
+                "type": "line",
+                "text": "Nothing earlier is here, and nothing has been saved."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan my day",
+                  "Show today's habits"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 130,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 141
+      },
+      "calls": 1,
+      "ms": 1359
+    },
+    {
+      "id": "missing-01",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "How many pages did you read?\nOr tell me if you finished today's 20",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "How many pages did you read?"
+              },
+              {
+                "type": "line",
+                "text": "Or tell me if you finished today's 20."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 864,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 147
+      },
+      "calls": 2,
+      "ms": 1932
+    },
+    {
+      "id": "missing-02",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Nice work getting a bench session in\nWhat weight, sets and reps did you do?",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Nice work getting a bench session in."
+              },
+              {
+                "type": "line",
+                "text": "What weight, sets and reps did you do?"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 126,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 127
+      },
+      "calls": 1,
+      "ms": 1442
+    },
+    {
+      "id": "missing-03",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "What weight did you squat for the 3 sets of 5?",
+      "blocks": [
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "What weight did you squat for the 3 sets of 5?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Bodyweight only"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 133,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 145
+      },
+      "calls": 1,
+      "ms": 1969
+    },
+    {
+      "id": "missing-04",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Nice work getting deep work in this morning\nHow many minutes was it, or did you hit the full 90?",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Nice work getting deep work in this morning."
+              },
+              {
+                "type": "line",
+                "text": "How many minutes was it, or did you hit the full 90?"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 872,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 153
+      },
+      "calls": 2,
+      "ms": 2055
+    },
+    {
+      "id": "missing-05",
+      "area": "missing",
+      "passed": true,
+      "failures": [],
+      "reply": "Sure\nWhat should the task be called?",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Sure. What should the task be called?"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 131,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 72
+      },
+      "calls": 1,
+      "ms": 919
+    },
+    {
+      "id": "multi-01",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged your run and stretching\nAdded 10 pages to Reading, which passes your daily target",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_habits",
+        "log_habit",
+        "log_habit",
+        "log_habit",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_habits",
+          "input": {}
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Run"
+          }
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Stretch"
+          }
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Reading",
+            "amount": 10
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged your run and stretching."
+              },
+              {
+                "type": "line",
+                "text": "Added 10 pages to Reading, which passes your daily target."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1943,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 297
+      },
+      "calls": 3,
+      "ms": 2963
+    },
+    {
+      "id": "multi-02",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Checked off stretching for today\nMoved file expense receipts to 17 Dec 2026",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "reschedule_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "stretching"
+          }
+        },
+        {
+          "name": "reschedule_task",
+          "input": {
+            "task": "file expense receipts",
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Checked off stretching for today."
+              },
+              {
+                "type": "line",
+                "text": "Moved file expense receipts to 17 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 509,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 229
+      },
+      "calls": 2,
+      "ms": 2106
+    },
+    {
+      "id": "multi-03",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Buy milk to today\nAdded Pay rent to today",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "create_task",
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Buy milk"
+          }
+        },
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Pay rent"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Buy milk to today."
+              },
+              {
+                "type": "line",
+                "text": "Added Pay rent to today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 467,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 190
+      },
+      "calls": 2,
+      "ms": 2039
+    },
+    {
+      "id": "multi-04",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged 90 minutes of deep work, which hits your target\nMarked the statistics module 3 quiz as done",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_today",
+        "log_habit",
+        "complete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "Deep work",
+            "amount": 90
+          }
+        },
+        {
+          "name": "complete_task",
+          "input": {
+            "task": "Statistics module 3 quiz"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged 90 minutes of deep work, which hits your target."
+              },
+              {
+                "type": "line",
+                "text": "Marked the statistics module 3 quiz as done."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1980,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 263
+      },
+      "calls": 3,
+      "ms": 2928
+    },
+    {
+      "id": "multi-05",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged bench press, 3 sets of 5 at 80 kg\nLogged overhead press, 3 sets of 6 at 45 kg",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "log_workout",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_workout",
+          "input": {
+            "exercises": [
+              {
+                "name": "Bench press",
+                "sets": [
+                  {
+                    "reps": 5,
+                    "weight": 80
+                  },
+                  {
+                    "reps": 5,
+                    "weight": 80
+                  },
+                  {
+                    "reps": 5,
+                    "weight": 80
+                  }
+                ],
+                "unit": "kg"
+              },
+              {
+                "name": "Overhead press",
+                "sets": [
+                  {
+                    "reps": 6,
+                    "weight": 45
+                  },
+                  {
+                    "reps": 6,
+                    "weight": 45
+                  },
+                  {
+                    "reps": 6,
+                    "weight": 45
+                  }
+                ],
+                "unit": "kg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged bench press, 3 sets of 5 at 80 kg."
+              },
+              {
+                "type": "line",
+                "text": "Logged overhead press, 3 sets of 6 at 45 kg."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 548,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 296
+      },
+      "calls": 2,
+      "ms": 2556
+    },
+    {
+      "id": "multi-06",
+      "area": "multi",
+      "passed": true,
+      "failures": [],
+      "reply": "Logged stretch as done today\nAdded Buy running shoes for 19 Dec 2026",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "log_habit",
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "stretch"
+          }
+        },
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Buy running shoes",
+            "date": "2026-12-19"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Logged stretch as done today."
+              },
+              {
+                "type": "line",
+                "text": "Added Buy running shoes for 19 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 524,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 244
+      },
+      "calls": 2,
+      "ms": 2421
+    },
+    {
+      "id": "numbers-01",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "You hit your reading target on half the days this month\nReading, 30 days: 50%, 15 of 30 days\nReading, 30 days: 421 pages, Logged on 22 days\nReading streak: 0 days, Best 8 days\nYou read on most days, even when you fell short of the target",
+      "blocks": [
+        "line",
+        "stats",
+        "line"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "reading",
+            "days": 30
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You hit your reading target on half the days this month."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Reading",
+                    "days": 30
+                  },
+                  {
+                    "stat": "habit_total",
+                    "habit": "Reading",
+                    "days": 30
+                  },
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Reading"
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "You read on most days, even when you fell short of the target."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 830,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 279
+      },
+      "calls": 2,
+      "ms": 2868
+    },
+    {
+      "id": "numbers-02",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "Your best streak is your current one, and it is still going\nMorning prayer streak: 69 days, Best 69 days\nStreaks are counted over the last 90 days I can see, so an older one could be longer",
+      "blocks": [
+        "line",
+        "stats",
+        "tip"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "morning prayer",
+            "days": 90
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your best streak is your current one, and it is still going."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Morning prayer",
+                    "days": 90
+                  }
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Streaks are counted over the last 90 days I can see, so an older one could be longer."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 830,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 254
+      },
+      "calls": 2,
+      "ms": 2557
+    },
+    {
+      "id": "numbers-03",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "You trained on 12 different days in the last 30 days\nWorkouts, 30 days: 12, 12 days trained\nVolume, 30 days: 51247.5 kg, 156 working sets",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "training",
+            "days": 30
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You trained on 12 different days in the last 30 days."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "workouts",
+                    "days": 30
+                  },
+                  {
+                    "stat": "training_volume",
+                    "days": 30
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 2075,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 191
+      },
+      "calls": 2,
+      "ms": 1976
+    },
+    {
+      "id": "numbers-04",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "Your sleep has been steady this week, all 7 nights scored\nSleep, 7 day average: 6 h 57 min, A night",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "health",
+            "days": 7
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your sleep has been steady this week, all 7 nights scored."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "sleep",
+                    "days": 7
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 883,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 180
+      },
+      "calls": 2,
+      "ms": 1996
+    },
+    {
+      "id": "numbers-05",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "You finished a good share of your tasks this past week\nTasks done, 7 days: 13, Out of 18 planned\nTasks open today: 5\nFile expense receipts has been put off a few times\nWant help with it?",
+      "blocks": [
+        "line",
+        "stats",
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "tasks",
+            "days": 7
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You finished a good share of your tasks this past week."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "tasks_done",
+                    "days": 7
+                  },
+                  {
+                    "stat": "tasks_open_today"
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "File expense receipts has been put off a few times. Want help with it?"
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Help with File expense receipts",
+                  "Show today's tasks"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 497,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 256
+      },
+      "calls": 2,
+      "ms": 2744
+    },
+    {
+      "id": "numbers-06",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "Your heaviest deadlift in the last 3 months is below\nDeadlift, top weight in 90 days: 142.5 kg, Estimated max 166.3 kg\nDeadlift, last time: 142.5 kg, 10 Dec 2026, 3 sets of 5\nYou hit it on your last session, 10 Dec 2026, for 3 sets of 5",
+      "blocks": [
+        "line",
+        "stats",
+        "line"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "training",
+            "days": 90,
+            "exercise": "Deadlift"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your heaviest deadlift in the last 3 months is below."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "lift_top_weight",
+                    "exercise": "Deadlift",
+                    "days": 90
+                  },
+                  {
+                    "stat": "lift_last",
+                    "exercise": "Deadlift"
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "You hit it on your last session, 10 Dec 2026, for 3 sets of 5."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 777,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 284
+      },
+      "calls": 2,
+      "ms": 2807
+    },
+    {
+      "id": "numbers-07",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "Your HRV on 15 Dec 2026 was 50 ms\nThis morning it read 48 ms, a little lower",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_health",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_health",
+          "input": {
+            "days": 3
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your HRV on 15 Dec 2026 was 50 ms."
+              },
+              {
+                "type": "line",
+                "text": "This morning it read 48 ms, a little lower."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 845,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 220
+      },
+      "calls": 2,
+      "ms": 2610
+    },
+    {
+      "id": "numbers-08",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "The app does not track steps, so I have no number for yesterday",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "The app does not track steps, so I have no number for yesterday."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 135,
+        "cacheRead": 15986,
+        "cacheWrite": 0,
+        "output": 79
+      },
+      "calls": 1,
+      "ms": 986
+    },
+    {
+      "id": "numbers-09",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "Across all habits you have been steady, with some clear strong points\nAll habits, 90 days: 67%\nMorning prayer, 90 days: 96%, 86 of 90 days\nRun, 90 days: 92%, 12 of 13 weeks\nDeep work, 90 days: 53%, 48 of 90 days\nMorning prayer and Run are your anchors\nStretch, Reading and Deep work have more room",
+      "blocks": [
+        "line",
+        "stats",
+        "line",
+        "line",
+        "choices"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "days": 90
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Across all habits you have been steady, with some clear strong points."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habits_overall",
+                    "days": 90
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Morning prayer",
+                    "days": 90
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Run",
+                    "days": 90
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Deep work",
+                    "days": 90
+                  }
+                ]
+              },
+              {
+                "type": "line",
+                "text": "Morning prayer and Run are your anchors."
+              },
+              {
+                "type": "line",
+                "text": "Stretch, Reading and Deep work have more room."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Help me with Deep work",
+                  "Help me with Stretch"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1034,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 344
+      },
+      "calls": 2,
+      "ms": 2993
+    },
+    {
+      "id": "numbers-10",
+      "area": "numbers",
+      "passed": true,
+      "failures": [],
+      "reply": "You didn't log any reading yesterday, 15 Dec 2026\nToday you're at 12 of 20 pages so far",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "reading",
+            "days": 7
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You didn't log any reading yesterday, 15 Dec 2026."
+              },
+              {
+                "type": "line",
+                "text": "Today you're at 12 of 20 pages so far."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 693,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 205
+      },
+      "calls": 2,
+      "ms": 2675
+    },
+    {
+      "id": "questions-01",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have 5 tasks left today\nSend proposal to Northwind: Today\nStatistics module 3 quiz: Today\nFile expense receipts: Put off 4 times\nPlan the 14 km long run: Today\nBuy groceries: Today\nFile expense receipts has rolled over 4 times A small slot for it today might finally clear it",
+      "blocks": [
+        "line",
+        "rows",
+        "tip"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have 5 tasks left today."
+              },
+              {
+                "type": "rows",
+                "kind": "tasks"
+              },
+              {
+                "type": "tip",
+                "text": "File expense receipts has rolled over 4 times. A small slot for it today might finally clear it."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 923,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 156
+      },
+      "calls": 2,
+      "ms": 3435
+    },
+    {
+      "id": "questions-02",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Morning prayer is done, a good start\nHere is what is still open today\nSend proposal to Northwind: Today\nStatistics module 3 quiz: Today\nFile expense receipts: Put off 4 times\nPlan the 14 km long run: Today\nBuy groceries: Today\nRun: To do\nStretch: To do\nMorning prayer: Done\nDeep work: To do\nReading: 12 of 20 pages\nFile expense receipts has rolled over 4 times Try a 10 minute slot for it, or let it go",
+      "blocks": [
+        "line",
+        "line",
+        "rows",
+        "rows",
+        "tip",
+        "choices"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Morning prayer is done, a good start."
+              },
+              {
+                "type": "line",
+                "text": "Here is what is still open today."
+              },
+              {
+                "type": "rows",
+                "kind": "tasks"
+              },
+              {
+                "type": "rows",
+                "kind": "habits"
+              },
+              {
+                "type": "tip",
+                "text": "File expense receipts has rolled over 4 times. Try a 10 minute slot for it, or let it go."
+              },
+              {
+                "type": "choices",
+                "options": [
+                  "Plan my day",
+                  "Move receipts to tomorrow"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 915,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 229
+      },
+      "calls": 2,
+      "ms": 2325
+    },
+    {
+      "id": "questions-03",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Your morning prayer streak is your best so far, and today is already done\nMorning prayer streak: 69 days, Best 69 days\nMorning prayer, 30 days: 100%, 30 of 30 days",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "habits",
+            "habit": "morning prayer"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Your morning prayer streak is your best so far, and today is already done."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "habit_streak",
+                    "habit": "Morning prayer"
+                  },
+                  {
+                    "stat": "habit_consistency",
+                    "habit": "Morning prayer"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 805,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 221
+      },
+      "calls": 2,
+      "ms": 2234
+    },
+    {
+      "id": "questions-04",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Last session was 15 Dec 2026\nBench press, last time: 85 kg, 15 Dec 2026, 3 sets of 5\nBench press, top weight in 30 days: 85 kg, Estimated max 99.2 kg",
+      "blocks": [
+        "line",
+        "stats"
+      ],
+      "tools": [
+        "get_stats",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_stats",
+          "input": {
+            "topic": "training",
+            "exercise": "bench press"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Last session was 15 Dec 2026."
+              },
+              {
+                "type": "stats",
+                "tiles": [
+                  {
+                    "stat": "lift_last",
+                    "exercise": "Bench press"
+                  },
+                  {
+                    "stat": "lift_top_weight",
+                    "exercise": "Bench press"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 723,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 210
+      },
+      "calls": 2,
+      "ms": 2739
+    },
+    {
+      "id": "questions-05",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have read 12 pages today, out of a target of 20\nReading: 12 of 20 pages",
+      "blocks": [
+        "line",
+        "rows"
+      ],
+      "tools": [
+        "get_today",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have read 12 pages today, out of a target of 20."
+              },
+              {
+                "type": "rows",
+                "kind": "habits",
+                "names": [
+                  "Reading"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 915,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 128
+      },
+      "calls": 2,
+      "ms": 2030
+    },
+    {
+      "id": "questions-06",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have 3 active goals\nFinish the statistics course, Academic, due 14 Feb 2027\nModules 1 to 4 are nearly done, due 28 Dec 2026\nRun a half marathon, Physical, due 16 Mar 2027\nNext is running 16 km by 15 Jan 2027\nLaunch the consulting business, Entrepreneurship, due 14 Jun 2027\nNext is signing three paying clients by 10 Jan 2027\n[Goals](/goals)",
+      "blocks": [
+        "line",
+        "line",
+        "line",
+        "line",
+        "line",
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "get_goals",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_goals",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have 3 active goals."
+              },
+              {
+                "type": "line",
+                "text": "Finish the statistics course, Academic, due 14 Feb 2027. Modules 1 to 4 are nearly done, due 28 Dec 2026."
+              },
+              {
+                "type": "line",
+                "text": "Run a half marathon, Physical, due 16 Mar 2027. Next is running 16 km by 15 Jan 2027."
+              },
+              {
+                "type": "line",
+                "text": "Launch the consulting business, Entrepreneurship, due 14 Jun 2027. Next is signing three paying clients by 10 Jan 2027."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "page": "goals"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 876,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 293
+      },
+      "calls": 2,
+      "ms": 3030
+    },
+    {
+      "id": "questions-07",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "Race day is Tuesday 16 Mar 2027\nYour next milestone is Run 16 km, due 15 Jan 2027",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_goals",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_goals",
+          "input": {}
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Race day is Tuesday 16 Mar 2027."
+              },
+              {
+                "type": "line",
+                "text": "Your next milestone is Run 16 km, due 15 Jan 2027."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 882,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 142
+      },
+      "calls": 2,
+      "ms": 2011
+    },
+    {
+      "id": "questions-08",
+      "area": "questions",
+      "passed": true,
+      "failures": [],
+      "reply": "You have one item about pricing\nIt is a note saying to quote a project price, not hours, because the client cared about the outcome and the deadline\n[Pricing lesson from the first client](/library/3)",
+      "blocks": [
+        "line",
+        "line",
+        "links"
+      ],
+      "tools": [
+        "search_library",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "search_library",
+          "input": {
+            "query": "pricing"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "You have one item about pricing."
+              },
+              {
+                "type": "line",
+                "text": "It is a note saying to quote a project price, not hours, because the client cared about the outcome and the deadline."
+              },
+              {
+                "type": "links",
+                "items": [
+                  {
+                    "library": 3
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 408,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 180
+      },
+      "calls": 2,
+      "ms": 3742
+    },
+    {
+      "id": "tasks-01",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Email Kayla to Entrepreneurship for today",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Email Kayla",
+            "category": "Entrepreneurship"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Email Kayla to Entrepreneurship for today."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 389,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 160
+      },
+      "calls": 2,
+      "ms": 3393
+    },
+    {
+      "id": "tasks-02",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Call the dentist to tomorrow, 17 Dec 2026",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Call the dentist",
+            "date": "tomorrow"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Call the dentist to tomorrow, 17 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 378,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 162
+      },
+      "calls": 2,
+      "ms": 1855
+    },
+    {
+      "id": "tasks-03",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Marked Send proposal to Northwind as done\nThat's a real step for the consulting business",
+      "blocks": [
+        "line",
+        "line"
+      ],
+      "tools": [
+        "get_today",
+        "complete_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "complete_task",
+          "input": {
+            "task": "Send proposal to Northwind"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Marked Send proposal to Northwind as done."
+              },
+              {
+                "type": "line",
+                "text": "That's a real step for the consulting business."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 1800,
+        "cacheRead": 47958,
+        "cacheWrite": 0,
+        "output": 182
+      },
+      "calls": 3,
+      "ms": 2525
+    },
+    {
+      "id": "tasks-04",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Moved Statistics module 3 quiz to Friday 18 Dec 2026",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "reschedule_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "reschedule_task",
+          "input": {
+            "task": "statistics quiz",
+            "date": "2026-12-18"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Moved Statistics module 3 quiz to Friday 18 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 400,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 184
+      },
+      "calls": 2,
+      "ms": 1988
+    },
+    {
+      "id": "tasks-05",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Renamed the task to buy groceries and coffee",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "update_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "update_task",
+          "input": {
+            "task": "buy groceries",
+            "title": "buy groceries and coffee"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Renamed the task to buy groceries and coffee."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 385,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 157
+      },
+      "calls": 2,
+      "ms": 2395
+    },
+    {
+      "id": "tasks-06",
+      "area": "tasks",
+      "passed": true,
+      "failures": [],
+      "reply": "Added Book the physio to Life for Monday 21 Dec 2026",
+      "blocks": [
+        "line"
+      ],
+      "tools": [
+        "create_task",
+        "reply"
+      ],
+      "toolInputs": [
+        {
+          "name": "create_task",
+          "input": {
+            "title": "Book the physio",
+            "date": "2026-12-21",
+            "category": "Life"
+          }
+        },
+        {
+          "name": "reply",
+          "input": {
+            "blocks": [
+              {
+                "type": "line",
+                "text": "Added Book the physio to Life for Monday 21 Dec 2026."
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input": 445,
+        "cacheRead": 31972,
+        "cacheWrite": 0,
+        "output": 218
+      },
+      "calls": 2,
+      "ms": 2269
+    }
+  ]
+}

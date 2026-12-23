@@ -37,7 +37,7 @@ interface AgentResult {
   /** Older servers send only saved. */
   cards?: ActionCard[];
   questions: string[];
-  confirms: Array<{ id: number; prompt: string }>;
+  confirms: Array<{ id: number; prompt: string; suggestion?: boolean }>;
   reply: string;
   /** Older servers send only reply. */
   blocks?: ReplyBlock[];
@@ -68,6 +68,8 @@ type Msg =
       kind: "confirm";
       pendingId: number;
       prompt: string;
+      /** A coaching suggestion: Accept and Not now. Older saved chats have no flag. */
+      suggestion?: boolean;
       status: "open" | "busy" | "done" | "cancelled" | "expired";
       summary?: string;
       card?: ActionCard;
@@ -103,7 +105,7 @@ function loadMessages(): Msg[] {
 function emberText(m: Exclude<Msg, { role: "user" }>): string {
   if (m.kind === "reply") return [...m.saved, ...m.questions, m.saved.length || m.questions.length ? "" : m.reply].filter(Boolean).join("\n");
   if (m.kind === "confirm") {
-    const outcome = m.status === "done" ? (m.summary ?? copy.ember.confirmed) : m.status === "cancelled" ? copy.ember.cancelled : m.status === "expired" ? copy.ember.confirmExpired : "";
+    const outcome = m.status === "done" ? (m.summary ?? copy.ember.confirmed) : m.status === "cancelled" ? (m.suggestion ? copy.ember.suggestionDeclined : copy.ember.cancelled) : m.status === "expired" ? copy.ember.confirmExpired : "";
     return [m.prompt, outcome].filter(Boolean).join("\n");
   }
   return "";
@@ -287,6 +289,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
           kind: "confirm",
           pendingId: c.id,
           prompt: c.prompt,
+          ...(c.suggestion ? { suggestion: true } : {}),
           status: "open",
         });
       if (r.batchId) router.refresh();
@@ -752,15 +755,15 @@ function Message({
         {!settled && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="min-h-11 rounded-pill molten px-4 label disabled:opacity-40" disabled={m.status === "busy"} onClick={() => onDecide(m, "confirm")}>
-              {copy.ember.confirmButton}
+              {m.suggestion ? copy.ember.acceptButton : copy.ember.confirmButton}
             </button>
             <button type="button" className={smallButton} disabled={m.status === "busy"} onClick={() => onDecide(m, "cancel")}>
-              {copy.ember.cancelButton}
+              {m.suggestion ? copy.ember.notNowButton : copy.ember.cancelButton}
             </button>
           </div>
         )}
         {m.status === "done" && <ActionCards cards={[m.card ?? cardFromLine(m.summary ?? copy.ember.confirmed)]} undone={Boolean(m.undo)} onNavigate={onNavigate} />}
-        {m.status === "cancelled" && <p className="text-small text-muted">{copy.ember.cancelled}</p>}
+        {m.status === "cancelled" && <p className="text-small text-muted">{m.suggestion ? copy.ember.suggestionDeclined : copy.ember.cancelled}</p>}
         {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
         <UndoNote undo={m.undo} skipped={m.skipped} />
         {m.status === "done" && m.batchId && !m.undo && <UndoButton onClick={() => onUndo(m.id, m.batchId as number)} />}
