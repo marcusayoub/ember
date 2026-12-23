@@ -484,6 +484,7 @@ export const copy = {
     name: "Ember",
     open: "Open Ember",
     /** Ember's look at each heat, for screen readers and the preview page. */
+    onFire: "On fire",
     states: { sleepy: "Sleepy", warm: "Warm", glowing: "Glowing", blazing: "Blazing" },
     close: "Close",
     newChat: "New chat",
@@ -586,6 +587,7 @@ export const copy = {
     title: "Ember",
     close: "Close Ember",
     talk: "Talk to Ember",
+    tap: "Tap Ember",
     leftToday: (left: number, due: number) => (due === 0 ? "No habits due today" : left === 0 ? "All of today's habits are done" : left === 1 ? "1 habit left today" : `${left} habits left today`),
     more: "Last 7 days",
     weekTitle: "Last 7 days",

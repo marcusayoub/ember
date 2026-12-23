@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { EmberReaction } from "@/components/ember/emberEngine";
 
 /**
  * A small link between the chat (EmberChat, in the app layout) and the Ember page, which do not share a parent:
@@ -81,14 +82,14 @@ export function clearEmberOrigin(): void {
  * While the Ember page loads, its loading screen holds Ember where the button was, at the button's heat, over a dark
  * background. The page then grows Ember from there without fading the background in a second time.
  */
-let heatHint = 0;
+let heatHint = { heat: 0, onFire: false };
 let loadingShown = false;
 
-export function setEmberHeatHint(heat: number): void {
-  heatHint = heat;
+export function setEmberHeatHint(heat: number, onFire: boolean): void {
+  heatHint = { heat, onFire };
 }
 
-export function emberHeatHint(): number {
+export function emberHeatHint(): { heat: number; onFire: boolean } {
   return heatHint;
 }
 
@@ -101,4 +102,51 @@ export function takeEmberLoadingShown(): boolean {
   const shown = loadingShown;
   loadingShown = false;
   return shown;
+}
+
+/** A tiny observable value, for the flags the chat shares with the Ember page. */
+function flag(initial: boolean) {
+  let value = initial;
+  const subs = new Set<() => void>();
+  return {
+    set(next: boolean) {
+      if (next === value) return;
+      value = next;
+      for (const l of subs) l();
+    },
+    use(): boolean {
+      return useSyncExternalStore(
+        (l) => {
+          subs.add(l);
+          return () => subs.delete(l);
+        },
+        () => value,
+        () => initial,
+      );
+    },
+  };
+}
+
+/** Ember is writing a reply (or one just landed): the talking mouth. */
+const talking = flag(false);
+export const setEmberTalking = talking.set;
+export const useEmberTalking = talking.use;
+
+/** The chat panel is open, covering what is behind it, so Embers there can pause. */
+const chatOpen = flag(false);
+export const setEmberChatOpen = chatOpen.set;
+export const useEmberChatOpen = chatOpen.use;
+
+/** Reactions to the user's habits, played by every live Ember on screen. */
+const reactionSubs = new Set<(kind: EmberReaction) => void>();
+
+export function emitEmberReaction(kind: EmberReaction): void {
+  for (const l of reactionSubs) l(kind);
+}
+
+export function subscribeEmberReactions(fn: (kind: EmberReaction) => void): () => void {
+  reactionSubs.add(fn);
+  return () => {
+    reactionSubs.delete(fn);
+  };
 }

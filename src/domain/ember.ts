@@ -78,3 +78,11 @@ export function emberGainForOneMore(
   const after = days.filter((d) => d.date !== today).concat({ date: today, pct: ((done + 1) / due) * 100 });
   return Math.max(0, emberHeat(after, today) - emberHeat(days, today));
 }
+
+/**
+ * Ember is on fire when every habit due today is done, or the heat reaches 100. It is worked out from today's logs,
+ * never stored, so it lasts until the day ends or a habit is unchecked.
+ */
+export function emberOnFire({ heat, due, left }: { heat: number; due: number; left: number }): boolean {
+  return clampHeat(heat) >= 100 || (due > 0 && left === 0);
+}

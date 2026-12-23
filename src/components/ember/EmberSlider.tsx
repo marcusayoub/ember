@@ -2,17 +2,19 @@
 
 import { useId, useState } from "react";
 import { copy } from "@/copy";
-import { emberState } from "@/domain/ember";
+import { emberOnFire, emberState } from "@/domain/ember";
 import { Ember } from "./Ember";
 
-/** One large Ember driven by a heat slider, to see each look and the fade between them. Changes nothing saved. */
+/** The campfire Ember driven by a heat slider, to see each look and the fire at 100. Changes nothing saved. */
 export function EmberSlider({ start }: { start: number }) {
   const [heat, setHeat] = useState(start);
   const id = useId();
-  const stateName = copy.ember.states[emberState(heat)];
+  // Heat 100 is on fire, as on the Ember page.
+  const onFire = emberOnFire({ heat, due: 0, left: 0 });
+  const stateName = onFire ? copy.ember.onFire : copy.ember.states[emberState(heat)];
   return (
     <div className="flex flex-col items-center gap-4">
-      <Ember heat={heat} size={240} />
+      <Ember variant="campfire" live heat={heat} onFire={onFire} size={200} onTap={() => {}} tapLabel={copy.emberPage.tap} />
       <div className="flex w-full max-w-sm flex-col gap-2">
         <div className="flex items-baseline justify-between">
           <label htmlFor={id} className="label text-muted">

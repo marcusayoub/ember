@@ -11,7 +11,8 @@ import { Ember } from "@/components/ember/Ember";
 import { emberState } from "@/domain/ember";
 import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pendingAudio";
 import { reducedMotion } from "@/components/ui/motion";
-import { registerEmberChatOpener, saveEmberOrigin, setEmberChatStatus, setEmberHeatHint } from "./emberChatStore";
+import { emitEmberReaction, registerEmberChatOpener, saveEmberOrigin, setEmberChatOpen, setEmberChatStatus, setEmberHeatHint, setEmberTalking } from "./emberChatStore";
+import type { EmberStatus } from "@/server/services/habits";
 
 /**
  * Saved chats live under this key, and the assistant's messages in them carry role "marco": both come from when the
@@ -128,7 +129,8 @@ const post = (url: string, body: unknown) =>
  * Ember: a small round button showing Ember at today's heat, which opens a chat panel, full screen on a phone and a
  * side panel on wider screens.
  */
-export function EmberChat({ heat }: { heat: number }) {
+export function EmberChat({ status }: { status: EmberStatus }) {
+  const { heat, onFire } = status;
   const router = useRouter();
   const onEmberPage = usePathname() === EMBER_PAGE;
   const [open, setOpen] = useState(false);
@@ -138,7 +140,7 @@ export function EmberChat({ heat }: { heat: number }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const emberRef = useRef<HTMLSpanElement>(null);
+  const emberRef = useRef<HTMLElement>(null);
   // Where focus goes when the panel closes, when something other than the round button opened it.
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -523,7 +525,19 @@ export function EmberChat({ heat }: { heat: number }) {
   const busy = phase !== "idle";
   const buttonState: "idle" | "thinking" | "done" = phase === "thinking" || phase === "transcribing" ? "thinking" : unread || flash ? "done" : "idle";
   useEffect(() => setEmberChatStatus(buttonState), [buttonState]);
-  useEffect(() => setEmberHeatHint(heat), [heat]);
+  useEffect(() => setEmberHeatHint(heat, onFire), [heat, onFire]);
+  useEffect(() => setEmberChatOpen(open), [open]);
+  // The talking mouth: while Ember writes a reply, and for the moment after one lands.
+  const talking = phase === "thinking" || flash > 0;
+  useEffect(() => setEmberTalking(talking), [talking]);
+  // A habit ticked anywhere refreshes the layout: one more done is the habit reaction, the last one is all done.
+  const lastStatus = useRef<EmberStatus | null>(null);
+  useEffect(() => {
+    const prev = lastStatus.current;
+    lastStatus.current = status;
+    if (prev && status.done > prev.done) emitEmberReaction(status.onFire && !prev.onFire ? "done" : "habit");
+  }, [status]);
+  const stateName = onFire ? copy.ember.onFire : copy.ember.states[emberState(heat)];
   // A reply that landed while the chat was closed: straight into the chat. Otherwise the button opens the Ember page,
   // which grows out of the button.
   const onButton = () => {
@@ -552,9 +566,9 @@ export function EmberChat({ heat }: { heat: number }) {
           )}
         >
           {/* Ember is about 90% of its box tall: a 64 px box makes it about 58 px tall inside the 68 px circle. */}
-          <Ember ref={emberRef} heat={heat} size={64} busy={buttonState === "thinking"} className="pointer-events-none" />
+          <Ember ref={emberRef} variant="button" live heat={heat} onFire={onFire} talking={talking} paused={open} size={64} className="pointer-events-none" />
           <span className="sr-only">
-            {copy.ember.open}, {copy.ember.states[emberState(heat)]}
+            {copy.ember.open}, {stateName}
             {buttonState === "thinking" ? `, ${copy.ember.stateThinking}` : buttonState === "done" ? `, ${copy.ember.stateDone}` : ""}
           </span>
         </button>
@@ -575,7 +589,7 @@ export function EmberChat({ heat }: { heat: number }) {
               className="panel-in absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:left-auto sm:w-[420px] sm:border-l sm:border-line"
             >
               <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
-                <Ember heat={heat} size={40} busy={phase === "thinking" || phase === "transcribing"} />
+                <Ember variant="button" live heat={heat} onFire={onFire} talking={talking} size={40} />
                 <h2 className="flex-1 text-heading text-text">{copy.ember.name}</h2>
                 <button type="button" onClick={() => setMessages([])} disabled={busy || messages.length === 0} className="h-11 rounded-pill px-3 label text-muted hover:text-text disabled:opacity-40">
                   {copy.ember.newChat}

@@ -22,7 +22,7 @@ export default function EmberLoading() {
       <div ref={bgRef} className="absolute inset-0 bg-bg" />
       {origin && (
         <div className="absolute" style={{ left: origin.x, top: origin.y }}>
-          <Ember heat={emberHeatHint()} size={origin.w} />
+          <Ember variant="still" heat={emberHeatHint().heat} onFire={emberHeatHint().onFire} size={origin.w} />
         </div>
       )}
     </div>

@@ -7,7 +7,16 @@ import { Icon } from "@/components/ui/Icon";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { easing, reducedMotion } from "@/components/ui/motion";
 import { Ember } from "@/components/ember/Ember";
-import { clearEmberOrigin, type EmberRect, openEmberChat, readEmberOrigin, takeEmberLoadingShown, useEmberChatStatus } from "@/components/agent/emberChatStore";
+import {
+  clearEmberOrigin,
+  type EmberRect,
+  openEmberChat,
+  readEmberOrigin,
+  takeEmberLoadingShown,
+  useEmberChatOpen,
+  useEmberChatStatus,
+  useEmberTalking,
+} from "@/components/agent/emberChatStore";
 import { emberState } from "@/domain/ember";
 import { dayOfWeek } from "@/domain/dates";
 import type { EmberView } from "@/server/services/habits";
@@ -33,8 +42,11 @@ function toOrigin(el: HTMLElement, origin: EmberRect): string {
 export function EmberScreen({ view }: { view: EmberView }) {
   const router = useRouter();
   const status = useEmberChatStatus();
+  const talking = useEmberTalking();
+  // The chat covers the page on a phone: pause the fire behind it. A habit ticked meanwhile plays when it closes.
+  const chatOpen = useEmberChatOpen();
   const rootRef = useRef<HTMLDivElement>(null);
-  const emberRef = useRef<HTMLSpanElement>(null);
+  const emberRef = useRef<HTMLElement>(null);
   const weekRef = useRef<HTMLElement>(null);
   const originRef = useRef<EmberRect | null>(null);
   const closing = useRef(false);
@@ -124,9 +136,6 @@ export function EmberScreen({ view }: { view: EmberView }) {
     };
   }, [close, router]);
 
-  // The glow behind Ember grows with the heat, and never goes fully dark.
-  const glow = 0.2 + (0.6 * view.heat) / 100;
-
   return (
     <div
       ref={rootRef}
@@ -151,21 +160,23 @@ export function EmberScreen({ view }: { view: EmberView }) {
         <h1 id="ember-title" className="sr-only">
           {copy.emberPage.title}
         </h1>
-        <div
-          data-ember-bg
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[40%] h-[90dvh] w-[90dvh] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity motion-slow"
-          style={{
-            background: "radial-gradient(circle, rgb(var(--accent-rgb) / 0.55) 0%, rgb(var(--accent-rgb) / 0.12) 40%, transparent 68%)",
-            opacity: glow,
-          }}
+        {/* The whole pile (156.6% of the body box wide, 154% tall) fits the width and leaves room for the words below. */}
+        <Ember
+          ref={emberRef}
+          variant="campfire"
+          live
+          heat={view.heat}
+          onFire={view.onFire}
+          talking={talking}
+          paused={chatOpen}
+          size="min(calc((100vw - 2rem) / 1.57), calc((100dvh - 16rem) / 1.55), 420px)"
+          sizes="(min-width: 680px) 420px, 60vw"
+          onTap={() => {}}
+          tapLabel={copy.emberPage.tap}
+          className="relative"
         />
-        {/* Ember's drawing is about 90% of its square tall and half as wide, so the square may be wider than a phone: clip the sides only. */}
-        <div className="relative flex w-full justify-center overflow-x-clip">
-          <Ember ref={emberRef} heat={view.heat} size="min(66dvh, calc(100dvh - 15rem), 170vw)" sizes="66vh" busy={status === "thinking"} />
-        </div>
         <div data-ember-fade className="relative flex flex-col items-center gap-1 text-center">
-          <p className="text-display">{copy.ember.states[state]}</p>
+          <p className="text-display">{view.onFire ? copy.ember.onFire : copy.ember.states[state]}</p>
           <p className="text-body text-muted">{copy.emberPage.leftToday(view.leftToday, view.dueToday)}</p>
         </div>
         <div data-ember-fade className="relative flex flex-col items-center gap-2">
@@ -212,7 +223,7 @@ export function EmberScreen({ view }: { view: EmberView }) {
                       <span className="h-3 w-3 border border-line" />
                     </span>
                   ) : (
-                    <Ember heat={d.heat} size={44} />
+                    <Ember variant="still" heat={d.heat} size={44} />
                   )}
                   <span aria-hidden="true" className={isToday ? "text-small font-semibold text-text" : "text-small text-muted"}>
                     {day}

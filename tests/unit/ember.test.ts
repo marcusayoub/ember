@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampHeat, emberGainForOneMore, emberHeat, emberHeatsByDay, emberState } from "@/domain/ember";
+import { clampHeat, emberGainForOneMore, emberHeat, emberHeatsByDay, emberOnFire, emberState } from "@/domain/ember";
 
 describe("emberState", () => {
   it("splits heat into the four bands at their edges", () => {
@@ -87,5 +87,20 @@ describe("emberGainForOneMore", () => {
   it("is 0 when everything due is done or nothing is due", () => {
     expect(emberGainForOneMore([day(today, 100)], today, { done: 2, due: 2 })).toBe(0);
     expect(emberGainForOneMore([], today, { done: 0, due: 0 })).toBe(0);
+  });
+});
+
+describe("emberOnFire", () => {
+  it("is on when every habit due today is done", () => {
+    expect(emberOnFire({ heat: 40, due: 5, left: 0 })).toBe(true);
+  });
+  it("is on at heat 100, even with habits left", () => {
+    expect(emberOnFire({ heat: 100, due: 5, left: 2 })).toBe(true);
+  });
+  it("is off with a habit left, as after unchecking one", () => {
+    expect(emberOnFire({ heat: 99, due: 5, left: 1 })).toBe(false);
+  });
+  it("is off when nothing is due and the heat is below 100", () => {
+    expect(emberOnFire({ heat: 80, due: 0, left: 0 })).toBe(false);
   });
 });

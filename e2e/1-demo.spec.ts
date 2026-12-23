@@ -669,7 +669,7 @@ test("Ember is full screen on a phone, keeps the chat after a reload, and New ch
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test("Ember's button shows Ember at today's heat: it breathes, quickens while Ember works and gets a ring when a reply lands", async () => {
+test("Ember's button shows Ember at today's heat: it breathes inside the circle, talks while Ember works and gets a ring when a reply lands", async () => {
   await page.goto("/habits");
   const button = page.getByRole("button", { name: /Open Ember/ });
   const ember = button.locator(".ember");
@@ -679,16 +679,21 @@ test("Ember's button shows Ember at today's heat: it breathes, quickens while Em
   expect(Math.round(box!.width)).toBe(68);
   expect(Math.round(box!.height)).toBe(68);
   await expect(ember).toHaveAttribute("aria-hidden", "true");
+  await expect(ember).toHaveAttribute("data-variant", "button");
   const state = await ember.getAttribute("data-state");
   expect(["sleepy", "warm", "glowing", "blazing"]).toContain(state);
   await expect(button).toHaveAccessibleName(new RegExp(`Open Ember, ${state![0]!.toUpperCase()}${state!.slice(1)}`));
-  // Only the current look shows.
-  await expect(ember.locator(`img[data-on="true"]`)).toHaveCount(1);
-  await expect(ember.locator(`img[data-on="true"]`)).toHaveAttribute("src", new RegExp(`ember-${state}`));
-  // At rest it breathes slowly and the glow behind it flickers.
-  const running = () =>
-    ember.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).getTiming().duration}`).sort());
-  await expect.poll(running).toEqual(["ember-breathe 5000", "ember-flicker 3700"]);
+  // Glow, flames and Ember with its face; no logs, sparks or ash.
+  await expect(ember.locator(".ember-glow")).toHaveCount(1);
+  await expect(ember.locator("canvas.ember-fire")).toHaveCount(2);
+  await expect(ember.locator(".ember-body img")).toHaveCount(4);
+  await expect(ember.locator(".ember-body svg ellipse")).toHaveCount(2);
+  await expect(ember.locator(".ember-wood, .ember-sparks")).toHaveCount(0);
+  // It breathes: the body moves from frame to frame.
+  await expect(ember).toHaveAttribute("data-running", "true");
+  const pose = () => ember.locator(".ember-body").evaluate((el) => (el as HTMLElement).style.transform);
+  const first = await pose();
+  await expect.poll(pose).not.toBe(first);
 
   // Hold the reply back a moment, close the chat while Ember works, then let it land.
   let release: () => void = () => {};
@@ -700,16 +705,18 @@ test("Ember's button shows Ember at today's heat: it breathes, quickens while Em
   await openEmberChat();
   await page.fill("#ember-input", "what is due today");
   await page.keyboard.press("Enter");
-  // The Ember page says Ember is working, and so does the button once the page closes.
+  // While Ember writes the reply it talks: on the Ember page, and on the button once the page closes.
   await page.keyboard.press("Escape");
   await expect(page.getByText("Ember is working")).toBeVisible();
-  await expect(page.locator('[role="dialog"] .ember').first()).toHaveClass(/ember-busy/);
+  await expect(page.locator(".ember-campfire > .ember")).toHaveAttribute("data-talking", "true");
   await page.keyboard.press("Escape");
   await expect(button).toHaveAccessibleName(/working/);
-  await expect.poll(running).toEqual(["ember-breathe 1400", "ember-flicker 1200"]);
+  await expect(ember).toHaveAttribute("data-talking", "true");
+  await expect(ember).toHaveAttribute("data-running", "true");
   release();
   await expect(button).toHaveAccessibleName(/new reply/, { timeout: 15_000 });
   await expect(button).toHaveClass(/ring-accent/);
+  await expect(ember).toHaveAttribute("data-talking", "false", { timeout: 5_000 });
   // The button is not filled, so Ember stays in view.
   await expect(button).not.toHaveClass(/(^|\s)bg-accent(\s|$)/);
   await page.unroute("**/api/agent");
@@ -717,17 +724,47 @@ test("Ember's button shows Ember at today's heat: it breathes, quickens while Em
   await button.click();
   await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toBeVisible();
   await expect(page).toHaveURL(/\/habits$/);
+  // The chat covers the button, so it rests meanwhile.
+  await expect(ember).toHaveAttribute("data-running", "false");
   await page.keyboard.press("Escape");
-  await expect(button).toHaveAccessibleName(/^Open Ember, \w+$/);
+  await expect(ember).toHaveAttribute("data-running", "true");
+  await expect(button).toHaveAccessibleName(/^Open Ember, [\w ]+$/);
   await expect(button).toBeFocused();
 });
 
-test("Ember stays still with reduced motion", async () => {
+test("Ember stays still with reduced motion, but still changes its look, and the fire is one still frame", async () => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/habits");
   const ember = page.getByRole("button", { name: /Open Ember/ }).locator(".ember");
   await expect(ember).toBeVisible();
-  expect(await ember.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(ember).toHaveAttribute("data-running", "false");
+  const pose = () => ember.locator(".ember-body").evaluate((el) => (el as HTMLElement).style.transform);
+  const first = await pose();
+  await page.waitForTimeout(400);
+  expect(await pose()).toBe(first);
+
+  // The preview's campfire: the look follows the heat, the fire is drawn once, and there is no ash.
+  await page.goto("/ember-preview");
+  const fire = page.locator(".ember-campfire > .ember");
+  const slider = page.getByRole("slider", { name: "Heat" });
+  await slider.fill("10");
+  await expect(fire).toHaveAttribute("data-state", "sleepy");
+  await expect.poll(() => fire.locator(".ember-body img").nth(3).evaluate((el) => (el as HTMLElement).style.opacity)).toBe("0");
+  await slider.fill("100");
+  await expect(fire).toHaveAttribute("data-fire", "true");
+  await expect(fire).toHaveAttribute("data-running", "false");
+  await expect.poll(() => fire.locator(".ember-body img").nth(3).evaluate((el) => (el as HTMLElement).style.opacity)).toBe("1");
+  const painted = (n: number) => fire.locator("canvas.ember-fire").nth(n).evaluate((c) => {
+    const d = (c as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, (c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height).data;
+    let a = 0;
+    for (let i = 3; i < d.length; i += 4) a += d[i]!;
+    return a;
+  });
+  await expect.poll(() => painted(0)).toBeGreaterThan(0);
+  // The ash canvas is the last fire-sized canvas.
+  await page.getByRole("button", { name: "Tap Ember" }).click();
+  await page.waitForTimeout(300);
+  expect(await painted(2)).toBe(0);
   await page.emulateMedia({ reducedMotion: null });
 });
 
@@ -762,10 +799,11 @@ test("the Ember button opens the Ember page: Ember large in today's look, habits
   expect((await animations()).some((k) => k.includes("scale("))).toBe(true);
   const big = screen.locator(".ember").first();
   await expect(big).toHaveAttribute("data-state", state);
-  // About 60% of the screen tall: Ember is about 90% of its square.
-  await expect.poll(async () => ((await big.boundingBox())!.height * 0.9) / 844).toBeGreaterThan(0.55);
-  const box = (await big.boundingBox())!;
-  expect(Math.abs(box.x + box.width / 2 - 195)).toBeLessThan(2);
+  // Large: the whole campfire spans most of the phone's width, without going past it.
+  await expect.poll(async () => (await page.locator(".ember-campfire").boundingBox())!.width).toBeGreaterThan(390 * 0.85);
+  expect((await page.locator(".ember-campfire").boundingBox())!.width).toBeLessThanOrEqual(390);
+  // Centred once it has grown out of the button.
+  await expect.poll(async () => { const box = (await big.boundingBox())!; return Math.abs(box.x + box.width / 2 - 195); }).toBeLessThan(2);
   await expect(screen.getByText(`${state[0]!.toUpperCase()}${state.slice(1)}`, { exact: true })).toBeVisible();
   await expect(screen.getByText(/^(\d+ habits? left today|No habits due today|All of today's habits are done)$/)).toBeVisible();
   await expect(screen.getByRole("button", { name: "Talk to Ember" })).toBeInViewport();
@@ -783,6 +821,125 @@ test("the Ember button opens the Ember page: Ember large in today's look, habits
   await expect(page.getByRole("button", { name: /Open Ember/ })).toBeVisible();
   expect((await animations()).some((k) => k.includes("scale("))).toBe(true);
   await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("the Ember page shows the whole campfire in the example's layer order; the logs stay still, a tap puffs ash, and it pauses off screen", async () => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.goto("/habits");
+  await page.getByRole("button", { name: /Open Ember/ }).click();
+  const fire = page.locator(".ember-campfire > .ember");
+  await expect(fire).toHaveAttribute("data-variant", "campfire");
+  // Glow, back flames, back logs, Ember, front flames, front logs, sparks, ash.
+  expect(await fire.evaluate((el) => Array.from(el.children).map((c) => c.classList[0]))).toEqual([
+    "ember-glow",
+    "ember-fire",
+    "ember-wood",
+    "ember-body",
+    "ember-fire",
+    "ember-wood",
+    "ember-sparks",
+    "ember-fire",
+  ]);
+  // The whole pile fits the phone's width and sits above the words.
+  const pile = (await page.locator(".ember-campfire").boundingBox())!;
+  expect(pile.x).toBeGreaterThanOrEqual(0);
+  expect(pile.x + pile.width).toBeLessThanOrEqual(393);
+  const wood = await fire.locator(".ember-wood").last().boundingBox();
+  const state = await page.getByRole("dialog", { name: "Ember" }).locator("p.text-display").boundingBox();
+  expect(wood!.y + wood!.height).toBeLessThanOrEqual(state!.y);
+  // Ember moves; the logs do not.
+  await expect(fire).toHaveAttribute("data-running", "true");
+  const pose = () => fire.locator(".ember-body").evaluate((el) => (el as HTMLElement).style.transform);
+  const first = await pose();
+  await expect.poll(pose).not.toBe(first);
+  expect(await fire.locator(".ember-wood").evaluateAll((els) => els.map((e) => getComputedStyle(e).transform))).toEqual(["none", "none"]);
+  // A tap: the tap reaction with a puff of ash.
+  await page.getByRole("button", { name: "Tap Ember" }).click();
+  await expect(fire).toHaveAttribute("data-reaction", "tap");
+  await expect
+    .poll(() =>
+      fire.locator("canvas.ember-fire").last().evaluate((c) => {
+        const d = (c as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, (c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height).data;
+        let a = 0;
+        for (let i = 3; i < d.length; i += 4) a += d[i]!;
+        return a;
+      }),
+    )
+    .toBeGreaterThan(0);
+  // Off screen (swiped up to the last 7 days) and in the background, it stops.
+  await page.getByRole("button", { name: "Last 7 days" }).click();
+  await expect(fire).toHaveAttribute("data-running", "false");
+  await expect(page.locator(".ember[data-variant='still']")).toHaveCount(7);
+  await page.getByRole("dialog", { name: "Ember" }).evaluate((el) => el.scrollTo({ top: 0 }));
+  await expect(fire).toHaveAttribute("data-running", "true");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(fire).toHaveAttribute("data-running", "false");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(fire).toHaveAttribute("data-running", "true");
+  await page.getByRole("button", { name: "Close Ember" }).click();
+  await expect(page).toHaveURL(/\/habits$/);
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+/** A habit name, safe inside a regular expression. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+test("Ember reacts to a habit on the round button, and catches fire when every habit today is done until one is undone", async () => {
+  await page.goto("/habits");
+  const button = page.getByRole("button", { name: /Open Ember/ });
+  const small = button.locator(".ember");
+  // A tick on the Habits page: the round button plays the habit reaction.
+  const tick = page.getByRole("button", { name: /^Mark (.+) done$/ }).first();
+  const ticked = (await tick.getAttribute("aria-label"))!.replace(/^Mark (.+) done$/, "$1");
+  await tick.click();
+  await expect(small).toHaveAttribute("data-reaction", "habit");
+  await page.getByRole("button", { name: `Clear today for ${ticked}` }).click();
+  await expect(page.getByRole("button", { name: `Mark ${ticked} done` })).toBeVisible();
+
+  // Every habit still due today, ticked through the chat from the Ember page.
+  const left = await page.getByRole("button", { name: /^(Mark (.+) done|Log amount for (.+))$/ }).evaluateAll((els) =>
+    els.map((e) => e.getAttribute("aria-label")!.replace(/^Mark (.+) done$|^Log amount for (.+)$/, "$1$2")),
+  );
+  expect(left.length).toBeGreaterThan(0);
+  await button.click();
+  const screen = page.getByRole("dialog", { name: "Ember" });
+  const fire = page.locator(".ember-campfire > .ember");
+  await expect(fire).toHaveAttribute("data-fire", "false");
+  const chat = await (async () => {
+    await page.getByRole("button", { name: "Talk to Ember" }).click();
+    return page.getByRole("dialog", { name: "Chat with Ember" });
+  })();
+  // A yes or no habit replies "Run done"; a measured one "Deep work: added 90, 90 of 90 minutes".
+  for (const name of left) {
+    await page.fill("#ember-input", `check off ${name}`);
+    await page.keyboard.press("Enter");
+    await expect(chat.getByText(new RegExp(`^${escapeRegExp(name)}( (was already )?done|: added .+)$`, "i")).last()).toBeVisible({ timeout: 15_000 });
+  }
+  // Finishing the day plays the all done reaction (held while the chat covered the page), then the fire.
+  await expect(fire).toHaveAttribute("data-reaction", "done");
+  await page.keyboard.press("Escape");
+  await expect(fire).toHaveAttribute("data-fire", "true");
+  await expect(screen.getByText("On fire", { exact: true })).toBeVisible();
+  await expect(fire).toHaveAttribute("data-burning", "true", { timeout: 5_000 });
+
+  // Undo the last one: the fire goes out.
+  await page.getByRole("button", { name: "Talk to Ember" }).click();
+  for (const name of [...left].reverse()) {
+    const row = chat.locator('[role="log"] > ul > li').filter({ hasText: new RegExp(`${escapeRegExp(name)}( (was already )?done|: added )`, "i") }).last();
+    await row.getByRole("button", { name: "Undo" }).click();
+    await expect(row.getByText("Undone")).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(fire).toHaveAttribute("data-fire", "false");
+  await expect(screen.getByText("On fire", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/habits$/);
 });
 
 test("the Ember page updates as soon as a habit is checked off", async () => {

@@ -105,8 +105,9 @@ describe("component source", () => {
     [/[…•·—–]/, "banned character in source"],
   ];
 
-  /** Files allowed to break one rule, with the reason beside each. None at the moment. */
-  const illustration: Record<string, string[]> = {};
+  /** Files allowed to break one rule, with the reason beside each. */
+  // Drawings, not charts: Ember's eyes are an ellipse with a round shine, drawn in code so they can blink and look around.
+  const illustration: Record<string, string[]> = { "src/components/ember/Ember.tsx": ["round marker"] };
 
   it("has no dotted borders, ellipsis truncation, round chart markers or three dot icons", () => {
     const problems: string[] = [];

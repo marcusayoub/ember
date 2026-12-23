@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, diffDays, eachDay, isDateStr } from "@/domain/dates";
 import { type ConsistencyRange, habitConsistency } from "@/domain/consistency";
-import { emberGainForOneMore, emberHeat, emberHeatsByDay } from "@/domain/ember";
+import { emberGainForOneMore, emberHeat, emberHeatsByDay, emberOnFire } from "@/domain/ember";
 import { computeStreak, habitDayStatuses, type HabitVersionInput, type StreakResult } from "@/domain/streaks";
 import type { Ctx } from "../clock";
 import { habitGroups, habitLogs, habitPauses, habits, habitVersions } from "../db/schema";
@@ -87,9 +87,32 @@ export function emberHeatFor(ctx: Ctx, all?: HabitView[]): number {
   return emberHeat(consistencyFor(ctx, 7, all).days, ctx.today);
 }
 
+/** What every Ember on screen needs: the heat, today's habits done and due, and whether Ember is on fire. */
+export interface EmberStatus {
+  heat: number;
+  /** Today's habits, counted as the Habits page counts them (daily and weekly). */
+  due: number;
+  done: number;
+  onFire: boolean;
+}
+
+/** Today's due habits and the ones not done yet, as the Habits page counts them. */
+function dueToday(all: HabitView[]) {
+  const due = all.filter((h) => h.status === "active" && h.streak.today.due);
+  return { due, left: due.filter((h) => !h.streak.today.complete) };
+}
+
+export function emberStatusFor(ctx: Ctx): EmberStatus {
+  const all = listHabits(ctx);
+  const heat = emberHeatFor(ctx, all);
+  const { due, left } = dueToday(all);
+  return { heat, due: due.length, done: due.length - left.length, onFire: emberOnFire({ heat, due: due.length, left: left.length }) };
+}
+
 /** Everything the Ember page shows. */
 export interface EmberView {
   heat: number;
+  onFire: boolean;
   /** Today's habits still to do, counted as the Habits page counts them (daily and weekly). */
   dueToday: number;
   leftToday: number;
@@ -103,13 +126,13 @@ export interface EmberView {
 
 export function emberViewFor(ctx: Ctx): EmberView {
   const all = listHabits(ctx);
-  const active = all.filter((h) => h.status === "active");
   // 30 days covers the 6 days of history behind each of the last 7 days.
   const c = consistencyFor(ctx, 30, all);
-  const dueNow = active.filter((h) => h.streak.today.due);
-  const left = dueNow.filter((h) => !h.streak.today.complete);
+  const { due: dueNow, left } = dueToday(all);
+  const heat = emberHeat(c.days, ctx.today);
   return {
-    heat: emberHeat(c.days, ctx.today),
+    heat,
+    onFire: emberOnFire({ heat, due: dueNow.length, left: left.length }),
     dueToday: dueNow.length,
     leftToday: left.length,
     week: emberHeatsByDay(c.days, eachDay(addDays(ctx.today, -6), ctx.today), c.start),

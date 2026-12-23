@@ -293,99 +293,79 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 /*
- * Ember (src/components/ember/Ember.tsx). Four drawings stacked in one square; the current state fades in over the
- * others. Ember breathes: a very slow swell, anchored at its base, one breath about every 5 seconds. Behind it a soft
- * orange glow flickers on an uneven cycle, like a coal. The glow never goes out (--ember-glow is at least 0.45), so
- * the dark charcoal of the sleepy drawing stays clear of a dark background. Busy (the assistant working) quickens
- * both. Reduced motion stops them (see the end of this file).
+ * Ember (src/components/ember/Ember.tsx), laid out as in the user's ember-campfire.html. Every layer is placed
+ * against the body's square box: the glow reaches 12% past it, the flame and ash canvases 25%, and the logs sit
+ * across its foot (from 28.32% left of it, 72.266% down, 156.641% wide and 56.641% tall). emberEngine.ts moves them;
+ * nothing here animates, so Reduce Motion needs no rule of its own.
  */
 .ember {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  isolation: isolate;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-.ember-glow {
-  position: absolute;
-  inset: 8% 14%;
-  z-index: -1;
-  border-radius: 9999px;
-  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.85), rgb(var(--accent-rgb) / 0.35) 55%, rgb(var(--accent-rgb) / 0) 100%);
-  filter: blur(6px);
-  opacity: var(--ember-glow);
-  transition: opacity 700ms var(--ease-standard);
-  animation: ember-flicker 3.7s ease-in-out infinite;
-}
-
-.ember-body {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 94%;
-  animation: ember-breathe 5s ease-in-out infinite;
-}
-
-.ember-frame {
+.ember > * {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 700ms var(--ease-standard);
-  user-select: none;
   pointer-events: none;
 }
 
-.ember-frame[data-on="true"] {
-  opacity: 1;
+.ember > .ember-glow {
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  background: radial-gradient(closest-side, rgb(255 96 24 / 0.8), rgb(255 70 10 / 0.28) 52%, transparent);
 }
 
-.ember-busy .ember-body {
-  animation-duration: 1.4s;
+.ember > .ember-fire {
+  inset: -25%;
+  width: 150%;
+  height: 150%;
 }
 
-.ember-busy .ember-glow {
-  animation-duration: 1.2s;
+.ember > .ember-wood {
+  inset: auto auto auto -28.32%;
+  top: 72.266%;
+  width: 156.641%;
+  height: 56.641%;
 }
 
-@keyframes ember-breathe {
-  0%,
-  100% {
-    scale: 1;
-  }
-  50% {
-    scale: 1.03;
-  }
+.ember-wood img,
+.ember-body img,
+.ember-body svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
 }
 
-/* Uneven steps so the flicker never settles into an obvious beat. Scaled by --ember-glow, so it is never fully dark. */
-@keyframes ember-flicker {
-  0%,
-  100% {
-    opacity: var(--ember-glow);
-  }
-  18% {
-    opacity: calc(var(--ember-glow) * 0.82);
-  }
-  31% {
-    opacity: calc(var(--ember-glow) * 0.95);
-  }
-  47% {
-    opacity: calc(var(--ember-glow) * 0.78);
-  }
-  63% {
-    opacity: var(--ember-glow);
-  }
-  81% {
-    opacity: calc(var(--ember-glow) * 0.88);
-  }
+.ember-body {
+  transform-origin: 50% 95%;
+  will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ember-body,
-  .ember-glow {
-    animation: none !important;
-  }
+.ember-tap {
+  cursor: pointer;
+}
+
+.ember-tap:focus-visible {
+  outline: 2px solid #ff8a3d;
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+
+/* The page's campfire: the wrapper's padding (set inline from the size) holds the flames and logs. */
+.ember-campfire {
+  display: inline-block;
+  line-height: 0;
 }
 
 /*

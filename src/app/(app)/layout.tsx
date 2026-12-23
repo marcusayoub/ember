@@ -12,7 +12,7 @@ import { env } from "@/server/env";
 import { requireSession } from "@/server/session";
 import { ensureStartup } from "@/server/startup";
 import { openCheckins } from "@/agent/checkins";
-import { emberHeatFor } from "@/server/services/habits";
+import { emberStatusFor } from "@/server/services/habits";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const open = openCheckins(ctx);
   const checkin = open.find((c) => c.kind === "night")?.kind ?? open[0]?.kind;
   // Set by the last change on this device, so its toast can offer Undo.
-  // Ember's heat from the last 7 days of habits. Ticking a habit refreshes the layout, so it stays current.
-  const heat = emberHeatFor(ctx);
+  // Ember's heat from the last 7 days of habits, today's count and the fire. Ticking a habit refreshes the layout,
+  // so it stays current and Ember can react.
+  const ember = emberStatusFor(ctx);
   const offer = parseUndoOffer((await cookies()).get(UNDO_COOKIE)?.value);
   return (
     <ToastProvider>
@@ -40,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30">
           <div className="pointer-events-none mx-auto flex max-w-5xl justify-end px-4 pb-3">
-            <EmberChat heat={heat} />
+            <EmberChat status={ember} />
           </div>
           <BottomNav />
         </div>
