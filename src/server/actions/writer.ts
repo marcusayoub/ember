@@ -27,6 +27,7 @@ export const TABLES = {
   settings: s.settings,
   checkins: s.checkins,
   memories: s.memories,
+  workout_plans: s.workoutPlans,
 } as const;
 
 export type TableName = keyof typeof TABLES;

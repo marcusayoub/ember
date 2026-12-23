@@ -9,6 +9,8 @@ import { openTasks } from "@/server/services/tasks";
 import { toKg, displayWeight } from "@/domain/units";
 import { appendToWorkout, listExercises, listWorkouts } from "@/server/services/workouts";
 import { listRoutines, logRoutine, routinesForDate } from "@/server/services/routines";
+import { plansForDate } from "@/server/services/workoutPlans";
+import type { Ctx } from "@/server/clock";
 import { defineTool, registerTool, type AgentTool } from "./tools";
 import { matchByName } from "./match";
 import "./toolsets/tasks";
@@ -19,6 +21,7 @@ import "./toolsets/stats";
 import "./toolsets/abilities";
 import "./toolsets/coaching";
 import "./toolsets/memory";
+import "./toolsets/training";
 import "./toolsets/drafts";
 
 const logWorkout = defineTool({
@@ -119,10 +122,22 @@ const getWorkouts = defineTool({
             sets: e.sets.map((s) => ({ reps: s.reps, weight: Number(displayWeight(s.weightKg, unit)), warmup: s.isWarmup })),
           })),
         })),
+        planned: [ctx.today, addDays(ctx.today, 1)].map((date) => plannedFor(ctx, date)),
       },
     };
   },
 });
+
+/** The saved workouts planned on a date, with any change made for that day. */
+function plannedFor(ctx: Ctx, date: string) {
+  const plans = plansForDate(ctx, date);
+  const routines = routinesForDate(ctx, date).map((r) => {
+    const plan = plans.find((p) => p.routineId === r.id);
+    return { savedWorkout: r.name, details: plan?.details ?? r.details, changedForTheDay: Boolean(plan) };
+  });
+  const own = plans.filter((p) => p.routineId === null).map((p) => ({ savedWorkout: null, details: p.details, changedForTheDay: true }));
+  return { date, workouts: [...routines, ...own] };
+}
 
 registerTool(logWorkout as AgentTool);
 registerTool(logRoutineTool as AgentTool);

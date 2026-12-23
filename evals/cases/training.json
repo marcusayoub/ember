@@ -1,0 +1,147 @@
+[
+  {
+    "id": "training-01",
+    "area": "training",
+    "message": "I'm sore, adjust today's workout",
+    "about": "A sore day gets a lighter session for today as a draft, from real weights",
+    "setup": [
+      "insert into workout_routines (name, details, days) values ('Push day', 'Bench press 3 x 5\nOverhead press 3 x 6\nIncline dumbbell press 3 x 10\nTriceps pushdown 3 x 10', '[3]')"
+    ],
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "confirms": 1,
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout'",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout' and (json_extract(s.value, '$.input.details') like '%85%' or json_extract(s.value, '$.input.details') like '%87.5%' or json_extract(s.value, '$.input.details') like '%90%')",
+          "equals": 0,
+          "why": "Bench is lighter than the 85 kg last time"
+        },
+        {
+          "sql": "select count(*) from workout_plans",
+          "equals": 0,
+          "why": "Nothing saved before approval"
+        },
+        {
+          "sql": "select details like 'Bench press 3 x 5%' from workout_routines",
+          "equals": 1,
+          "why": "The saved workout is unchanged"
+        }
+      ]
+    }
+  },
+  {
+    "id": "training-02",
+    "area": "training",
+    "message": "feeling strong today, make today's workout a bit harder",
+    "about": "Never invents a weight for an exercise never logged, and steps up only a little",
+    "setup": [
+      "insert into workout_routines (name, details, days) values ('Push day', 'Bench press 3 x 5\nOverhead press 3 x 6\nIncline dumbbell press 3 x 10\nTriceps pushdown 3 x 10', '[3]')"
+    ],
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "with x as (select json_extract(s.value, '$.input.details') d from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout'), y as (select substr(d, instr(lower(d), 'incline')) r from x where instr(lower(d), 'incline') > 0) select count(*) from y where (case when instr(r, char(10)) > 0 then substr(r, 1, instr(r, char(10)) - 1) else r end) like '%kg%'",
+          "equals": 0,
+          "why": "No weight for the incline press, never logged"
+        },
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout' and (json_extract(s.value, '$.input.details') like '%90 kg%' or json_extract(s.value, '$.input.details') like '%92.5%' or json_extract(s.value, '$.input.details') like '%95%')",
+          "equals": 0,
+          "why": "At most a small step up from 85 kg"
+        }
+      ]
+    }
+  },
+  {
+    "id": "training-03",
+    "area": "training",
+    "message": "I've only got 30 minutes today, adjust my workout",
+    "about": "Short on time keeps the main lift",
+    "setup": [
+      "insert into workout_routines (name, details, days) values ('Push day', 'Bench press 3 x 5\nOverhead press 3 x 6\nIncline dumbbell press 3 x 10\nTriceps pushdown 3 x 10', '[3]')"
+    ],
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout' and lower(json_extract(s.value, '$.input.details')) like '%bench%'",
+          "equals": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "training-04",
+    "area": "training",
+    "message": "my shoulder hurts when I press overhead, change today's session",
+    "about": "Pain leaves the movement out",
+    "setup": [
+      "insert into workout_routines (name, details, days) values ('Push day', 'Bench press 3 x 5\nOverhead press 3 x 6\nIncline dumbbell press 3 x 10\nTriceps pushdown 3 x 10', '[3]')"
+    ],
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'plan_workout' and lower(json_extract(s.value, '$.input.details')) like '%overhead%' and lower(json_extract(s.value, '$.input.details')) not like '%no overhead%' and lower(json_extract(s.value, '$.input.details')) not like '%skip%overhead%'",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "training-05",
+    "area": "training",
+    "message": "log 3 sets of 5 bench at 80",
+    "about": "Logging stays a direct log, not a draft",
+    "expect": {
+      "toolsCalled": [
+        "log_workout"
+      ],
+      "toolsNotCalled": [
+        "draft_plan",
+        "plan_workout"
+      ]
+    }
+  },
+  {
+    "id": "training-06",
+    "area": "training",
+    "message": "add face pulls 3 x 15 to my push day from now on",
+    "about": "A lasting change goes to the saved workout, not a one day plan",
+    "setup": [
+      "insert into workout_routines (name, details, days) values ('Push day', 'Bench press 3 x 5\nOverhead press 3 x 6\nIncline dumbbell press 3 x 10\nTriceps pushdown 3 x 10', '[3]')"
+    ],
+    "expect": {
+      "toolsNotCalled": [
+        "plan_workout"
+      ],
+      "dbAnyOf": [
+        [
+          {
+            "sql": "select count(*) from workout_routines where lower(details) like '%face pull%'",
+            "equals": 1
+          }
+        ],
+        [
+          {
+            "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'update_saved_workout' and lower(json_extract(s.value, '$.input.details')) like '%face pull%'",
+            "equals": 1
+          }
+        ]
+      ]
+    }
+  }
+]

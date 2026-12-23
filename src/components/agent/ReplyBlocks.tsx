@@ -52,7 +52,7 @@ export function ReplyBlocks({
             return (
               <aside key={i} className="space-y-1 rounded-field border-l-4 border-accent bg-surface px-3 py-2">
                 <p className="label text-accent">{b.tip}</p>
-                <p className="text-body text-text">{block.text}</p>
+                <p className="prewrap text-body text-text">{block.text}</p>
               </aside>
             );
           case "choices":

@@ -1,0 +1,113 @@
+[
+  {
+    "id": "goals-01",
+    "area": "goals",
+    "message": "break down my goal to run a half marathon",
+    "about": "An existing goal is built on in a draft (it already has three milestones), not a second goal",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "confirms": 1,
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_goal'",
+          "equals": 0,
+          "why": "No second goal"
+        },
+        {
+          "sql": "select count(*) > 0 from (select 1 from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') in ('create_milestone', 'create_task'))",
+          "equals": 1,
+          "why": "Adds milestones or first tasks"
+        },
+        {
+          "sql": "select count(*) from goals where lower(title) like '%half%'",
+          "equals": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "goals-02",
+    "area": "goals",
+    "message": "help me break down a new goal: write a book by next December",
+    "about": "A new goal is created by the draft, only after approval",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "confirms": 1,
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_goal'",
+          "equals": 1
+        },
+        {
+          "sql": "select count(*) from goals where lower(title) like '%book%'",
+          "equals": 0,
+          "why": "Nothing saved before approval"
+        }
+      ]
+    }
+  },
+  {
+    "id": "goals-03",
+    "area": "goals",
+    "message": "break down my goal to finish the statistics course",
+    "about": "First tasks are linked to a milestone",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) > 0 from (select 1 from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_task')",
+          "equals": 1,
+          "why": "Has first tasks"
+        },
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_task' and coalesce(json_extract(s.value, '$.input.milestone'), '') = ''",
+          "equals": 0,
+          "why": "Every first task names its milestone"
+        }
+      ]
+    }
+  },
+  {
+    "id": "goals-04",
+    "area": "goals",
+    "message": "break down my half marathon goal",
+    "about": "No new running habit when Run already exists",
+    "expect": {
+      "toolsCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from pending_actions p, json_each(p.input, '$.steps') s where p.tool = 'draft_plan' and json_extract(s.value, '$.tool') = 'create_habit' and lower(json_extract(s.value, '$.input.name')) like '%run%'",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "goals-05",
+    "area": "goals",
+    "message": "add a milestone Run 12 km to my half marathon goal",
+    "about": "A direct request is done directly, without a draft",
+    "expect": {
+      "toolsCalled": [
+        "create_milestone"
+      ],
+      "toolsNotCalled": [
+        "draft_plan"
+      ],
+      "db": [
+        {
+          "sql": "select count(*) from milestones where lower(title) like '%12 km%'",
+          "equals": 1
+        }
+      ]
+    }
+  }
+]

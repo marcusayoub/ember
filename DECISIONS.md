@@ -371,3 +371,12 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 4. get_day_context gathers open tasks with put off counts, habits due, calendar events (untrusted text) and free blocks, and Whoop recovery. A day_planning skill guides the plan.
 5. Honesty with a draft waiting: lines describing the plan stay, and a note says nothing changed yet (`copy.ember.draftWaiting`). The eval's honesty check accepts this only when the note is shown.
 6. Evals: 136 cases, 134 on the full run; planning-07 then passed after point 5. calendar-04 is still for Step 13.
+
+## Goal breakdown and training (Step 9, 23 Dec 2026)
+
+1. Skills goal_breakdown and training, each producing a draft with draft_plan. A goal only mentioned (as in a brain dump) is created directly; a breakdown happens only on request.
+2. A `workout_plans` table (migration 0009, a new table only) holds a workout changed for one day: date, the saved workout it changes (or none) and the details. One per saved workout per day; a second change replaces the first. Deleting a saved workout deletes its plans through the Writer, so Undo restores both. Included in export and in the undo table list.
+3. Tool plan_workout (allowed in drafts) sets it; a past day is refused. Train's Today shows the plan's full details under "Changed for today". get_workouts now also returns what is planned today and tomorrow, with any change for the day.
+4. Weights: the training skill and prompt say weights come only from logged sets, and an exercise never logged gets no weight. This is checked by evals (training-01, training-02), not in code.
+5. Tips keep one sentence per line, so a removed full stop never runs two sentences together.
+6. Evals: 147 cases, 145 on the full run. braindump-04 (a mentioned goal was turned into a breakdown) was fixed by point 1 and passed 3 of 3. calendar-04 is still for Step 13.

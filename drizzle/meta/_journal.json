@@ -64,6 +64,13 @@
       "when": 1798028673539,
       "tag": "0008_memories",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798035605678,
+      "tag": "0009_workout_plans",
+      "breakpoints": true
     }
   ]
 }

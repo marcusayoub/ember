@@ -309,7 +309,8 @@ export function resolveBlocks(ctx: Ctx, input: ReplyInput): ReplyBlock[] {
         break;
       }
       case "tip": {
-        const t = clean(block.text);
+        // Two sentences stay on two lines, so a full stop taken out never runs them together.
+        const t = cleanAgentText(block.text).trim();
         if (t) out.push({ type: "tip", text: t });
         break;
       }

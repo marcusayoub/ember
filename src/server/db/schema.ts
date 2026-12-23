@@ -434,3 +434,17 @@ export const memories = sqliteTable("memories", {
   createdAt: createdAt(),
   updatedAt: text("updated_at"),
 });
+
+/** A workout changed for one day, such as a lighter session when sore. Shown on Train for that day; the saved workout itself stays as it is. */
+export const workoutPlans = sqliteTable(
+  "workout_plans",
+  {
+    id: id(),
+    date: text("date").notNull(),
+    /** The saved workout it changes for that day, or none for a workout planned on its own. */
+    routineId: integer("routine_id").references(() => workoutRoutines.id, { onDelete: "cascade" }),
+    details: text("details").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("workout_plans_date_idx").on(t.date)],
+);

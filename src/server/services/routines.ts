@@ -7,6 +7,7 @@ import { workoutRoutines, workouts } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
 import { ServiceError } from "./tasks";
 import { trackingStart } from "./tracking";
+import { deletePlansForRoutine } from "./workoutPlans";
 
 export type RoutineRow = typeof workoutRoutines.$inferSelect;
 type WorkoutRow = typeof workouts.$inferSelect;
@@ -47,6 +48,7 @@ export function deleteRoutine(ctx: Ctx, id: number, w: Writer = directWriter(ctx
   ctx.db.transaction((tx) => {
     const linked = tx.select({ id: workouts.id }).from(workouts).where(eq(workouts.routineId, id)).all();
     for (const l of linked) w.update("workouts", l.id, { routineId: null });
+    deletePlansForRoutine(ctx, id, w);
     w.delete("workout_routines", id);
   });
 }

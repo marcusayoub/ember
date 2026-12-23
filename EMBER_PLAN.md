@@ -35,6 +35,7 @@ Choices I made on my own while doing Steps 6 to 13 without stopping. Each is the
 5. Step 7: memories have a topic (routine, preference, goal, people, other), at most 60 of them. A health number is refused when Ember tries to remember it; you can still type anything yourself on the page. What Ember knows was not added to the demo data, so the demo page starts empty.
 6. Step 7: Ember refuses to add a task with exactly the same name as one already open on that day, and says it is already on your list.
 7. Step 8: a draft lasts until the end of the day. A step can only have its title, name, date, time or minutes edited, and a draft can never hold a delete. While a draft is waiting, Ember may describe the plan ("I put the receipts first"), and the reply adds "Nothing has changed yet, tap Approve all".
+8. Step 9: "adjust today's workout" changes the workout for that day only (a new one-day plan, shown on Train as "Changed for today"). The saved workout is changed only when you say "from now on". Draft steps for workouts can be removed but their sets cannot be edited on the card yet. A goal you only mention in a ramble is saved directly; a breakdown happens only when you ask for one.
 
 ## Steps and prompts
 Each step is small, ends with `npm run check` and the browser tests passing, and the live server restarted. Each has a phone test. Send the prompts in order. Every prompt carries this standing rule: *"Follow CLAUDE.md. Don't change other features or saved data. Commit a save point first. When done, tell me how to test on my phone and restart the live server."*
@@ -93,6 +94,9 @@ Phone test: open Ember and say "plan my day". A card titled with your plan appea
 **Step 9: Goal breakdown and workout changes, as drafts.**
 Phone test: say "break down my goal to run a half marathon", then "I'm sore, adjust today's workout".
 > Step 9 of EMBER_PLAN.md. Add the goal breakdown skill (milestones, first tasks, a weekly habit if it fits) and the training skill (adjusting sets, weight or the day's workout from recent sessions, soreness and recovery). Both produce drafts using the draft card from step 8. Add eval cases, including never inventing weights.
+
+**Done (23 Dec 2026).** Two new guides. Goal breakdown: asked to break down a goal, Ember offers a draft of milestones, two or three first tasks linked to the first milestone, and a weekly habit only if one fits and you don't already have one. Training: when you're sore, tired, short on time or hurt, Ember offers a draft that changes today's workout. Weights come only from your logged sets, and an exercise you've never logged gets no weight. A one-day change shows on Train under Today as "Changed for today"; your saved workout stays as it is. A new table holds these one-day changes (migration 0009, adds a table only). Your database was backed up first, in ~/Backups/personal-platform/2026-12-23-before-step-9-restart. Evals: 147 cases, 145 pass on the full run (goals 5 of 5, training 6 of 6). One brain dump miss was fixed after the run (3 of 3); calendar-04 is left for Step 13.
+Phone test: open Ember and say "break down my goal to run a half marathon". A draft card shows milestones and first tasks; tap Not now or Approve all. Then say "I'm sore, adjust today's workout", tap Approve all, and open Train: Today shows the lighter session under "Changed for today". Open Ember and tap Undo, and Train goes back to normal.
 
 **Step 10: A morning brief that coaches.**
 Phone test: set the morning time 2 minutes ahead, wait for the push, open it, and tap "Plan my day" on it.

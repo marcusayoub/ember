@@ -36,8 +36,8 @@ export function signedChange(n: number, unit = ""): string {
 
 export const copy = {
   app: {
-    name: "Personal Platform",
-    shortName: "Platform",
+    name: "Ember",
+    shortName: "Ember",
     description: "Habits, tasks, goals, training, journal and library in one place",
     demoLabel: "Demo data",
     offline: "You are offline\nThe app shell still works, but saving needs a connection",
@@ -74,7 +74,7 @@ export const copy = {
     title: "Privacy policy",
     updated: "Last updated 21 Dec 2026",
     sections: [
-      { heading: "Who this app is for", body: "Personal Platform is a private app with a single user, its owner\nIt is not offered to anyone else, and no one else can sign in" },
+      { heading: "Who this app is for", body: "Ember is a private app with a single user, its owner\nIt is not offered to anyone else, and no one else can sign in" },
       {
         heading: "What it reads from Whoop",
         body: "With your permission it reads recovery, sleep and cycle data: sleep, heart rate variability, resting heart rate and strain\nIt only reads; it never writes anything to Whoop",
@@ -484,6 +484,7 @@ export const copy = {
     exerciseCreated: (name: string) => `Exercise added: ${name}`,
     routineCreated: (name: string, days: string) => `Saved workout added: ${name}, ${days}`,
     routineUpdated: (name: string) => `Saved workout updated: ${name}`,
+    workoutPlanned: (name: string, day: string) => `Workout changed for ${day.toLowerCase()}: ${name}`,
     routineDeleted: (name: string) => `Saved workout deleted: ${name}`,
     workoutDeleted: (date: string) => `Workout on ${date} deleted`,
     whoopSynced: (days: number) => `Whoop synced: ${plural(days, "day", "days")} updated`,
@@ -655,6 +656,7 @@ export const copy = {
         exerciseCreated: "New exercise",
         routineCreated: "New saved workout",
         routineUpdated: "Saved workout changed",
+        workoutPlanned: "Changed for the day",
         routineDeleted: "Saved workout deleted",
         workoutDeleted: "Workout deleted",
         whoopSynced: "Synced",
@@ -682,6 +684,7 @@ export const copy = {
       setsOf: (when: string, sets: number, reps: number, weight: string | null) => `${when}, ${plural(sets, "set", "sets")} of ${reps}${weight ? ` at ${weight}` : ""}`,
       setsMixed: (when: string, sets: number) => `${when}, ${plural(sets, "set", "sets")}`,
       checkin: { morning: "Morning check in", night: "Night check in" } as Record<"morning" | "night", string>,
+      workoutOnItsOwn: "Workout",
     },
     /** Ember's reply blocks. Every number in them is filled in by the app from your data. */
     blocks: {
@@ -974,6 +977,8 @@ export const copy = {
     loggedToday: "Logged",
     unlogLabel: (name: string) => `Logged today, tap to unlog ${name}`,
     restDay: "Nothing planned today",
+    changedForToday: "Changed for today",
+    plannedWorkout: "Workout",
     weekday: (iso: number) => LONG_DAYS[iso - 1] ?? "",
     noExercises: "Add an exercise to start",
     healthSoon: "Health appears here once Whoop is connected",

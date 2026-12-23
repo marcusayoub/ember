@@ -174,6 +174,13 @@ describe("other blocks", () => {
   });
 });
 
+describe("tips", () => {
+  it("keep two sentences on two lines instead of running them together", () => {
+    const ctx = world();
+    expect(resolveBlocks(ctx, { blocks: [{ type: "tip", text: "I left it as it is. Start with Friday." }] })).toEqual([{ type: "tip", text: "I left it as it is\nStart with Friday" }]);
+  });
+});
+
 describe("honest replies with a draft waiting", () => {
   it("keep lines that describe the plan and add a note that nothing changed", () => {
     const r = honestBlocks([{ type: "line", text: "I moved the receipts to tomorrow" }], [], 1, true);

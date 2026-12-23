@@ -16,6 +16,14 @@ export const SKILLS = {
     file: "day-planning.md",
     about: "Planning their day, or tomorrow: what to do when, as a draft they approve",
   },
+  goal_breakdown: {
+    file: "goal-breakdown.md",
+    about: "Breaking a goal into milestones, first tasks and maybe a weekly habit, as a draft they approve",
+  },
+  training: {
+    file: "training.md",
+    about: "Changing a workout when they are sore, tired, short on time or want it lighter or harder, as a draft they approve",
+  },
   brain_dump: {
     file: "brain-dump.md",
     about: "One rambling message, often spoken, with several things to sort into tasks, habits, goals and calendar time",

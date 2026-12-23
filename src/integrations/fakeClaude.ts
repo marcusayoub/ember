@@ -84,6 +84,27 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     );
     return out;
   }
+  if (/^\s*i'?m\s+sore,?\s+adjust\s+today'?s\s+workout\s*$/i.test(transcript) && toolNames.has("draft_plan")) {
+    out.push(
+      toolUse("draft_plan", {
+        title: "A lighter session today",
+        steps: [{ tool: "plan_workout", input: { details: "Bench press 2 x 5 at 75 kg\nOverhead press 2 x 6 at 40 kg\nEasy walk, 20 minutes" }, label: "Lighter push session today" }],
+      }),
+    );
+    return out;
+  }
+  if (/^\s*break\s+down\s+my\s+goal\s+to\s+run\s+a\s+half\s+marathon\s*$/i.test(transcript) && toolNames.has("draft_plan")) {
+    out.push(
+      toolUse("draft_plan", {
+        title: "Half marathon breakdown",
+        steps: [
+          { tool: "create_milestone", input: { goal: "Run a half marathon", title: "Run 18 km", measure: "One continuous 18 km run" }, label: "Milestone Run 18 km" },
+          { tool: "create_task", input: { title: "Plan this weekend's long run", date: "tomorrow", milestone: "Run 16 km" }, label: "Plan this weekend's long run, tomorrow" },
+        ],
+      }),
+    );
+    return out;
+  }
   if ((whole = transcript.match(/^\s*remember\s+(?:that\s+)?(.+?)\s*$/i)) && toolNames.has("remember")) {
     const said = whole[1] ?? "";
     out.push(toolUse("remember", { text: said.charAt(0).toUpperCase() + said.slice(1), topic: "routine" }));

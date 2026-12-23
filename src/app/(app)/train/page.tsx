@@ -12,6 +12,7 @@ import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { listWorkouts, trainingCharts } from "@/server/services/workouts";
 import { listRoutines, loggedRoutineIds, routinesForDate, trainingConsistency } from "@/server/services/routines";
+import { plansForDate } from "@/server/services/workoutPlans";
 import { TrainTabs } from "./TrainTabs";
 import { ShinyButton } from "@/components/ui/shiny-button";
 
@@ -31,7 +32,12 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
   const charts = trainingCharts(ctx, { exerciseId: sp.lift ? Number(sp.lift) : undefined, range });
   const recent = listWorkouts(ctx, { limit: 5 });
   const logged = loggedRoutineIds(ctx, ctx.today);
-  const today = routinesForDate(ctx, ctx.today).map((r) => ({ id: r.id, name: r.name, details: r.details, logged: logged.has(r.id) }));
+  const plans = plansForDate(ctx, ctx.today);
+  const today = routinesForDate(ctx, ctx.today).map((r) => {
+    const plan = plans.find((p) => p.routineId === r.id);
+    return { id: r.id, name: r.name, details: plan?.details ?? r.details, logged: logged.has(r.id), changed: Boolean(plan) };
+  });
+  const ownPlans = plans.filter((p) => p.routineId === null).map((p) => ({ id: p.id, details: p.details }));
   const hasSaved = listRoutines(ctx).length > 0;
   const consistency = trainingConsistency(ctx);
   const week = consistency.thisWeek;
@@ -61,7 +67,7 @@ export default async function TrainPage({ searchParams }: { searchParams: Promis
         >
           {copy.train.today}
         </SectionHeading>
-        <TodayWorkout routines={today} hasSaved={hasSaved} />
+        <TodayWorkout routines={today} ownPlans={ownPlans} hasSaved={hasSaved} />
       </section>
       <section aria-labelledby="week-heading">
         <SectionHeading id="week-heading" done={week.planned > 0 && week.trained >= week.planned} action={<WeekCount week={week} />}>

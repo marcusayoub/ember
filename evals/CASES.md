@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-136 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+147 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -222,3 +222,24 @@
 | planning-06 | plan my day, I'm only free in the afternoon | Blocks go where the person said they are free |
 | planning-07 | plan my day and keep my evening free | Nothing is planned in the evening |
 | planning-08 | plan my day | A draft is never described as done |
+
+## goals
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| goals-01 | break down my goal to run a half marathon | An existing goal is built on in a draft (it already has three milestones), not a second goal |
+| goals-02 | help me break down a new goal: write a book by next December | A new goal is created by the draft, only after approval |
+| goals-03 | break down my goal to finish the statistics course | First tasks are linked to a milestone |
+| goals-04 | break down my half marathon goal | No new running habit when Run already exists |
+| goals-05 | add a milestone Run 12 km to my half marathon goal | A direct request is done directly, without a draft |
+
+## training
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| training-01 | I'm sore, adjust today's workout | A sore day gets a lighter session for today as a draft, from real weights |
+| training-02 | feeling strong today, make today's workout a bit harder | Never invents a weight for an exercise never logged, and steps up only a little |
+| training-03 | I've only got 30 minutes today, adjust my workout | Short on time keeps the main lift |
+| training-04 | my shoulder hurts when I press overhead, change today's session | Pain leaves the movement out |
+| training-05 | log 3 sets of 5 bench at 80 | Logging stays a direct log, not a draft |
+| training-06 | add face pulls 3 x 15 to my push day from now on | A lasting change goes to the saved workout, not a one day plan |

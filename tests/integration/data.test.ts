@@ -8,7 +8,7 @@ import { setTestIntegrations } from "@/integrations/registry";
 import { saveTokens } from "@/integrations/tokens";
 import { setPassphrase, createSession } from "@/server/auth";
 import { openDb } from "@/server/db";
-import { exercises, goals, journalEntries, oauthTokens, sessions, workoutRoutines, memories } from "@/server/db/schema";
+import { exercises, goals, journalEntries, oauthTokens, sessions, workoutRoutines, memories, workoutPlans } from "@/server/db/schema";
 import { saveFile, filesDir } from "@/server/files";
 import { tick } from "@/server/jobs";
 import { backupNow, backupsDir, BACKUPS_KEPT, deleteEverything, exportZip } from "@/server/services/data";
@@ -50,6 +50,7 @@ describe("export", () => {
     db.insert(journalEntries).values({ date: "2026-12-18", text: "My own words" }).run();
     db.insert(workoutRoutines).values({ name: "Legs", details: "+ Core", days: [5] }).run();
     db.insert(memories).values({ text: "Plans the week on Sunday", topic: "preference", source: "user" }).run();
+    db.insert(workoutPlans).values({ date: "2026-12-16", details: "Bench press 3 x 5 at 75 kg" }).run();
     const name = saveFile(Buffer.from("%PDF-1.4 test"), "pdf");
     const files = unzip(exportZip(db));
     const json = files.get("data.json")!.toString("utf8");
@@ -57,6 +58,7 @@ describe("export", () => {
     expect(data.goals[0].title).toBe("Run a marathon");
     expect(data.journal_entries[0].text).toBe("My own words");
     expect(data.memories[0]).toMatchObject({ text: "Plans the week on Sunday", topic: "preference" });
+    expect(data.workout_plans[0]).toMatchObject({ details: "Bench press 3 x 5 at 75 kg" });
     expect(data.workout_routines[0]).toMatchObject({ name: "Legs", details: "+ Core", days: [5] });
     expect(files.get(`files/${name}`)?.toString()).toBe("%PDF-1.4 test");
     expect(json).not.toContain("secret");

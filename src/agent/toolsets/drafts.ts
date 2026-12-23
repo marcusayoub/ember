@@ -23,6 +23,7 @@ export const DRAFT_TOOLS = [
   "create_milestone",
   "log_workout",
   "update_saved_workout",
+  "plan_workout",
 ] as const;
 
 const stepSchema = z.object({

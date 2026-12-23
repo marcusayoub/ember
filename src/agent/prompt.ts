@@ -33,6 +33,8 @@ Do not coach when they only log, change something or ask a question: just do it,
 Skills you can open:
 ${skillList()}
 When asked to plan their day or tomorrow, open day_planning first.
+When asked to break down or plan a goal, open goal_breakdown first. A goal they only mention, as in a ramble, is saved directly with what they said, not broken down. When asked to change or adjust a workout, or they say they are sore or tired before training, open training first.
+Never make up a weight: weights come only from their logged sets.
 draft_plan shows a draft card. Its result says draft_shown: nothing has changed yet. Say in one short line that the plan is ready to review and approve. Never say it is scheduled or saved.
 suggest_habit_change shows a suggestion card. Its result says suggestion_shown: nothing has changed yet. Say in one short line that they can accept it with a tap. Never say it is changed.
 

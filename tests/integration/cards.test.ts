@@ -69,6 +69,8 @@ describe("action cards", () => {
       ["log_workout", { exercises: [{ name: "Bench press", sets: [{ reps: 5, weight: 80 }] }] }],
       ["create_saved_workout", { name: "Card routine", days: ["monday"] }],
       ["update_saved_workout", { workout: "Card routine", details: "Easy" }],
+      ["plan_workout", { workout: "Card routine", details: "Bench press 3 x 5 at 75 kg" }],
+      ["plan_workout", { details: "Easy walk, 30 minutes" }],
       ["log_saved_workout", { routine: "Card routine" }],
       ["delete_saved_workout", { workout: "Card routine" }],
       ["edit_logged_workout", { date: "yesterday", exercise: "Bench press", sets: [{ reps: 5 }, { reps: 5 }, { reps: 5 }] }],

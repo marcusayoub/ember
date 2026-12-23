@@ -25,6 +25,7 @@ const EXPORT_TABLES = [
   s.workoutRoutines,
   s.workouts,
   s.workoutSets,
+  s.workoutPlans,
   s.journalEntries,
   s.libraryItems,
   s.libraryPages,

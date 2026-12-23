@@ -758,6 +758,53 @@ test("plan my day shows a draft: remove a step, edit one, Approve all, then Undo
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("I'm sore: a lighter workout as a draft shows on Train for today, and Undo takes it back", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/train");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "I'm sore, adjust today's workout");
+  await page.keyboard.press("Enter");
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "A lighter session today" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
+  await shot("14-workout-draft");
+  await draft.getByRole("button", { name: "Approve all" }).click();
+  await expect(draft.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
+  await expect(draft.getByText("Changed for the day")).toBeVisible();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.goto("/train");
+  await expect(page.getByText("Changed for today")).toBeVisible();
+  await expect(page.getByText(/Bench press 2 x 5 at 75 kg/)).toBeVisible();
+  await shot("15-train-changed");
+
+  const again = await openEmberChat();
+  const card = again.locator('[role="log"] > ul > li').filter({ hasText: "A lighter session today" }).last();
+  await card.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(card.getByText("Undone")).toBeVisible();
+  await again.getByRole("button", { name: "New chat" }).click();
+  await again.getByRole("button", { name: "Close" }).click();
+  await page.goto("/train");
+  await expect(page.getByText("Changed for today")).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("break down a goal shows milestones and a first task as a draft", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/goals");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "break down my goal to run a half marathon");
+  await page.keyboard.press("Enter");
+  const draft = chat.locator('[role="log"] > ul > li').filter({ hasText: "Half marathon breakdown" }).last();
+  await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
+  await expect(draft.getByText("Milestone Run 18 km")).toBeVisible();
+  await shot("16-goal-draft");
+  await draft.getByRole("button", { name: "Not now" }).click();
+  await expect(draft.getByText("Plan dropped, nothing changed")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember remembers a fact; What Ember knows shows it to edit and delete", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more");
