@@ -16,6 +16,7 @@ import { act, card, when } from "./cards";
 import "./toolsets/habits";
 import "./toolsets/more";
 import "./toolsets/stats";
+import "./toolsets/abilities";
 
 const logWorkout = defineTool({
   name: "log_workout",

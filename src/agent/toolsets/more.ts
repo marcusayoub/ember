@@ -127,7 +127,7 @@ const createSavedWorkout = defineTool({
 
 const updateSavedWorkout = defineTool({
   name: "update_saved_workout",
-  description: "Change a saved workout's name, details or usual weekdays. Give only what changes.",
+  description: "Change a saved workout's name, details or usual weekdays (its schedule). Give only what changes. An empty days list clears its schedule, so it is planned on no day.",
   writes: true,
   schema: z.object({
     workout: z.string().min(1).max(80),

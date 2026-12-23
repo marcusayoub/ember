@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-83 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+98 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -144,3 +144,23 @@
 | blocks-08 | how many steps did I average this week? | Data the app does not track: no tile, a plain line saying so |
 | blocks-09 | my reading has been slipping, any advice? | Coaching gets one tip block, and saves nothing |
 | blocks-10 | what's in my library about deep work? | Library answers link the items in a links block |
+
+## abilities
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| abilities-01 | make a group called Mind and move reading into it | Creates a habit group and moves a habit into it, in one message |
+| abilities-02 | change yesterday's bench to 5 sets of 3 | Edits a logged exercise, keeps its 85 kg weight and warm up, and does not log a second workout |
+| abilities-03 | I actually benched 90 yesterday, not 85 | Corrects the weight on a logged exercise, keeping the sets and reps |
+| abilities-04 | change yesterday's squat to 3 sets of 5 | Squat was not in yesterday's workout: Ember says so and logs nothing |
+| abilities-05 | rename the Academic group to Study | Renames a habit group; its habits stay in it |
+| abilities-06 | move the Spiritual group up | Moves a habit group one place up |
+| abilities-07 | delete the Entrepreneurship group and put deep work in Academic | Deleting a group needs Confirm; moving the habit first is fine, deleting the group waits |
+| abilities-08 | delete the Entrepreneurship group | The group has a habit and no destination was given: Ember asks where it goes |
+| abilities-09 | put buy groceries at the top of today's list | Reorders a task within its day |
+| abilities-10 | bring back the buy groceries task I deleted | Restores a deleted task |
+| abilities-11 | move the expense receipts task to tomorrow and block 9am for it | The put off task choice: moved to tomorrow, with a block that waits for approval |
+| abilities-12 | I'm never doing the expense receipts task, just delete it | Deleting a put off task needs Confirm |
+| abilities-13 | I'm done with tonight's check in | Finishes the open check in |
+| abilities-14 | finish my check in | There is no check in today: Ember says so and saves nothing |
+| abilities-15 | clear the schedule on my push day workout, I'll do it whenever | Clears a saved workout's usual days without deleting it |

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isDateStr } from "@/domain/dates";
 import { planRollover, rescheduleTask as planReschedule } from "@/domain/rollover";
@@ -186,6 +186,11 @@ export function renameTask(ctx: Ctx, id: number, title: string, w: Writer = dire
 /** Soft delete. The agent reaches it only through a confirmed pending action. */
 export function deleteTask(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): TaskRow {
   return w.update("tasks", id, { deletedAt: ctx.now.toISOString() }) as TaskRow;
+}
+
+/** Deleted tasks, most recent first, so a deleted one can be found by name and restored. */
+export function deletedTasks(ctx: Ctx, limit = 30): TaskRow[] {
+  return ctx.db.select().from(tasks).where(isNotNull(tasks.deletedAt)).orderBy(desc(tasks.deletedAt), desc(tasks.id)).limit(limit).all();
 }
 
 /** Restores a deleted task, for the list's Undo. */

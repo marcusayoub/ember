@@ -19,6 +19,8 @@ const ICON: Record<CardKind, IconName> = {
   journal: "journal",
   calendar: "calendar",
   category: "tasks",
+  group: "habits",
+  checkin: "check",
   health: "heart",
   settings: "settings",
   saved: "check",

@@ -96,7 +96,8 @@ function dependents(db: Db, refs: Refs, table: string, id: number): Array<{ tabl
 
 /**
  * Which of a batch's rows Undo must leave alone: rows edited since, and rows it created that other rows have come
- * to point at since (removing one would take them with it, such as sets added to a logged workout). A created
+ * to point at since (removing one would take them with it, such as sets added to a logged workout). A row the
+ * batch itself pointed at a created row does not count, since Undo points it back first. A created
  * row the batch also made children for keeps those children, so a habit never loses its schedule.
  */
 function rowsToKeep(db: Db, refs: Refs, list: Array<typeof actions.$inferSelect>): Set<string> {
@@ -106,7 +107,14 @@ function rowsToKeep(db: Db, refs: Refs, list: Array<typeof actions.$inferSelect>
   for (const a of list) {
     if (!(a.targetTable in TABLES)) continue;
     if (!sameRow(readRow(db, a.targetTable as TableName, a.targetId), a.after)) keep.add(key(a.targetTable, a.targetId));
-    else if (a.before === null && dependents(db, refs, a.targetTable, a.targetId).some((d) => !created.has(key(d.table, d.id)))) keep.add(key(a.targetTable, a.targetId));
+  }
+  // Rows this batch changed and Undo puts back as they were, so they stop pointing at what it created,
+  // such as a habit moved into a new group in the same message.
+  const restored = new Set(list.filter((a) => a.before !== null && a.after !== null && !keep.has(key(a.targetTable, a.targetId))).map((a) => key(a.targetTable, a.targetId)));
+  for (const a of list) {
+    if (!(a.targetTable in TABLES) || a.before !== null || keep.has(key(a.targetTable, a.targetId))) continue;
+    const blocked = dependents(db, refs, a.targetTable, a.targetId).some((d) => !created.has(key(d.table, d.id)) && !restored.has(key(d.table, d.id)));
+    if (blocked) keep.add(key(a.targetTable, a.targetId));
   }
   // A kept parent keeps the children this batch made for it.
   let grew = true;

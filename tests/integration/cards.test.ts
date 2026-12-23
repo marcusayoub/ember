@@ -6,6 +6,7 @@ import { agentTools, type ToolOutcome } from "@/agent/tools";
 import { isAppHref } from "@/domain/replyBlocks";
 import type { LlmClient } from "@/integrations/claude";
 import { directWriter } from "@/server/actions/writer";
+import { checkins } from "@/server/db/schema";
 import { listHabits } from "@/server/services/habits";
 import { freshWorld } from "../../evals/harness";
 
@@ -33,6 +34,7 @@ const use = (name: string, input: Record<string, unknown>, id = `t_${name}`): An
 describe("action cards", () => {
   it("every saving tool returns a card that knows its kind and where Edit goes", async () => {
     const { ctx } = await freshWorld();
+    ctx.db.insert(checkins).values({ kind: "night", date: ctx.today, content: { source: "template", lines: ["Good night"], avoidanceTaskIds: [] } }).run();
     const calls: Array<[string, Record<string, unknown>]> = [
       ["log_habit", { habit: "Reading", amount: 5 }],
       ["clear_habit_day", { habit: "Morning prayer" }],
@@ -69,6 +71,15 @@ describe("action cards", () => {
       ["update_saved_workout", { workout: "Card routine", details: "Easy" }],
       ["log_saved_workout", { routine: "Card routine" }],
       ["delete_saved_workout", { workout: "Card routine" }],
+      ["edit_logged_workout", { date: "yesterday", exercise: "Bench press", sets: [{ reps: 5 }, { reps: 5 }, { reps: 5 }] }],
+      ["create_habit_group", { name: "Card group" }],
+      ["rename_habit_group", { group: "Card group", name: "Card group two" }],
+      ["move_habit_group", { group: "Card group two", direction: "up" }],
+      ["delete_habit_group", { group: "Card group two" }],
+      ["reorder_task", { task: "Northwind", position: "last" }],
+      ["restore_task", { task: "Card test task renamed" }],
+      ["handle_put_off_task", { task: "File expense receipts", choice: "tomorrow_block", time: "09:00" }],
+      ["finish_checkin", {}],
       ["delete_workout", { date: "yesterday" }],
       ["add_journal_entry", { text: "PRIVATE_CARD_WORDS about my day" }],
       ["propose_time_block", { title: "Focus", minutes: 30, date: "tomorrow" }],

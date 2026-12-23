@@ -726,6 +726,28 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("Ember makes a habit group and moves a habit into it, and Undo all puts it back", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "make a group called Mind and move reading into it");
+  await page.keyboard.press("Enter");
+  const message = savedCard(chat, "Mind", "New group");
+  await expect(message).toBeVisible({ timeout: 15_000 });
+  await expect(message.getByRole("link", { name: "Edit Mind" })).toHaveAttribute("href", "/habits");
+  await expect(message.getByRole("link", { name: "Edit Reading" })).toHaveAttribute("href", /^\/habits\/\d+$/);
+  await shot("6-group-cards");
+
+  await message.getByRole("button", { name: "Undo all" }).click();
+  await expect(message.getByText("Undone")).toBeVisible();
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await page.goto("/habits");
+  await expect(page.getByRole("heading", { name: "Mind" })).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("two things saved in one message show two cards, each with Edit, and one Undo all", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/habits");

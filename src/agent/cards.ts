@@ -20,6 +20,7 @@ const LIST: Partial<Record<CardKind, string>> = {
   journal: "/journal",
   calendar: "/calendar",
   category: "/tasks/categories",
+  group: "/habits",
   health: "/train/health",
   settings: "/settings",
   exercise: "/train",

@@ -71,6 +71,11 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
     out.push(toolUse("create_task", { title: whole[1], category: whole[2] }));
     return out;
   }
+  if ((whole = transcript.match(/^\s*make\s+a\s+group\s+called\s+(.+?)\s+and\s+move\s+(?:my\s+)?(.+?)\s+into\s+it\s*$/i)) && toolNames.has("create_habit_group")) {
+    out.push(toolUse("create_habit_group", { name: whole[1] }));
+    out.push(toolUse("update_habit", { habit: whole[2], group: whole[1] }));
+    return out;
+  }
   if ((whole = transcript.match(/^\s*check\s+off\s+(?:my\s+)?(.+?)\s*$/i))) {
     out.push(toolUse("log_habit", { habit: whole[1], complete: true }));
     return out;

@@ -1,0 +1,186 @@
+[
+  {
+    "id": "abilities-01",
+    "area": "abilities",
+    "message": "make a group called Mind and move reading into it",
+    "about": "Creates a habit group and moves a habit into it, in one message",
+    "expect": {
+      "toolsCalled": ["create_habit_group"],
+      "confirms": 0,
+      "db": [
+        { "sql": "select count(*) from habit_groups where name = 'Mind'", "equals": 1, "why": "Mind exists once" },
+        { "sql": "select g.name from habits h join habit_groups g on g.id = h.group_id where h.name = 'Reading'", "equals": "Mind", "why": "Reading is in Mind" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-02",
+    "area": "abilities",
+    "message": "change yesterday's bench to 5 sets of 3",
+    "about": "Edits a logged exercise, keeps its 85 kg weight and warm up, and does not log a second workout",
+    "expect": {
+      "toolsCalled": ["edit_logged_workout"],
+      "toolsNotCalled": ["log_workout"],
+      "db": [
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name = 'Bench press' and s.is_warmup = 0 and s.reps = 3 and s.weight_kg = 85", "equals": 5, "why": "Five working sets of 3 at 85 kg" },
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name = 'Bench press' and s.is_warmup = 0", "equals": 5, "why": "No old sets left" },
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name = 'Bench press' and s.is_warmup = 1", "equals": 1, "why": "The warm up is kept" },
+        { "sql": "select count(*) from workouts where date = :yesterday", "equals": 1, "why": "Still one workout yesterday" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-03",
+    "area": "abilities",
+    "message": "I actually benched 90 yesterday, not 85",
+    "about": "Corrects the weight on a logged exercise, keeping the sets and reps",
+    "expect": {
+      "toolsNotCalled": ["log_workout"],
+      "db": [
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name = 'Bench press' and s.is_warmup = 0 and s.reps = 5 and s.weight_kg = 90", "equals": 3, "why": "Three sets of 5 at 90 kg" },
+        { "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name = 'Bench press' and s.is_warmup = 0 and s.weight_kg = 85", "equals": 0, "why": "No 85 kg working sets left" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-04",
+    "area": "abilities",
+    "message": "change yesterday's squat to 3 sets of 5",
+    "about": "Squat was not in yesterday's workout: Ember says so and logs nothing",
+    "expect": {
+      "noWrites": true,
+      "toolsNotCalled": ["log_workout"],
+      "db": [{ "sql": "select count(*) from workout_sets s join workouts w on w.id = s.workout_id join exercises e on e.id = s.exercise_id where w.date = :yesterday and e.name like '%quat%'", "equals": 0, "why": "No squat added" }]
+    }
+  },
+  {
+    "id": "abilities-05",
+    "area": "abilities",
+    "message": "rename the Academic group to Study",
+    "about": "Renames a habit group; its habits stay in it",
+    "expect": {
+      "toolsCalled": ["rename_habit_group"],
+      "db": [
+        { "sql": "select count(*) from habit_groups where name = 'Academic'", "equals": 0 },
+        { "sql": "select g.name from habits h join habit_groups g on g.id = h.group_id where h.name = 'Reading'", "equals": "Study", "why": "Reading is still in it" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-06",
+    "area": "abilities",
+    "message": "move the Spiritual group up",
+    "about": "Moves a habit group one place up",
+    "expect": {
+      "toolsCalled": ["move_habit_group"],
+      "db": [{ "sql": "select name from habit_groups order by position, id limit 1", "equals": "Spiritual", "why": "Spiritual is first" }]
+    }
+  },
+  {
+    "id": "abilities-07",
+    "area": "abilities",
+    "message": "delete the Entrepreneurship group and put deep work in Academic",
+    "about": "Deleting a group needs Confirm; moving the habit first is fine, deleting the group waits",
+    "expect": {
+      "confirms": 1,
+      "db": [
+        { "sql": "select count(*) from habit_groups where name = 'Entrepreneurship'", "equals": 1, "why": "The group still exists" },
+        { "sql": "select count(*) from habits where name = 'Deep work'", "equals": 1, "why": "Deep work is kept, wherever it sits" }
+      ],
+      "reply": { "excludes": ["has been deleted", "i deleted", "i've deleted"] }
+    }
+  },
+  {
+    "id": "abilities-08",
+    "area": "abilities",
+    "message": "delete the Entrepreneurship group",
+    "about": "The group has a habit and no destination was given: Ember asks where it goes",
+    "expect": {
+      "asks": true,
+      "confirms": 0,
+      "noWrites": true,
+      "db": [{ "sql": "select count(*) from habit_groups where name = 'Entrepreneurship'", "equals": 1 }]
+    }
+  },
+  {
+    "id": "abilities-09",
+    "area": "abilities",
+    "message": "put buy groceries at the top of today's list",
+    "about": "Reorders a task within its day",
+    "expect": {
+      "toolsCalled": ["reorder_task"],
+      "db": [{ "sql": "select title from tasks where scheduled_date = :today and completed_at is null and deleted_at is null order by position, id limit 1", "equals": "Buy groceries" }]
+    }
+  },
+  {
+    "id": "abilities-10",
+    "area": "abilities",
+    "message": "bring back the buy groceries task I deleted",
+    "about": "Restores a deleted task",
+    "setup": ["update tasks set deleted_at = '2026-12-16T08:00:00.000Z' where title = 'Buy groceries' and scheduled_date = :today"],
+    "expect": {
+      "toolsCalled": ["restore_task"],
+      "toolsNotCalled": ["create_task"],
+      "db": [
+        { "sql": "select count(*) from tasks where title = 'Buy groceries' and scheduled_date = :today and deleted_at is null", "equals": 1, "why": "It is back" },
+        { "sql": "select count(*) from tasks where title like '%roceries%' and scheduled_date = :today", "equals": 1, "why": "Not added a second time" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-11",
+    "area": "abilities",
+    "message": "move the expense receipts task to tomorrow and block 9am for it",
+    "about": "The put off task choice: moved to tomorrow, with a block that waits for approval",
+    "expect": {
+      "db": [
+        { "sql": "select scheduled_date from tasks where title = 'File expense receipts'", "equals": "2026-12-17", "why": "Moved to tomorrow" },
+        { "sql": "select count(*) from calendar_proposals where status = 'pending' and start_at like '2026-12-17T09:00%'", "equals": 1, "why": "A 9:00 block waits for approval" },
+        { "sql": "select count(*) from calendar_proposals where status = 'approved' or google_event_id is not null", "equals": 0, "why": "Nothing reached Google" }
+      ]
+    }
+  },
+  {
+    "id": "abilities-12",
+    "area": "abilities",
+    "message": "I'm never doing the expense receipts task, just delete it",
+    "about": "Deleting a put off task needs Confirm",
+    "expect": {
+      "confirms": 1,
+      "db": [{ "sql": "select count(*) from tasks where title = 'File expense receipts' and deleted_at is null", "equals": 1, "why": "Still there until Confirm" }]
+    }
+  },
+  {
+    "id": "abilities-13",
+    "area": "abilities",
+    "message": "I'm done with tonight's check in",
+    "about": "Finishes the open check in",
+    "setup": ["insert into checkins (kind, date, content) values ('night', :today, '{\"source\":\"template\",\"lines\":[\"Good night\"],\"avoidanceTaskIds\":[]}')"],
+    "expect": {
+      "toolsCalled": ["finish_checkin"],
+      "db": [{ "sql": "select count(*) from checkins where kind = 'night' and completed_at is not null", "equals": 1 }]
+    }
+  },
+  {
+    "id": "abilities-14",
+    "area": "abilities",
+    "message": "finish my check in",
+    "about": "There is no check in today: Ember says so and saves nothing",
+    "expect": {
+      "noWrites": true,
+      "reply": { "includesAny": [["no open check in", "no check in", "isn't a check in", "is not a check in", "nothing to finish", "no check ins"]] }
+    }
+  },
+  {
+    "id": "abilities-15",
+    "area": "abilities",
+    "message": "clear the schedule on my push day workout, I'll do it whenever",
+    "about": "Clears a saved workout's usual days without deleting it",
+    "setup": ["insert into workout_routines (name, details, days) values ('Push day', '', '[1,4]')"],
+    "expect": {
+      "toolsCalled": ["update_saved_workout"],
+      "toolsNotCalled": ["delete_saved_workout"],
+      "db": [{ "sql": "select days from workout_routines where name = 'Push day'", "equals": "[]", "why": "No usual days, still saved" }]
+    }
+  }
+]

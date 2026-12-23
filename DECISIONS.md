@@ -326,3 +326,15 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 3. One Undo for the message, labelled "Undo all" when it saved more than one thing. A confirmed delete or bulk move gets a card too.
 4. Chats saved before cards have only the saved lines, and each shows as a plain card with a check icon.
 5. `tests/integration/cards.test.ts` runs every saving tool once and fails if one returns no card, so a new tool cannot be added without one.
+
+## Ember can do what the app does (23 Dec 2026)
+
+1. Nine new tools in `src/agent/toolsets/abilities.ts`, each calling the same service the page calls, through the batch's Writer: create, rename, move and delete a habit group; edit a logged workout; move a task within its day; restore a deleted task; the night check in's choices for a put off task; finish a check in. Clearing a saved workout's schedule was already possible (an empty days list); its description now says so.
+2. Confirm: deleting a habit group, and deleting a put off task. As on the Habits page, a group's habits move to another group, or to No group only when it is the last; with no group named, Ember asks.
+3. edit_logged_workout replaces one exercise's working sets, or removes it. Warm ups stay. A set without a weight keeps the weight it was logged with, but only when there was one: with two weights it asks. An exercise missing from that workout gets a question, never a new log. Undo restores the old sets.
+4. A put off task's "tomorrow" choice moves it and creates a calendar proposal, the same as the check in button. Nothing reaches Google until the person approves it.
+5. Finishing a check in now goes through the Writer, so `checkins` is in the undo table list. The check in page's own button still finishes it with no Undo, as before.
+6. Undo fix: a row the batch created is now removed even if a row points at it, when that row was also changed by the same batch and Undo puts it back. Before, "make a group called Mind and move reading into it" then Undo moved Reading back but left the empty Mind group.
+7. Still left out on purpose: reading private journal entries, approving or dismissing calendar proposals, disconnecting services, export, delete everything and the passphrase. A test fails if a tool with such a name appears.
+8. Two prompt lines: fix a logged thing by editing it, never by logging again; create a habit group only when asked.
+9. Evals: 98 cases, 95 pass on the first run (the 15 new ones 13 of 15; both misses were mistakes in the cases, fixed and passing on a rerun). The older areas kept their scores. A full run is about $0.80.

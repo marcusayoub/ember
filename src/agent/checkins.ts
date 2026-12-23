@@ -4,6 +4,7 @@ import { addDays, zonedDateTimeToUtc } from "@/domain/dates";
 import { AVOIDANCE_THRESHOLD } from "@/domain/rollover";
 import { cleanAgentText, findBannedCharacters } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
+import { directWriter, type Writer } from "@/server/actions/writer";
 import { calendarProposals, checkins, type CheckinContent } from "@/server/db/schema";
 import { countTodayEvents } from "@/server/services/calendar";
 import { listHabits } from "@/server/services/habits";
@@ -101,8 +102,9 @@ export function getCheckin(ctx: Ctx, kind: CheckinKind, date: string) {
     .get();
 }
 
-export function completeCheckin(ctx: Ctx, id: number): void {
-  ctx.db.update(checkins).set({ completedAt: ctx.now.toISOString() }).where(eq(checkins.id, id)).run();
+/** Marks a check in done through the Writer, so Ember's finish is undone with the rest of its batch. */
+export function completeCheckin(ctx: Ctx, id: number, w: Writer = directWriter(ctx.db)): void {
+  w.update("checkins", id, { completedAt: ctx.now.toISOString() });
 }
 
 /** Today's check ins that are ready and not yet done, for the Home notice. */

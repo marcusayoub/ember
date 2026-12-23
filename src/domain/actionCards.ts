@@ -15,6 +15,8 @@ export type CardKind =
   | "journal"
   | "calendar"
   | "category"
+  | "group"
+  | "checkin"
   | "health"
   | "settings"
   | "saved";

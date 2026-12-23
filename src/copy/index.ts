@@ -402,6 +402,16 @@ export const copy = {
     transcriptionNotConnected: "Transcription is not connected\nType instead, or add a transcription endpoint",
   },
   saved: {
+    groupCreated: (name: string) => `Group added: ${name}`,
+    groupRenamed: (from: string, to: string) => `Group ${from} renamed to ${to}`,
+    groupMoved: (name: string, direction: "up" | "down") => `Group ${name} moved ${direction}`,
+    groupDeleted: (name: string) => `Group deleted: ${name}`,
+    workoutEdited: (exercise: string, date: string) => `${exercise} on ${date} changed`,
+    exerciseRemoved: (exercise: string, date: string) => `${exercise} taken out of the workout on ${date}`,
+    taskReordered: (title: string, where: string) => `${title} moved ${where}`,
+    taskRestored: (title: string) => `Task restored: ${title}`,
+    avoidedBlock: (title: string, time: string) => `${title} moved to tomorrow, with a block at ${time} waiting for your approval`,
+    checkinDone: (name: string) => `${name} finished`,
     habitDone: (name: string) => `${name} done`,
     habitAlready: (name: string) => `${name} was already done`,
     habitAmount: (name: string, amount: number, total: number, target: number, unit: string) =>
@@ -456,6 +466,14 @@ export const copy = {
     settingsUpdated: (lines: string[]) => `Settings updated: ${lines.join(", ")}`,
   },
   ask: {
+    noCheckin: "There is no open check in today",
+    checkinTime: (task: string) => `What time tomorrow should I suggest for ${task}?`,
+    notInWorkout: (exercise: string, date: string) => `There is no ${exercise} in the workout on ${date}`,
+    groupMoveTo: (name: string, groups: string[]) =>
+      `Which group should the habits in ${name} move to: ${groups.length > 1 ? `${groups.slice(0, -1).join(", ")} or ${groups.at(-1)}` : groups[0]}?`,
+    noDeletedTasks: "There are no deleted tasks to bring back",
+    lastExercise: "It is the only exercise in that workout, so delete the whole workout instead?",
+    alreadyThere: (name: string) => `${name} is already there`,
     which: (kind: string, a: string, b: string) => `Which ${kind} did you mean, ${a} or ${b}?`,
     notFound: (kind: string, name: string) => `I could not find a ${kind} called ${name}`,
     amount: (name: string, unit: string) => `How many ${unit} for ${name}?`,
@@ -588,7 +606,22 @@ export const copy = {
         categoryRenamed: (from: string) => `Renamed from ${from}`,
         categoryMoved: (direction: "up" | "down") => (direction === "up" ? "Moved up" : "Moved down"),
         categoryDeleted: "Category deleted",
+        groupCreated: "New group",
+        renamedFrom: (from: string) => `Renamed from ${from}`,
+        moved: (where: string) => `Moved ${where}`,
+        groupDeleted: "Group deleted",
+        workoutEdited: "Workout changed",
+        exerciseRemoved: "Exercise removed",
+        taskRestored: "Restored",
+        avoidedBlock: "Moved to tomorrow",
+        checkinDone: "Finished",
       },
+      /** Where something moved in its list. */
+      where: { up: "up", down: "down", first: "to the top", last: "to the bottom" } as Record<"up" | "down" | "first" | "last", string>,
+      blockAt: (time: string) => `Block at ${time} waiting for your approval`,
+      setsOf: (when: string, sets: number, reps: number, weight: string | null) => `${when}, ${plural(sets, "set", "sets")} of ${reps}${weight ? ` at ${weight}` : ""}`,
+      setsMixed: (when: string, sets: number) => `${when}, ${plural(sets, "set", "sets")}`,
+      checkin: { morning: "Morning check in", night: "Night check in" } as Record<"morning" | "night", string>,
     },
     /** Ember's reply blocks. Every number in them is filled in by the app from your data. */
     blocks: {
@@ -659,6 +692,8 @@ export const copy = {
     notConnected: "Ember is not connected\nAdd an Anthropic API key to use it",
     journalSaved: "Saved as a private journal entry",
     confirm: {
+      deleteGroup: (name: string, count: number, moveTo: string) =>
+        count === 0 ? `Delete the group ${name}?\nIt has no habits` : `Delete the group ${name}?\nIts ${plural(count, "habit moves", "habits move")} to ${moveTo}`,
       deleteTask: (title: string) => `Delete the task ${title}?`,
       moveTasks: (n: number, where: string) => `Move ${plural(n, "task", "tasks")} to ${where}?`,
       deleteCategory: (name: string, count: number, moveTo: string) =>

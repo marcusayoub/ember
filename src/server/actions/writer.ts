@@ -25,6 +25,7 @@ export const TABLES = {
   library_pages: s.libraryPages,
   library_item_tags: s.libraryItemTags,
   settings: s.settings,
+  checkins: s.checkins,
 } as const;
 
 export type TableName = keyof typeof TABLES;
