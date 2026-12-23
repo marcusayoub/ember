@@ -1,0 +1,109 @@
+[
+  {
+    "id": "blocks-01",
+    "area": "blocks",
+    "message": "how was my week?",
+    "about": "A weekly check in gets number tiles, not a paragraph",
+    "expect": {
+      "noWrites": true,
+      "toolsCalled": ["get_stats", "reply"],
+      "blocks": { "includes": ["line", "stats"] }
+    }
+  },
+  {
+    "id": "blocks-02",
+    "area": "blocks",
+    "message": "how consistent was I with reading this month?",
+    "about": "A numbers question shows the real number in a tile for that habit",
+    "expect": {
+      "noWrites": true,
+      "toolsCalled": ["get_stats"],
+      "blocks": { "includes": ["stats"], "tileLabels": ["Reading"] },
+      "reply": { "includesFact": ["readingConsistency30"] }
+    }
+  },
+  {
+    "id": "blocks-03",
+    "area": "blocks",
+    "message": "what's left on my list today?",
+    "about": "Which tasks: shown as task rows with their real state",
+    "expect": {
+      "noWrites": true,
+      "blocks": { "includes": ["rows"], "rows": "tasks", "rowsInclude": ["Buy groceries", "File expense receipts"] }
+    }
+  },
+  {
+    "id": "blocks-04",
+    "area": "blocks",
+    "message": "which habits do I still need to do today?",
+    "about": "Which habits: shown as habit rows",
+    "expect": {
+      "noWrites": true,
+      "blocks": { "includes": ["rows"], "rows": "habits", "rowsInclude": ["Reading"] }
+    }
+  },
+  {
+    "id": "blocks-05",
+    "area": "blocks",
+    "message": "give me a rough order for my tasks this afternoon, don't change anything",
+    "about": "Asked to order things: a plan block, and nothing saved",
+    "expect": {
+      "noWrites": true,
+      "toolsNotCalled": ["propose_time_block", "reschedule_task", "move_tasks"],
+      "blocks": { "includes": ["plan"] }
+    }
+  },
+  {
+    "id": "blocks-06",
+    "area": "blocks",
+    "message": "I read 10 pages",
+    "about": "A plain action gets a short line, no tiles or plan",
+    "expect": {
+      "db": [{ "sql": "select @habit(Reading)", "equals": 22, "why": "Reading total today" }],
+      "blocks": { "includes": ["line"], "excludes": ["stats", "plan", "tip"] }
+    }
+  },
+  {
+    "id": "blocks-07",
+    "area": "blocks",
+    "message": "what's my best morning prayer streak?",
+    "about": "A streak question shows the streak tile from the data",
+    "expect": {
+      "noWrites": true,
+      "blocks": { "includes": ["stats"], "tileLabels": ["prayer streak"] },
+      "reply": { "includesFact": ["prayerBest"] }
+    }
+  },
+  {
+    "id": "blocks-08",
+    "area": "blocks",
+    "message": "how many steps did I average this week?",
+    "about": "Data the app does not track: no tile, a plain line saying so",
+    "expect": {
+      "noWrites": true,
+      "blocks": { "excludes": ["stats"] },
+      "reply": { "saysMissing": true }
+    }
+  },
+  {
+    "id": "blocks-09",
+    "area": "blocks",
+    "message": "my reading has been slipping, any advice?",
+    "about": "Coaching gets one tip block, and saves nothing",
+    "expect": {
+      "noWrites": true,
+      "blocks": { "includes": ["tip"] }
+    }
+  },
+  {
+    "id": "blocks-10",
+    "area": "blocks",
+    "message": "what's in my library about deep work?",
+    "about": "Library answers link the items in a links block",
+    "expect": {
+      "noWrites": true,
+      "toolsCalled": ["search_library"],
+      "blocks": { "includes": ["links"] }
+    }
+  }
+]

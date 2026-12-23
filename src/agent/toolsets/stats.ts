@@ -25,7 +25,7 @@ const avg = (xs: Array<number | null>) => {
 
 const NOT_TRACKED = "Steps, calories, body weight, mood and anything not listed in these results are not tracked in this app";
 
-function habitStats(ctx: Ctx, range: ConsistencyRange, name: string | undefined) {
+export function habitStats(ctx: Ctx, range: ConsistencyRange, name: string | undefined) {
   const all = listHabits(ctx);
   const c = consistencyFor(ctx, range, all);
   let rows = c.rows;
@@ -74,7 +74,7 @@ function habitStats(ctx: Ctx, range: ConsistencyRange, name: string | undefined)
   };
 }
 
-function taskStats(ctx: Ctx, range: ConsistencyRange) {
+export function taskStats(ctx: Ctx, range: ConsistencyRange) {
   const from = addDays(ctx.today, -(range - 1));
   const rows = ctx.db
     .select({ scheduledDate: tasks.scheduledDate, completedAt: tasks.completedAt, deletedAt: tasks.deletedAt })
@@ -95,7 +95,7 @@ function taskStats(ctx: Ctx, range: ConsistencyRange) {
   };
 }
 
-function trainingStats(ctx: Ctx, range: ConsistencyRange, exercise: string | undefined) {
+export function trainingStats(ctx: Ctx, range: ConsistencyRange, exercise: string | undefined) {
   const unit = ctx.settings.weightUnit;
   const from = addDays(ctx.today, -(range - 1));
   const sets = ctx.db
@@ -175,7 +175,7 @@ function trainingStats(ctx: Ctx, range: ConsistencyRange, exercise: string | und
   };
 }
 
-function healthStats(ctx: Ctx, range: ConsistencyRange) {
+export function healthStats(ctx: Ctx, range: ConsistencyRange) {
   const days = healthDays(ctx, range);
   const scored = days.filter((d) => d.scoreState === "scored");
   if (!scored.length) return { missing: "No health data for this period: Whoop is not connected or has not synced" };

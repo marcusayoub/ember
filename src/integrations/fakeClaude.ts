@@ -47,6 +47,12 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
   const out: Anthropic.ContentBlock[] = [];
   const lower = transcript.toLowerCase();
 
+  // The weekly check in: numbers first, then a structured reply (see weeklyReply).
+  if (WEEK.test(lower) && toolNames.has("get_stats")) {
+    out.push(toolUse("get_stats", { topic: "habits", days: 7 }));
+    return out;
+  }
+
   if (/^\s*(what|how|show|tell)\b/.test(lower)) {
     if (/\blibrary\b|\bsaved?\b|\babout\b/.test(lower) && toolNames.has("search_library")) {
       const q = lower.replace(/^.*?\babout\b/, "").replace(/[?]/g, "").trim();
@@ -114,6 +120,35 @@ export function planFromTranscript(transcript: string, toolNames: Set<string>): 
   return out;
 }
 
+const WEEK = /\bhow (?:was|is|did) my week\b/i;
+
+/** The reply blocks the real model is asked to send for a weekly check in. */
+function weeklyReply(): Anthropic.ContentBlock {
+  return toolUse("reply", {
+    blocks: [
+      { type: "line", text: "Here is your last 7 days" },
+      {
+        type: "stats",
+        tiles: [
+          { stat: "habits_overall", days: 7 },
+          { stat: "habit_consistency", habit: "Reading", days: 7 },
+          { stat: "tasks_done", days: 7 },
+          { stat: "workouts", days: 7 },
+        ],
+      },
+      { type: "rows", kind: "habits" },
+      { type: "tip", text: "Reading slips on busy days, so try 5 pages straight after dinner" },
+      { type: "choices", options: ["Plan my day", "What is left today?"] },
+    ],
+  });
+}
+
+/** The newest message the person typed, skipping tool results. */
+function lastTyped(req: LlmRequest): string {
+  const m = [...req.messages].reverse().find((x) => x.role === "user" && typeof x.content === "string");
+  return typeof m?.content === "string" ? m.content : "";
+}
+
 function lastUser(req: LlmRequest): Anthropic.MessageParam | undefined {
   return [...req.messages].reverse().find((m) => m.role === "user");
 }
@@ -132,6 +167,7 @@ export function fakeClaude(): LlmClient {
       const toolNames = new Set((req.tools ?? []).map((t) => t.name));
       // After tool results, finish with a short reply built from what the tools said.
       if (user && Array.isArray(user.content) && user.content.some((b) => b.type === "tool_result")) {
+        if (WEEK.test(lastTyped(req)) && toolNames.has("reply")) return message([weeklyReply()], "tool_use");
         const results = user.content.filter((b) => b.type === "tool_result") as Anthropic.ToolResultBlockParam[];
         const lines: string[] = [];
         for (const r of results) {

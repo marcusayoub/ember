@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { copy } from "@/copy";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui";
-import { AgentText } from "./AgentText";
+import { ReplyBlocks } from "./ReplyBlocks";
+import { textToBlocks, type ReplyBlock } from "@/domain/replyBlocks";
 import { Ember } from "@/components/ember/Ember";
 import { emberState } from "@/domain/ember";
 import { clearPendingAudio, loadPendingAudio, savePendingAudio } from "./pendingAudio";
@@ -34,6 +35,8 @@ interface AgentResult {
   questions: string[];
   confirms: Array<{ id: number; prompt: string }>;
   reply: string;
+  /** Older servers send only reply. */
+  blocks?: ReplyBlock[];
 }
 
 type UndoState = "done" | "partial" | "expired";
@@ -46,7 +49,9 @@ type Msg =
       kind: "reply";
       saved: string[];
       questions: string[];
+      /** The reply as plain words. Chats saved before blocks have only this, and it shows as lines. */
       reply: string;
+      blocks?: ReplyBlock[];
       batchId: number | null;
       undo?: UndoState;
       skipped?: number;
@@ -253,7 +258,8 @@ export function EmberChat({ status }: { status: EmberStatus }) {
           retryText: r.saved.length ? undefined : retryText,
         });
       // A confirm card speaks for itself, so the model's line about it is not repeated.
-      const hasContent = r.saved.length > 0 || r.questions.length > 0 || (!failed && Boolean(r.reply) && r.confirms.length === 0);
+      const hasContent =
+        r.saved.length > 0 || r.questions.length > 0 || (!failed && Boolean(r.reply) && r.confirms.length === 0) || (!failed && (r.blocks ?? []).some((x) => x.type !== "line"));
       if (hasContent || (!failed && r.confirms.length === 0)) {
         add({
           id: newId(),
@@ -262,6 +268,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
           saved: r.saved,
           questions: r.questions,
           reply: failed ? "" : r.reply,
+          blocks: failed ? undefined : r.blocks,
           batchId: r.batchId,
         });
       }
@@ -519,10 +526,13 @@ export function EmberChat({ status }: { status: EmberStatus }) {
               <div className="flex-1 overflow-y-auto px-3 py-4" role="log" aria-live="polite" aria-label={copy.ember.dialogLabel}>
                 {messages.length === 0 && !busy && <EmptyState onPick={(t) => void send(t)} />}
                 <ul className="space-y-3">
-                  {messages.map((m) => (
+                  {messages.map((m, i) => (
                     <li key={m.id}>
                       <Message
                         m={m}
+                        latest={i === messages.length - 1}
+                        onChoice={(t) => void send(t)}
+                        onNavigate={() => setOpen(false)}
                         onUndo={undo}
                         onDecide={decide}
                         onRetryText={(id, t) => {
@@ -664,6 +674,9 @@ function UndoNote({ undo, skipped }: { undo?: UndoState; skipped?: number }) {
 
 function Message({
   m,
+  latest,
+  onChoice,
+  onNavigate,
   onUndo,
   onDecide,
   onRetryText,
@@ -672,6 +685,10 @@ function Message({
   disabled,
 }: {
   m: Msg;
+  /** The newest message: only its quick replies can be tapped. */
+  latest: boolean;
+  onChoice: (text: string) => void;
+  onNavigate: () => void;
   onUndo: (id: string, batchId: number) => void;
   onDecide: (m: Extract<Msg, { kind: "confirm" }>, action: "confirm" | "cancel") => void;
   onRetryText: (id: string, text: string) => void;
@@ -744,10 +761,14 @@ function Message({
       </div>
     );
   }
-  const showReply = m.reply && ((m.saved.length === 0 && m.questions.length === 0) || (m.questions.length === 0 && m.reply.includes("?")));
-  const empty = !m.saved.length && !m.questions.length && !m.reply;
+  // After a save or a question, Ember's lines repeat what the saved lines already say, so only its other blocks show.
+  const showLines = Boolean(m.reply) && ((m.saved.length === 0 && m.questions.length === 0) || (m.questions.length === 0 && m.reply.includes("?")));
+  const blocks = (m.blocks ?? textToBlocks(m.reply)).filter((x) => x.type !== "line" || showLines);
+  const empty = !m.saved.length && !m.questions.length && !blocks.length;
+  // Tiles, rows and plans are cards of their own, so a reply holding them goes full width with no bubble around it.
+  const rich = blocks.some((x) => x.type === "stats" || x.type === "rows" || x.type === "plan");
   return (
-    <div className={bubble}>
+    <div className={rich ? "space-y-2" : bubble}>
       <span className="sr-only">{copy.ember.name}: </span>
       {m.saved.length > 0 && (
         <ul className={cx("space-y-1", m.undo && "text-muted line-through")}>
@@ -764,7 +785,7 @@ function Message({
           {q}
         </p>
       ))}
-      {showReply && <AgentText text={m.reply} />}
+      {blocks.length > 0 && <ReplyBlocks blocks={blocks} choicesActive={latest && !disabled} onChoice={onChoice} onNavigate={onNavigate} />}
       {empty && <p className="text-body text-muted">{copy.agent.nothingSaved}</p>}
       <UndoNote undo={m.undo} skipped={m.skipped} />
       {m.batchId && m.saved.length > 0 && !m.undo && <UndoButton onClick={() => onUndo(m.id, m.batchId as number)} />}

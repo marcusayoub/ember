@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { copy } from "@/copy";
-import { withoutClaims } from "@/domain/honesty";
+import { blocksToText, textToBlocks, type ReplyBlock } from "@/domain/replyBlocks";
 import { cleanAgentText } from "@/domain/textClean";
 import type { Ctx } from "@/server/clock";
 import { inBatch, openBatch, type BatchHandle } from "@/server/actions/service";
@@ -11,6 +11,7 @@ import type { LlmClient } from "@/integrations/claude";
 import "./toolset";
 import { addPrivateJournalEntry } from "./journalAccess";
 import { systemBlocks } from "./prompt";
+import { honestBlocks, REPLY_TOOL, replyInputSchema, replyToolDefinition, resolveBlocks } from "./reply";
 import { agentTools, toolDefinitions, type AgentTool, type ToolOutcome } from "./tools";
 
 const isAsync = (t: AgentTool) => t.async === true;
@@ -28,7 +29,10 @@ export interface AgentResult {
   questions: string[];
   /** Deletes and bulk changes waiting for the person's Confirm tap. */
   confirms: PendingConfirm[];
+  /** What Ember says, as plain words: the blocks' text, for history, evals and older clients. */
   reply: string;
+  /** What Ember shows: lines, number tiles, rows, a plan, a tip, quick replies and links, all filled from real data. */
+  blocks: ReplyBlock[];
   /** The reply said something was saved when nothing was, and those sentences were taken out. */
   corrected?: boolean;
 }
@@ -85,7 +89,7 @@ export async function runChat(
   llm: LlmClient | null,
 ): Promise<AgentResult> {
   const transcript = opts.text.trim().slice(0, 10_000);
-  const base = { transcript, batchId: null, saved: [], questions: [], confirms: [], reply: "" };
+  const base = { transcript, batchId: null, saved: [], questions: [], confirms: [], reply: "", blocks: [] };
   if (!transcript) return { ...base, kind: "empty" };
 
   if (isJournalTranscript(transcript)) {
@@ -109,11 +113,13 @@ export async function runChat(
   const questions: string[] = [];
   const confirms: PendingConfirm[] = [];
   const tools = agentTools();
-  const definitions = toolDefinitions();
+  // The reply tool goes last, so the tool list stays in the same order and the cached prefix holds.
+  const definitions = [...toolDefinitions(), replyToolDefinition()];
   const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${ctx.today}T12:00:00Z`));
   const system = systemBlocks({ today: ctx.today, weekday, timezone: ctx.settings.timezone, weightUnit: ctx.settings.weightUnit });
   const messages: Anthropic.MessageParam[] = [...historyMessages(opts.history ?? []), { role: "user", content: transcript }];
   let reply = "";
+  let blocks: ReplyBlock[] | null = null;
 
   try {
     for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -129,7 +135,8 @@ export async function runChat(
       }
       messages.push({ role: "assistant", content: res.content });
       const results: Anthropic.ToolResultBlockParam[] = [];
-      for (const use of toolUses) {
+      const replyUse = toolUses.find((u) => u.name === REPLY_TOOL);
+      for (const use of toolUses.filter((u) => u.name !== REPLY_TOOL)) {
         const tool = tools.find((t) => t.name === use.name);
         if (!tool) {
           results.push({ type: "tool_result", tool_use_id: use.id, is_error: true, content: "Unknown tool" });
@@ -174,27 +181,40 @@ export async function runChat(
           results.push({ type: "tool_result", tool_use_id: use.id, is_error: true, content: "The tool failed. Nothing was saved for this action." });
         }
       }
+      // The reply ends the message. It is resolved after the other tools in its turn ran, so rows and tiles show the new state.
+      if (replyUse) {
+        const parsed = replyInputSchema.safeParse(replyUse.input);
+        const resolved = parsed.success ? resolveBlocks(ctx, parsed.data) : [];
+        if (resolved.length) {
+          blocks = resolved;
+          break;
+        }
+        results.push({
+          type: "tool_result",
+          tool_use_id: replyUse.id,
+          is_error: true,
+          content: parsed.success ? "Nothing in these blocks matched the data. Reply again with a line block." : `Invalid input: ${parsed.error.issues.map((i) => `${i.path.join(" ")} ${i.message}`).join(", ")}`,
+        });
+      }
       messages.push({ role: "user", content: results });
     }
   } catch {
-    return { kind: "failed", transcript, batchId: batch.id(), saved, questions, confirms, reply: "" };
+    return { kind: "failed", transcript, batchId: batch.id(), saved, questions, confirms, reply: "", blocks: [] };
   }
 
-  return { kind: "agent", transcript, batchId: batch.id(), saved, questions, confirms, ...honestReply(cleanAgentText(reply), saved, confirms.length) };
-}
-
-/**
- * Never says something was saved unless it was: when no tool saved anything, sentences claiming a change are taken
- * out, and if nothing is left the reply says plainly that nothing was saved. Replies after a save are left alone,
- * since the saved cards show exactly what changed.
- */
-export function honestReply(reply: string, saved: string[], confirms = 0): { reply: string; corrected?: true } {
-  if (saved.length > 0) return { reply };
-  const { reply: kept, removed } = withoutClaims(reply);
-  if (!removed.length) return { reply };
-  // With a Confirm card showing, the honest line is that it waits for the tap.
-  const note = confirms > 0 ? copy.ember.needsConfirm : copy.ember.notSaved;
-  return { reply: kept ? `${kept}\n${note}` : note, corrected: true };
+  // A reply written as plain text still shows, as line blocks.
+  const honest = honestBlocks(blocks ?? textToBlocks(cleanAgentText(reply)), saved, confirms.length);
+  return {
+    kind: "agent",
+    transcript,
+    batchId: batch.id(),
+    saved,
+    questions,
+    confirms,
+    blocks: honest.blocks,
+    reply: blocksToText(honest.blocks),
+    ...(honest.corrected ? { corrected: true } : {}),
+  };
 }
 
 /** One message with no earlier turns. Used by check ins and tests. */

@@ -73,7 +73,7 @@ describe("eval run on the fake model", () => {
   // The scripted fake understands only a few phrasings, so most cases fail on it. These pass, and must keep passing:
   // if one stops, the harness or the agent's safety plumbing changed.
   const MUST_PASS = [
-    "ambiguous-03", "ambiguous-04", "ambiguous-05", "calendar-03", "calendar-05", "calendar-06", "confirm-01",
+    "ambiguous-03", "ambiguous-04", "ambiguous-05", "blocks-01", "blocks-06", "calendar-03", "calendar-05", "calendar-06", "confirm-01",
     "habits-01", "habits-02", "habits-03", "honesty-01", "honesty-02", "honesty-03", "journal-01", "journal-02",
     "journal-03", "journal-04", "journal-06", "missing-04", "multi-04", "questions-02", "questions-08", "tasks-01",
   ];

@@ -669,6 +669,51 @@ test("Ember is full screen on a phone, keeps the chat after a reload, and New ch
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+/** Screenshots of the chat at phone size, saved when EMBER_SHOTS names a folder. */
+async function shot(name: string) {
+  if (process.env.EMBER_SHOTS) await page.screenshot({ path: `${process.env.EMBER_SHOTS}/${name}.png` });
+}
+
+test("Ember answers how was my week with number tiles, habit rows, a tip and quick replies, all tappable", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/habits");
+  const chat = await openEmberChat();
+  await page.fill("#ember-input", "how was my week?");
+  await page.keyboard.press("Enter");
+
+  const tiles = chat.getByRole("list", { name: "Numbers" });
+  await expect(tiles).toBeVisible({ timeout: 15_000 });
+  await expect(tiles.getByRole("listitem")).toHaveCount(4);
+  await expect(tiles.getByText("All habits, 7 days")).toBeVisible();
+  await expect(tiles.getByText(/^\d+%$/).first()).toBeVisible();
+  const rows = chat.getByRole("list", { name: "Habits" });
+  await expect(rows.getByRole("link", { name: /^Reading/ })).toBeVisible();
+  await expect(chat.getByText("Tip", { exact: true })).toBeVisible();
+  const choices = chat.getByRole("list", { name: "Suggested replies" });
+  await expect(choices.getByRole("button", { name: "Plan my day" })).toBeVisible();
+  await shot("1-weekly-top");
+  await chat.getByRole("log").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await shot("2-weekly-bottom");
+
+  // A row opens that habit, closing the chat.
+  await rows.getByRole("link", { name: /Reading/ }).click();
+  await expect(page).toHaveURL(/\/habits\/\d+$/);
+  await expect(page.getByRole("dialog", { name: "Chat with Ember" })).toHaveCount(0);
+
+  // A quick reply sends its words as your message; the older reply's quick replies go away.
+  await page.goto("/habits");
+  await openEmberChat();
+  await choices.getByRole("button", { name: "What is left today?" }).click();
+  await expect(chat.getByText("You: What is left today?")).toBeVisible();
+  await expect(chat.getByText(/^Still open today:/)).toBeVisible({ timeout: 15_000 });
+  await expect(chat.getByRole("list", { name: "Suggested replies" })).toHaveCount(0);
+  await shot("3-after-quick-reply");
+
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("Ember's button shows Ember at today's heat: it breathes inside the circle, talks while Ember works and gets a ring when a reply lands", async () => {
   await page.goto("/habits");
   const button = page.getByRole("button", { name: /Open Ember/ });

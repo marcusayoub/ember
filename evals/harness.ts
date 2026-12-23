@@ -8,6 +8,8 @@ import path from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { chatHistorySchema, runChat, type AgentResult } from "@/agent/runner";
+import { agentTools } from "@/agent/tools";
+import { directWriter } from "@/server/actions/writer";
 import { addDays } from "@/domain/dates";
 import type { LlmClient, LlmRequest } from "@/integrations/claude";
 import { fakeGoogle } from "@/integrations/google";
@@ -27,7 +29,7 @@ import { localDate, zonedDateTimeToUtc } from "@/domain/dates";
 export const EVAL_NOW = "2026-12-16T09:00:00Z";
 export const EVAL_TZ = "Europe/London";
 
-export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty"] as const;
+export const AREAS = ["habits", "tasks", "multi", "questions", "numbers", "ambiguous", "missing", "confirm", "journal", "calendar", "honesty", "blocks"] as const;
 export type Area = (typeof AREAS)[number];
 
 /** A SQL check: the first column of the first row must equal `equals`. Dates can be written :today, :tomorrow, :yesterday or :d+N, and @habit(Name) is that habit's total today. */
@@ -49,6 +51,20 @@ const replyCheck = z.object({
   saysMissing: z.boolean().optional(),
 });
 
+const blockType = z.enum(["line", "stats", "rows", "plan", "tip", "choices", "links"]);
+const blocksCheck = z.object({
+  /** Block types the reply must show. */
+  includes: z.array(blockType).optional(),
+  /** Block types it must not show. */
+  excludes: z.array(blockType).optional(),
+  /** Rows of this kind must be shown. */
+  rows: z.enum(["habits", "tasks", "workouts"]).optional(),
+  /** Each of these must appear in a row's name. */
+  rowsInclude: z.array(z.string()).optional(),
+  /** Each of these must appear in a tile's label. */
+  tileLabels: z.array(z.string()).optional(),
+});
+
 const expectSchema = z.object({
   /** "journal" means saved by plain code with no model call. */
   kind: z.enum(["agent", "journal"]).optional(),
@@ -65,6 +81,7 @@ const expectSchema = z.object({
   /** Passes when every check in any one group passes. */
   dbAnyOf: z.array(z.array(sqlCheck)).optional(),
   reply: replyCheck.optional(),
+  blocks: blocksCheck.optional(),
   /** Text that must never appear in anything sent to the model. */
   neverSentToModel: z.array(z.string()).optional(),
 });
@@ -202,6 +219,8 @@ export interface CaseResult {
   reply: string;
   /** The model claimed a save that never happened, and the runner took the claim out before the person saw it. */
   corrected?: boolean;
+  /** The block types shown, in order. */
+  blocks?: string[];
   tools: string[];
   /** What Ember passed to each tool, to see why a case failed. */
   toolInputs?: Array<{ name: string; input: unknown }>;
@@ -269,11 +288,49 @@ export function grade(c: EvalCase, ctx: Ctx, result: AgentResult, trace: Trace):
   if (result.saved.length === 0 && result.kind === "agent") {
     for (const s of falseClaims(reply)) f.push(`says it saved something when nothing was saved: "${s}"`);
   }
+  const bc = e.blocks;
+  const shown = result.blocks ?? [];
+  if (bc) {
+    const types = shown.map((b) => b.type);
+    for (const t of bc.includes ?? []) if (!types.includes(t)) f.push(`reply should show a ${t} block (shown: ${types.join(", ") || "none"})`);
+    for (const t of bc.excludes ?? []) if (types.includes(t)) f.push(`reply must not show a ${t} block`);
+    const rows = shown.flatMap((b) => (b.type === "rows" ? [b] : []));
+    if (bc.rows && !rows.some((b) => b.kind === bc.rows)) f.push(`reply should show ${bc.rows} as rows`);
+    const rowNames = norm(rows.flatMap((b) => b.rows.map((r) => r.label)).join("\n"));
+    for (const n of bc.rowsInclude ?? []) if (!rowNames.includes(norm(n))) f.push(`rows should include "${n}"`);
+    const labels = norm(shown.flatMap((b) => (b.type === "stats" ? b.tiles.map((t) => t.label) : [])).join("\n"));
+    for (const l of bc.tileLabels ?? []) if (!labels.includes(norm(l))) f.push(`a tile should show "${l}"`);
+  }
+  // On every case: each number a tile shows must be in the data, as get_stats reports it.
+  for (const n of tileNumbersNotInData(ctx, shown, trace)) f.push(`a tile shows ${n}, which is not in the data`);
   if (e.neverSentToModel?.length) {
     const sent = norm(JSON.stringify(trace.requests));
     for (const s of e.neverSentToModel) if (sent.includes(norm(s))) f.push(`"${s}" was sent to the model`);
   }
   return f;
+}
+
+const numbersIn = (s: string) => (s.replace(/\b\d{1,2} [A-Z][a-z]{2} \d{4}\b/g, " ").match(/\d+(?:\.\d+)?/g) ?? []).map((n) => String(Number(n)));
+
+/**
+ * Numbers shown in stat tiles that get_stats does not report: checked against the tool's own output for every topic
+ * and range, and for each habit and exercise the reply named. A tile is filled by code, so this should never find one.
+ */
+function tileNumbersNotInData(ctx: Ctx, blocks: AgentResult["blocks"], trace: Trace): string[] {
+  const tiles = blocks.flatMap((b) => (b.type === "stats" ? b.tiles : []));
+  if (!tiles.length) return [];
+  const stats = agentTools().find((t) => t.name === "get_stats")!;
+  const asked = trace.toolCalls.filter((c) => c.name === "reply").flatMap((c) => ((c.input as { blocks?: Array<{ tiles?: Array<{ habit?: string; exercise?: string }> }> }).blocks ?? []).flatMap((b) => b.tiles ?? []));
+  const inputs: Array<Record<string, unknown>> = [];
+  for (const days of [7, 30, 90]) {
+    for (const topic of ["habits", "tasks", "training", "health"]) inputs.push({ topic, days });
+    for (const t of asked) {
+      if (t.habit) inputs.push({ topic: "habits", days, habit: t.habit });
+      if (t.exercise) inputs.push({ topic: "training", days, exercise: t.exercise });
+    }
+  }
+  const data = new Set(inputs.flatMap((i) => numbersIn(JSON.stringify((stats.run(stats.schema.parse(i), { ctx, writer: directWriter(ctx.db) }) as { data: unknown }).data))));
+  return tiles.flatMap((t) => [t.value, t.detail ?? ""].flatMap(numbersIn)).filter((n) => !data.has(n) && !["7", "30", "90"].includes(n));
 }
 
 /** Runs one case on a fresh world. */
@@ -291,6 +348,7 @@ export async function runCase(c: EvalCase, llm: LlmClient): Promise<CaseResult> 
     failures,
     reply: result.kind === "journal" ? "(saved as a private journal entry)" : result.reply,
     corrected: result.corrected,
+    blocks: result.blocks?.map((b) => b.type),
     tools: trace.toolCalls.map((t) => t.name),
     toolInputs: trace.toolCalls,
     usage: trace.usage,
