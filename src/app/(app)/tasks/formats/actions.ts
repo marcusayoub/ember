@@ -5,7 +5,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
-import { placeTask, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
+import { placeTask, rankSpot, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
 import { getTask, ServiceError } from "@/server/services/tasks";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
@@ -83,6 +83,20 @@ export async function unplaceTaskAction(id: number, format: string): Promise<For
     await undoable((c, w) => {
       unplaceTask(c, t.id, f, w);
       return copy.undo.taskPlaced(t.title, spotName(f, "unplaced"));
+    });
+  });
+}
+
+/** Sets the order of the tasks in one section for a day, such as the Six in order ranking, with Undo. */
+export async function rankSpotAction(format: string, spot: string, date: string, ids: number[]): Promise<FormatActionResult> {
+  return run(async () => {
+    const f = markedInput.parse(format);
+    const sp = z.string().min(1).max(40).parse(spot);
+    const d = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(date);
+    const list = z.array(taskId).max(50).parse(ids);
+    await undoable((c, w) => {
+      rankSpot(c, f, sp, d, list, w);
+      return copy.undo.spotRanked(spotName(f, sp));
     });
   });
 }

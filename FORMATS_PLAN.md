@@ -61,6 +61,8 @@ Phone test: open its tutorial, tap "Use this format". Tasks now shows Big 3, Qui
 Phone test: switch to "1, 3, 5". It has room for one big, three medium and five small tasks, and refuses a tenth with a kind line. Switch to Six in order, rank six tasks, then tick the first: the next one glows and the rest dim but stay readable.
 > Step 5 of FORMATS_PLAN.md. Build "1, 3, 5" (one big, three medium, five small, with full sections saying so gently and the rest in Not placed yet) and Six in order (choose up to six for a day, rank them with drag or Move up and Move down buttons, the first open one glows, the others dim but stay readable and tappable, with an "Add tomorrow's six" prompt in the evening). Add both tutorials from the example. Reuse the placing sheet from Step 4.
 
+**Done (24 Dec 2026).** "1, 3, 5" shows 1 big, 3 medium and 5 small, says "Full for today" when a section is full, and the Move sheet refuses a full section. Six in order is numbered, with Move up and Move down buttons (saved per day, with Undo); the first open task glows and the others dim but stay readable. From 5 in the evening a Tomorrow's six box lets you pick and order tomorrow's tasks. No drag yet, only the buttons.
+
 **Step 6: Four boxes.**
 Phone test: put tasks in Do now, Schedule, Do quickly and Drop. Drop only moves them. Delete one from Drop with Confirm, then Undo.
 > Step 6 of FORMATS_PLAN.md. Build Four boxes: a two by two grid (Do now, Schedule, Do quickly, Drop) with Not placed yet below. Choosing a box from the placing sheet asks "Is it urgent? Is it important?" as two plain toggles. Drop never deletes; it offers "Delete these" behind Confirm with Undo. Schedule offers to move the task to another day using the existing reschedule. Add the tutorial from the example.

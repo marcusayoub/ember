@@ -8,7 +8,7 @@ import { CategoryBoard } from "@/components/tasks/CategoryBoard";
 import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
 import { PageTitle, SectionHeading } from "@/components/ui";
-import { addDays, formatDate, localDate } from "@/domain/dates";
+import { addDays, formatDate, localDate, localTime } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { formatState, layoutForDate } from "@/server/services/listFormats";
@@ -30,14 +30,11 @@ export default function TasksPage() {
   const tz = ctx.settings.timezone;
   // The Simple list is the page as it always was; any other format lays out the same tasks in its sections.
   const format = formatState(ctx).format;
-  const sections =
-    format === "simple"
-      ? []
-      : layoutForDate(ctx, ctx.today, format).map((s) => ({
-          key: s.key,
-          room: s.room,
-          tasks: s.tasks.map(taskItemWithCategory),
-        }));
+  const board = (date: string) => layoutForDate(ctx, date, format).map((s) => ({ key: s.key, room: s.room, tasks: s.tasks.map(taskItemWithCategory) }));
+  const sections = format === "simple" ? [] : board(ctx.today);
+  // From 5 in the evening, Six in order offers tomorrow's six too.
+  const evening = localTime(ctx.now, tz) >= "17:00";
+  const tomorrowSix = format === "six" && evening ? { date: tomorrow, sections: board(tomorrow) } : undefined;
   // Waiting time blocks, soonest first. Titles come from the user or Ember and are shown unchanged.
   const blocks = pendingProposals(ctx)
     .filter((p) => new Date(p.endAt) > ctx.now)
@@ -100,7 +97,7 @@ export default function TasksPage() {
         ) : (
           <>
             <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>
-            <FormatBoard format={format} sections={sections} />
+            <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} />
           </>
         )}
       </section>

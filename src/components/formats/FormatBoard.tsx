@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { copy } from "@/copy";
 import { Button, Icon, Tag, cx } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
@@ -9,7 +9,7 @@ import { TickButton } from "@/components/ui/TickButton";
 import { useToast } from "@/components/ui/Toast";
 import { type TaskItem, TaskList, useTaskActions } from "@/components/tasks/TaskList";
 import { FORMAT_SPOTS, UNPLACED, type MarkedFormat } from "@/domain/listFormats";
-import { placeTaskAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
+import { placeTaskAction, rankSpotAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
 
 export interface BoardSection {
   key: string;
@@ -24,9 +24,24 @@ const spotLabel = (format: MarkedFormat, spot: string) => copy.formats.spots[for
  * tick, its page for editing, its category and its rollover count, as in the Simple list. Move opens a sheet to
  * choose its section; each move can be undone.
  */
-export function FormatBoard({ format, sections }: { format: MarkedFormat; sections: BoardSection[] }) {
-  const [moving, setMoving] = useState<TaskItem | null>(null);
-  const move = (t: TaskItem) => (t.saving ? null : <MoveButton task={t} onMove={setMoving} />);
+export function FormatBoard({
+  format,
+  date,
+  sections,
+  tomorrow,
+}: {
+  format: MarkedFormat;
+  date: string;
+  sections: BoardSection[];
+  /** In the evening, Six in order also offers tomorrow's tasks, so the six can be chosen the night before. */
+  tomorrow?: { date: string; sections: BoardSection[] };
+}) {
+  const [moving, setMoving] = useState<{ task: TaskItem; sections: BoardSection[] } | null>(null);
+  const moveIn = (list: BoardSection[]) =>
+    function moveControl(t: TaskItem) {
+      return t.saving ? null : <MoveButton task={t} onMove={(task) => setMoving({ task, sections: list })} />;
+    };
+  const move = moveIn(sections);
   const section = (key: string) => sections.find((s) => s.key === key) ?? { key, tasks: [] };
   const unplaced = section(UNPLACED);
 
@@ -34,6 +49,14 @@ export function FormatBoard({ format, sections }: { format: MarkedFormat; sectio
     <div className="flex flex-col gap-5">
       {format === "big3" ? (
         <Big3 big={section("big3")} quick={section("quick")} move={move} />
+      ) : format === "o135" ? (
+        <>
+          <SpotCards id="spot-big" title={spotLabel(format, "big")} section={section("big")} move={move} big />
+          <SpotCards id="spot-medium" title={spotLabel(format, "medium")} section={section("medium")} move={move} />
+          <SpotCards id="spot-small" title={spotLabel(format, "small")} section={section("small")} move={move} compact />
+        </>
+      ) : format === "six" ? (
+        <SpotCards id="spot-six" title={spotLabel(format, "six")} section={section("six")} move={move} focus ranked={{ format, spot: "six", date }} />
       ) : (
         FORMAT_SPOTS[format].map((s) => (
           <FormatSectionBlock key={s.key} id={`spot-${s.key}`} title={spotLabel(format, s.key)} section={section(s.key)}>
@@ -44,8 +67,124 @@ export function FormatBoard({ format, sections }: { format: MarkedFormat; sectio
       <FormatSectionBlock id="spot-unplaced" title={spotLabel(format, UNPLACED)} section={unplaced}>
         <TaskList tasks={unplaced.tasks} rowExtra={move} emptyText={unplaced.tasks.length || sections.some((s) => s.tasks.length) ? "" : copy.home.noTasks} />
       </FormatSectionBlock>
-      {moving && <MoveSheet format={format} task={moving} sections={sections} onClose={() => setMoving(null)} />}
+      {format === "six" && tomorrow && <TomorrowSix tomorrow={tomorrow} moveIn={moveIn} />}
+      {moving && <MoveSheet format={format} task={moving.task} sections={moving.sections} onClose={() => setMoving(null)} />}
     </div>
+  );
+}
+
+/** Tomorrow's six, chosen the evening before. Tomorrow's tasks are placed for their own day. */
+function TomorrowSix({ tomorrow, moveIn }: { tomorrow: { date: string; sections: BoardSection[] }; moveIn: (list: BoardSection[]) => (t: TaskItem) => React.ReactNode }) {
+  const move = moveIn(tomorrow.sections);
+  const six = tomorrow.sections.find((s) => s.key === "six") ?? { key: "six", room: 6, tasks: [] };
+  const rest = tomorrow.sections.find((s) => s.key === UNPLACED) ?? { key: UNPLACED, tasks: [] };
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-line p-3">
+      <p className="prewrap text-small text-muted">{copy.formats.tomorrowSixIntro}</p>
+      <SpotCards id="spot-tomorrow-six" title={copy.formats.tomorrowSix} section={six} move={move} ranked={{ format: "six", spot: "six", date: tomorrow.date }} />
+      <FormatSectionBlock id="spot-tomorrow-rest" title={copy.formats.tomorrowNotPicked} section={rest}>
+        <TaskList tasks={rest.tasks} rowExtra={move} addDate={tomorrow.date} emptyText="" />
+      </FormatSectionBlock>
+    </div>
+  );
+}
+
+/**
+ * One section of a format as cards. focus makes the first open task glow and dims the other open ones, still
+ * readable and tappable. ranked adds Move up and Move down, saved as that day's order.
+ */
+function SpotCards({
+  id,
+  title,
+  section,
+  move,
+  big = false,
+  compact = false,
+  focus = false,
+  ranked,
+}: {
+  id: string;
+  title: string;
+  section: BoardSection;
+  move: (t: TaskItem) => React.ReactNode;
+  big?: boolean;
+  compact?: boolean;
+  focus?: boolean;
+  ranked?: { format: MarkedFormat; spot: string; date: string };
+}) {
+  const list = useTaskActions(section.tasks);
+  const [order, setOrder] = useOptimistic(list.items.map((t) => t.id));
+  const [, start] = useTransition();
+  const toast = useToast();
+  const byId = new Map(list.items.map((t) => [t.id, t]));
+  const items = [...order.map((id) => byId.get(id)).filter((t): t is TaskItem => Boolean(t)), ...list.items.filter((t) => !order.includes(t.id))];
+  const first = focus ? items.find((t) => !t.done && !t.saving) : undefined;
+  const full = section.room !== undefined && items.length >= section.room;
+  const shift = (from: number, to: number) => {
+    if (!ranked || to < 0 || to >= items.length) return;
+    const ids = items.map((t) => t.id);
+    const [moved] = ids.splice(from, 1);
+    if (moved === undefined) return;
+    ids.splice(to, 0, moved);
+    start(async () => {
+      setOrder(ids);
+      const r = await rankSpotAction(ranked.format, ranked.spot, ranked.date, ids.filter((x) => x > 0)).catch(() => ({ error: copy.app.saveFailed }));
+      if (r.error) toast({ message: r.error, tone: "alert" });
+    });
+  };
+  return (
+    <FormatSectionBlock id={id} title={title} section={{ ...section, tasks: items }}>
+      {items.length === 0 && <p className="prewrap text-small text-muted">{copy.formats.emptySpot}</p>}
+      <ol className="flex flex-col gap-2">
+        {items.map((t, i) => (
+          <li key={t.id} className="flex items-center gap-1.5">
+            {ranked && (
+              <span className="w-5 shrink-0 text-center text-small font-medium text-accent">
+                <span aria-hidden="true">{i + 1}</span>
+                <span className="sr-only">{copy.formats.rankOf(i + 1)}</span>
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <FormatCard
+                t={t}
+                big={big}
+                compact={compact}
+                glow={t.id === first?.id}
+                dim={Boolean(first) && !t.done && t.id !== first?.id}
+                onTick={() => list.setDone(t, !t.done)}
+                extra={
+                  <>
+                    {ranked && (
+                      <>
+                        <RankButton label={copy.formats.moveUp(t.title)} disabled={i === 0} onClick={() => shift(i, i - 1)} up />
+                        <RankButton label={copy.formats.moveDown(t.title)} disabled={i === items.length - 1} onClick={() => shift(i, i + 1)} />
+                      </>
+                    )}
+                    {move(t)}
+                  </>
+                }
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+      {full && <p className="prewrap text-small text-muted">{copy.formats.sectionFull}</p>}
+    </FormatSectionBlock>
+  );
+}
+
+function RankButton({ label, onClick, disabled, up = false }: { label: string; onClick: () => void; disabled: boolean; up?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-text disabled:opacity-30"
+    >
+      <Icon name="up" size={18} className={up ? "" : "rotate-180"} />
+    </button>
   );
 }
 
@@ -109,15 +248,31 @@ function Big3({ big, quick, move }: { big: BoardSection; quick: BoardSection; mo
 }
 
 /** A task as a card: tick, its title opening its page, its category and rollover, and Move. */
-export function FormatCard({ t, big = false, glow = false, dim = false, onTick, extra }: { t: TaskItem; big?: boolean; glow?: boolean; dim?: boolean; onTick: () => void; extra?: React.ReactNode }) {
+export function FormatCard({
+  t,
+  big = false,
+  compact = false,
+  glow = false,
+  dim = false,
+  onTick,
+  extra,
+}: {
+  t: TaskItem;
+  big?: boolean;
+  compact?: boolean;
+  glow?: boolean;
+  dim?: boolean;
+  onTick: () => void;
+  extra?: React.ReactNode;
+}) {
   const detail = [t.categoryName, t.goalTitle && copy.tasks.linkedTo(t.goalTitle), !big && t.rolloverCount > 0 ? copy.tasks.rolled(t.rolloverCount) : null].filter(Boolean).join(", ");
   return (
     <div
       className={cx(
         "motion-base flex items-center gap-1.5 rounded-xl border pl-1 transition-[border-color,box-shadow,opacity]",
-        big ? "min-h-16" : "min-h-14",
+        big ? "min-h-16" : compact ? "min-h-12" : "min-h-14",
         glow ? "fmt-glow border-accent bg-[#2a1209]" : "border-[#333d43] bg-surface",
-        dim && "opacity-60",
+        dim && "opacity-55",
       )}
     >
       <TickButton done={t.done} disabled={t.saving} label={t.done ? copy.tasks.reopen(t.title) : copy.tasks.complete(t.title)} onClick={onTick} />
