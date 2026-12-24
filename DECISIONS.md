@@ -413,3 +413,11 @@ The user's new main character, Ember, a coal in four heat states, replaces Marco
 3. liveClaude takes an effort (default low); `EVAL_EFFORT` and `ANTHROPIC_MODEL` let the eval runner try others, and it now prints the cost and time per message. The app is unchanged: Sonnet 5.5, effort low.
 4. Comparison over 166 cases: Sonnet low 165 (166 after point 2), about 1.0 cent and 3.0 s a message; Sonnet medium 166, about 1.1 cents and 3.4 s; Opus 5.5 low 148 of the 148 that finished (rate limits cut 18), about 2.0 cents and 8.6 s. Same quality, so Sonnet low stays, for planning too.
 5. Experiment results are kept in evals/results/experiments, so the next normal run compares against the last real full run.
+
+## Simpler approvals in the chat (24 Dec 2026)
+
+1. The draft card puts Approve all, Choose and Not now right under its title, with the steps as short lines below. Choose turns the lines into checkboxes (all ticked) with a small Edit each, and the button reads "Approve 2" when some are unticked. The old Remove and Put back buttons are gone.
+2. Approving a plan in the chat is the person's approval of its time blocks too: `/api/agent/confirm` runs the plan, then approves the blocks that batch created (`proposalsCreatedBy`, `approveMany`), each with its deterministic event id. The agent still cannot reach any of this; `src/agent` never references the code that writes to Google.
+3. A block whose time was taken gets a new time and keeps Approve and Dismiss on its card. A single block Ember proposes in a normal message gets Approve and Dismiss on its card in the chat.
+4. Undo reaches Google too: approving folds the block's new state into the batch that made it (`absorbIntoBatch`), so Undo removes the block, and `/api/undo` then deletes its event (`deleteEvent`, 404 and 410 count as gone). If Google does not answer, the chat says the blocks are still on Google Calendar.
+5. Blocks still waiting show at the top of Tasks as one list with checkboxes and one Approve button (`approveProposalsAction`), plus Dismiss for the ticked ones in one undoable batch. The old list at the bottom of the calendar and ProposalCard are removed.

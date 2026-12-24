@@ -180,6 +180,21 @@ export function undoBatch(db: Db, batchId: number, now: Date): UndoResult {
   });
 }
 
+/**
+ * Folds a follow up change the person made in the same tap into a batch's record, so Undo still reverses the
+ * row: the plan's time blocks, created by the batch and approved by that same Approve tap, are the one case.
+ */
+export function absorbIntoBatch(db: Db, batchId: number, table: TableName, ids: number[]): void {
+  for (const id of ids) {
+    const row = readRow(db, table, id);
+    if (!row) continue;
+    db.update(actions)
+      .set({ after: row })
+      .where(and(eq(actions.batchId, batchId), eq(actions.targetTable, table), eq(actions.targetId, id), isNull(actions.undoneAt)))
+      .run();
+  }
+}
+
 /** Batches from the last 24 hours, newest first, for the activity log. */
 export function recentBatches(db: Db, now: Date) {
   const since = new Date(now.getTime() - UNDO_WINDOW_MS).toISOString();

@@ -9,6 +9,9 @@ import { undoBatch } from "@/server/actions/service";
 import { directWriter } from "@/server/actions/writer";
 import type { Ctx } from "@/server/clock";
 import { calendarProposals } from "@/server/db/schema";
+import { fakeGoogle, type GoogleCalendar } from "@/integrations/google";
+import { setTestIntegrations } from "@/integrations/registry";
+import { approveMany, eventsAddedBy, proposalsCreatedBy, removeEvents } from "@/server/services/calendar";
 import { tasksForDate } from "@/server/services/tasks";
 import { addDays } from "@/domain/dates";
 import { freshWorld } from "../../evals/harness";
@@ -83,6 +86,48 @@ describe("drafts", () => {
     expect(undoBatch(db, done.batchId!, ctx.now)).toMatchObject({ ok: true });
     expect(proposals(ctx)).toHaveLength(0);
     expect(tasksForDate(ctx, ctx.today).some((t) => t.title === "File expense receipts")).toBe(true);
+  });
+
+  it("the approve tap adds the plan's blocks to Google, and Undo takes them off again", async () => {
+    const { ctx, db } = await freshWorld();
+    const inner = fakeGoogle(() => ctx.settings.timezone);
+    const inserted: string[] = [];
+    const deleted: string[] = [];
+    const google: GoogleCalendar = {
+      ...inner,
+      async insertEvent(t, cal, ev) {
+        inserted.push(ev.id);
+        return inner.insertEvent(t, cal, ev);
+      },
+      async deleteEvent(t, cal, id) {
+        deleted.push(id);
+        return inner.deleteEvent(t, cal, id);
+      },
+    };
+    setTestIntegrations({ google, whoop: null, push: null });
+    try {
+      const { r } = await makeDraft(ctx);
+      const done = await confirmPending(ctx, r.confirms[0]!.id);
+      if (done.kind !== "done") throw new Error("not done");
+      expect(inserted).toHaveLength(0);
+      const ids = proposalsCreatedBy(ctx, done.batchId!);
+      expect(ids).toHaveLength(2);
+      const results = await approveMany(ctx, ids);
+      // 14:00 clashes with an event, so that block gets a new time and waits for a second tap.
+      expect(results.map((x) => x.result.kind)).toEqual(["approved", "moved"]);
+      expect(inserted).toHaveLength(1);
+      expect((await approveMany(ctx, ids)).map((x) => x.result.kind)).toEqual(["already", "approved"]);
+      expect(inserted).toHaveLength(2);
+      const added = eventsAddedBy(ctx, done.batchId!);
+      expect(added.map((e) => e.googleEventId).sort()).toEqual([...inserted].sort());
+
+      expect(undoBatch(db, done.batchId!, ctx.now)).toMatchObject({ ok: true });
+      expect(proposals(ctx)).toHaveLength(0);
+      expect(await removeEvents(ctx, added)).toBe(true);
+      expect(deleted.sort()).toEqual([...inserted].sort());
+    } finally {
+      setTestIntegrations(undefined);
+    }
   });
 
   it("lasts until the end of the day, then expires", async () => {

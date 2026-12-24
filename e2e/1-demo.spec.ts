@@ -208,6 +208,7 @@ test("drag tasks and categories into your own order, by pointer or arrow keys, a
   // Drag the first task in Life below the second with the handle.
   const [first, second, ...rest] = await titles("Life");
   const handle = page.getByRole("button", { name: `Reorder ${first}`, exact: true });
+  await handle.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -295,9 +296,12 @@ test("share and unshare a journal entry", async () => {
 
 test("approve a time block", async () => {
   await page.goto("/tasks");
-  await expect(page.getByText("Deep work on the proposal").first()).toBeVisible();
-  await page.getByRole("button", { name: "Approve" }).first().click();
-  await expect(page.getByRole("status").filter({ hasText: "Added to Google Calendar" })).toBeVisible();
+  const waiting = page.getByRole("region", { name: /waiting for your approval/ });
+  await expect(waiting.getByText("Deep work on the proposal")).toBeVisible();
+  await shot("21-tasks-waiting");
+  await waiting.getByRole("button", { name: "Approve all" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /added to Google Calendar/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: /waiting for your approval/ })).toHaveCount(0);
 });
 
 test("add and search a library item", async () => {
@@ -726,7 +730,7 @@ test("Ember answers how was my week with number tiles, habit rows, a tip and qui
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test("plan my day shows a draft: remove a step, edit one, Approve all, then Undo all", async () => {
+test("plan my day shows a draft: choose steps, edit one, approve, then Undo all", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tasks");
   const chat = await openEmberChat();
@@ -736,18 +740,21 @@ test("plan my day shows a draft: remove a step, edit one, Approve all, then Undo
   await expect(draft.getByRole("button", { name: "Approve all" })).toBeVisible({ timeout: 15_000 });
   await shot("11-draft");
 
-  await draft.getByRole("button", { name: "Remove step 17:00 Buy groceries, 30 minutes" }).click();
-  await expect(draft.getByText("Removed")).toBeVisible();
+  await draft.getByRole("button", { name: "Choose" }).click();
+  const steps = await draft.getByRole("checkbox").count();
+  await draft.getByRole("checkbox", { name: "Include step 17:00 Buy groceries, 30 minutes" }).uncheck();
+  await expect(draft.getByRole("button", { name: `Approve ${steps - 1}` })).toBeVisible();
   await draft.getByRole("button", { name: "Edit step 09:00 Statistics module 3 quiz, 60 minutes" }).click();
   await draft.getByLabel("Time").fill("10:30");
   await draft.getByRole("button", { name: "Done" }).click();
   await shot("12-draft-edited");
 
-  await draft.getByRole("button", { name: "Approve all" }).click();
+  await draft.getByRole("button", { name: `Approve ${steps - 1}` }).click();
   await expect(draft.getByRole("button", { name: "Undo all" })).toBeVisible();
   await expect(draft.getByText("Statistics module 3 quiz", { exact: true })).toBeVisible();
   await expect(draft.getByText("File expense receipts", { exact: true })).toBeVisible();
   await expect(draft.getByText("Buy groceries", { exact: true })).toHaveCount(0);
+  await expect(draft.getByText(/On your Google Calendar|approve the new time/).first()).toBeVisible();
   await shot("13-draft-approved");
 
   await draft.getByRole("button", { name: "Undo all" }).click();

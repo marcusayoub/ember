@@ -64,6 +64,7 @@ type Msg =
       batchId: number | null;
       undo?: UndoState;
       skipped?: number;
+      calendarKept?: boolean;
     }
   | {
       id: string;
@@ -83,6 +84,7 @@ type Msg =
       batchId?: number | null;
       undo?: UndoState;
       skipped?: number;
+      calendarKept?: boolean;
     }
   | {
       id: string;
@@ -403,6 +405,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
     const body = (await res?.json().catch(() => null)) as {
       ok: boolean;
       skipped: unknown[];
+      calendarKept?: boolean;
     } | null;
     if (!body) return;
     patch(
@@ -411,6 +414,7 @@ export function EmberChat({ status }: { status: EmberStatus }) {
         ? {
             undo: body.skipped.length ? "partial" : "done",
             skipped: body.skipped.length,
+            ...(body.calendarKept ? { calendarKept: true } : {}),
           }
         : { undo: "expired" },
     );
@@ -692,12 +696,13 @@ function UndoButton({ onClick, disabled, all }: { onClick: () => void; disabled?
   );
 }
 
-function UndoNote({ undo, skipped }: { undo?: UndoState; skipped?: number }) {
+function UndoNote({ undo, skipped, calendarKept }: { undo?: UndoState; skipped?: number; calendarKept?: boolean }) {
   if (!undo) return null;
   return (
     <div className="space-y-1">
       <p className="label text-muted">{undo === "expired" ? copy.ember.undoExpired : copy.ember.undone}</p>
       {undo === "partial" && <p className="text-small text-muted">{copy.ember.undoPartial(skipped ?? 0)}</p>}
+      {calendarKept && <p className="prewrap text-small text-alert">{copy.ember.calendarKept}</p>}
     </div>
   );
 }
@@ -775,7 +780,7 @@ function Message({
         {m.status === "done" && !m.card && !m.cards && m.summary && <p className="prewrap text-small text-muted">{m.summary}</p>}
         {m.status === "cancelled" && <p className="text-small text-muted">{copy.ember.draft.cancelled}</p>}
         {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
-        <UndoNote undo={m.undo} skipped={m.skipped} />
+        <UndoNote undo={m.undo} skipped={m.skipped} calendarKept={m.calendarKept} />
         {m.status === "done" && m.batchId && !m.undo && <UndoButton all={(m.cards?.length ?? 1) > 1} onClick={() => onUndo(m.id, m.batchId as number)} />}
       </div>
     );
@@ -798,7 +803,7 @@ function Message({
         {m.status === "done" && <ActionCards cards={[m.card ?? cardFromLine(m.summary ?? copy.ember.confirmed)]} undone={Boolean(m.undo)} onNavigate={onNavigate} />}
         {m.status === "cancelled" && <p className="text-small text-muted">{m.suggestion ? copy.ember.suggestionDeclined : copy.ember.cancelled}</p>}
         {m.status === "expired" && <p className="prewrap text-small text-muted">{copy.ember.confirmExpired}</p>}
-        <UndoNote undo={m.undo} skipped={m.skipped} />
+        <UndoNote undo={m.undo} skipped={m.skipped} calendarKept={m.calendarKept} />
         {m.status === "done" && m.batchId && !m.undo && <UndoButton onClick={() => onUndo(m.id, m.batchId as number)} />}
       </div>
     );
@@ -821,7 +826,7 @@ function Message({
       ))}
       {blocks.length > 0 && <ReplyBlocks blocks={blocks} choicesActive={latest && !disabled} onChoice={onChoice} onNavigate={onNavigate} />}
       {empty && <p className="text-body text-muted">{copy.agent.nothingSaved}</p>}
-      <UndoNote undo={m.undo} skipped={m.skipped} />
+      <UndoNote undo={m.undo} skipped={m.skipped} calendarKept={m.calendarKept} />
       {m.batchId && m.saved.length > 0 && !m.undo && <UndoButton all={cards.length > 1} onClick={() => onUndo(m.id, m.batchId as number)} />}
     </div>
   );

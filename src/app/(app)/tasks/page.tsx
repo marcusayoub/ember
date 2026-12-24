@@ -1,14 +1,16 @@
-import { copy } from "@/copy";
+import { copy, formatTime } from "@/copy";
 import { CalendarSection } from "@/components/calendar/CalendarSection";
+import { PendingBlocks } from "@/components/calendar/PendingBlocks";
 import Link from "next/link";
 import { taskItem, taskItemWithCategory } from "@/components/home/views";
 import { CategoryBoard } from "@/components/tasks/CategoryBoard";
 import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
 import { PageTitle, SectionHeading } from "@/components/ui";
-import { addDays, formatDate } from "@/domain/dates";
+import { addDays, formatDate, localDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
+import { pendingProposals } from "@/server/services/proposals";
 import { listCategories } from "@/server/services/taskCategories";
 import { tasksForDate, upcomingTasks } from "@/server/services/tasks";
 
@@ -23,9 +25,19 @@ export default function TasksPage() {
   const upcoming = upcomingTasks(ctx);
   const dates = [...new Set(upcoming.map((t) => t.scheduledDate))];
   const tomorrow = addDays(ctx.today, 1);
+  const tz = ctx.settings.timezone;
+  // Waiting time blocks, soonest first. Titles come from the user or Ember and are shown unchanged.
+  const blocks = pendingProposals(ctx)
+    .filter((p) => new Date(p.endAt) > ctx.now)
+    .reverse()
+    .map((p) => {
+      const s = new Date(p.startAt);
+      return { id: p.id, title: p.title, when: `${formatDate(localDate(s, tz))} ${copy.calendar.range(formatTime(s, tz), formatTime(new Date(p.endAt), tz))}` };
+    });
   return (
     <div className="flex flex-col gap-6">
       <PageTitle>{copy.tasks.pageTitle}</PageTitle>
+      <PendingBlocks blocks={blocks} />
 
       <section aria-labelledby="tasks-heading">
         <SectionHeading

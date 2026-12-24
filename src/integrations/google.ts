@@ -52,6 +52,8 @@ export interface GoogleCalendar {
   freeBusy(token: string, calendarIds: string[], from: Date, to: Date, tz: string): Promise<Interval[]>;
   /** Inserts an event with a client chosen id. Returns false when that id already exists. */
   insertEvent(token: string, calendarId: string, ev: { id: string; title: string; start: Date; end: Date; tz: string }): Promise<boolean>;
+  /** Removes an event the app added, for Undo. An event already gone counts as removed. */
+  deleteEvent(token: string, calendarId: string, eventId: string): Promise<void>;
 }
 
 const API = "https://www.googleapis.com/calendar/v3";
@@ -151,6 +153,11 @@ export function liveGoogle(clientId: string, clientSecret: string, redirectUri: 
       if (status >= 400) throw new GoogleError(`insert_${status}`);
       return true;
     },
+    async deleteEvent(token, calendarId, eventId) {
+      const { status } = await api(token, `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+      if (status === 404 || status === 410) return;
+      if (status >= 400) throw new GoogleError(`delete_${status}`);
+    },
   };
 }
 
@@ -209,6 +216,9 @@ export function fakeGoogle(tz: () => string): GoogleCalendar {
       if (inserted.has(ev.id)) return false;
       inserted.set(ev.id, { id: ev.id, calendarId, title: ev.title, start: ev.start, end: ev.end, allDay: false });
       return true;
+    },
+    deleteEvent: async (_t, _calendarId, eventId) => {
+      inserted.delete(eventId);
     },
   };
 }

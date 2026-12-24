@@ -1,12 +1,13 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { addDays, localDate, zonedDateTimeToUtc } from "@/domain/dates";
 import { findFreeSlots, firstSlot, overlaps, type Interval } from "@/domain/freeSlots";
 import { getGoogle } from "@/integrations/registry";
+import { absorbIntoBatch } from "@/server/actions/service";
 import type { CalendarEvent } from "@/integrations/google";
 import { accessToken, getStatus, hasTokens, markError, markSuccess, ReauthRequired } from "@/integrations/tokens";
 import type { Ctx } from "../clock";
 import { sha256 } from "../crypto";
-import { calendarProposals } from "../db/schema";
+import { actions, calendarProposals } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
 import { createProposal } from "./proposals";
 
@@ -202,11 +203,13 @@ export async function approveProposal(ctx: Ctx, id: number): Promise<ApproveResu
         const next = await findSlot(ctx, token, minutes, localDate(slot.start > ctx.now ? slot.start : ctx.now, ctx.settings.timezone), id);
         if (!next) return { kind: "no_slot" } as const;
         ctx.db.update(calendarProposals).set({ startAt: next.start.toISOString(), endAt: next.end.toISOString() }).where(eq(calendarProposals.id, id)).run();
+        keepUndoable(ctx, id);
         return { kind: "moved", start: next.start.toISOString(), end: next.end.toISOString() } as const;
       }
       const eventId = eventIdFor(p);
       await google.insertEvent(token, p.calendarId, { id: eventId, title: p.title, start: slot.start, end: slot.end, tz: ctx.settings.timezone });
       ctx.db.update(calendarProposals).set({ status: "approved", googleEventId: eventId, approvedAt: ctx.now.toISOString() }).where(eq(calendarProposals.id, id)).run();
+      keepUndoable(ctx, id);
       return { kind: "approved" } as const;
     });
   } finally {
@@ -229,5 +232,74 @@ export async function listCalendars(ctx: Ctx) {
     return await withGoogle(ctx, (t) => google.listCalendars(t));
   } catch {
     return [];
+  }
+}
+
+/**
+ * The batch that made a block still undoes it after approval: Undo removes the block, and the undo request then
+ * takes its event off Google Calendar.
+ */
+function keepUndoable(ctx: Ctx, id: number): void {
+  const made = ctx.db
+    .select({ batchId: actions.batchId })
+    .from(actions)
+    .where(and(eq(actions.targetTable, "calendar_proposals"), eq(actions.targetId, id), isNull(actions.before), isNull(actions.undoneAt)))
+    .get();
+  if (made) absorbIntoBatch(ctx.db, made.batchId, "calendar_proposals", [id]);
+}
+
+/** Calendar blocks a batch created, oldest first. */
+export function proposalsCreatedBy(ctx: Ctx, batchId: number): number[] {
+  return ctx.db
+    .select({ id: actions.targetId })
+    .from(actions)
+    .where(and(eq(actions.batchId, batchId), eq(actions.targetTable, "calendar_proposals"), isNull(actions.before)))
+    .orderBy(asc(actions.id))
+    .all()
+    .map((r) => r.id);
+}
+
+/**
+ * Approves several blocks in turn, for one tap in the chat or on Tasks. Only a request the person makes calls this;
+ * each block keeps its deterministic event id, so a repeat cannot duplicate it.
+ */
+export async function approveMany(ctx: Ctx, ids: number[]): Promise<Array<{ id: number; result: ApproveResult | { kind: "failed" } }>> {
+  const out: Array<{ id: number; result: ApproveResult | { kind: "failed" } }> = [];
+  for (const id of ids) {
+    try {
+      out.push({ id, result: await approveProposal(ctx, id) });
+    } catch {
+      out.push({ id, result: { kind: "failed" } });
+    }
+  }
+  return out;
+}
+
+export type AddedEvent = { calendarId: string; googleEventId: string };
+
+/** Events on Google from blocks a batch created, read before Undo removes the blocks. */
+export function eventsAddedBy(ctx: Ctx, batchId: number): Array<AddedEvent & { id: number }> {
+  const ids = proposalsCreatedBy(ctx, batchId);
+  if (ids.length === 0) return [];
+  return ctx.db
+    .select({ id: calendarProposals.id, calendarId: calendarProposals.calendarId, googleEventId: calendarProposals.googleEventId })
+    .from(calendarProposals)
+    .where(and(inArray(calendarProposals.id, ids), eq(calendarProposals.status, "approved")))
+    .all()
+    .filter((r): r is AddedEvent & { id: number } => Boolean(r.googleEventId));
+}
+
+/** Takes events off Google again after Undo. Returns false when any could not be removed, so the person is told. */
+export async function removeEvents(ctx: Ctx, events: AddedEvent[]): Promise<boolean> {
+  if (events.length === 0) return true;
+  const google = getGoogle();
+  if (!google || !hasTokens(ctx.db, "google")) return false;
+  try {
+    await withGoogle(ctx, async (token) => {
+      for (const e of events) await google.deleteEvent(token, e.calendarId, e.googleEventId);
+    });
+    return true;
+  } catch {
+    return false;
   }
 }

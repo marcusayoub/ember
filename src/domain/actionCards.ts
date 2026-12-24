@@ -32,6 +32,8 @@ export interface ActionCard {
   /** Where Edit opens the item in the app. */
   href?: string;
   removed?: boolean;
+  /** A calendar block still waiting for approval: the card shows Approve and Dismiss. */
+  proposalId?: number;
 }
 
 /** A saved line from before cards, shown as a plain card. */

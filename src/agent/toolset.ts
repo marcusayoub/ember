@@ -181,7 +181,7 @@ const proposeTimeBlockTool = defineTool({
     const range = copy.calendar.range(formatTime(res.start, tz), formatTime(res.end, tz));
     return {
       summary: copy.saved.proposal(input.title, `${formatDate(localDate(res.start, tz))} ${range}`),
-      card: card("calendar", act.proposal, input.title, { detail: `${when(ctx, localDate(res.start, tz))}, ${range}` }),
+      card: { ...card("calendar", act.proposal, input.title, { detail: `${when(ctx, localDate(res.start, tz))}, ${range}` }), proposalId: res.id },
     };
   },
 });

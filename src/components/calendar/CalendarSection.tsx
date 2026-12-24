@@ -2,22 +2,19 @@ import { copy, formatTime } from "@/copy";
 import { CalendarView } from "@/components/calendar/CalendarView";
 import { ConnectionTag } from "@/components/calendar/ConnectionTag";
 import { ZonePicker } from "@/components/calendar/ZoneControls";
-import { ProposalActions } from "@/components/calendar/ProposalCard";
-import { LinkButton, Notice, Panel, SectionHeading } from "@/components/ui";
-import { dayOfWeek, formatDate, formatShortDate, localDate } from "@/domain/dates";
+import { LinkButton, Notice, SectionHeading } from "@/components/ui";
+import { dayOfWeek, formatShortDate } from "@/domain/dates";
 import type { ViewEvent } from "@/domain/calendarView";
 import { env } from "@/server/env";
 import { getGoogle } from "@/integrations/registry";
 import type { Ctx } from "@/server/clock";
 import { calendarConnection, upcomingEvents } from "@/server/services/calendar";
-import { pendingProposals, recentlyApproved } from "@/server/services/proposals";
 
-/** Google Calendar inside Tasks: up next, today as a timeline, the next 6 days, and time blocks waiting for approval. */
+/** Google Calendar inside Tasks: up next, today as a timeline, and the next 6 days. Time blocks waiting for approval sit at the top of Tasks. */
 export async function CalendarSection({ ctx }: { ctx: Ctx }) {
   const tz = ctx.settings.timezone;
   const conn = calendarConnection(ctx);
   const { events, failed, lastUpdated } = await upcomingEvents(ctx);
-  const proposals = [...pendingProposals(ctx).filter((p) => new Date(p.endAt) > ctx.now), ...recentlyApproved(ctx)];
   // Plain values for the browser. Titles and locations are calendar data, passed through unchanged.
   const view: ViewEvent[] = events.map((e) => ({
     key: `${e.calendarId}:${e.id}`,
@@ -49,32 +46,6 @@ export async function CalendarSection({ ctx }: { ctx: Ctx }) {
       {failed && <Notice tone="alert">{`${copy.calendar.fetchFailed}${lastUpdated ? `\n${copy.app.lastUpdated(formatTime(new Date(lastUpdated), tz))}` : ""}`}</Notice>}
 
       {conn.state !== "off" && conn.state !== "disconnected" && <CalendarView events={view} tz={tz} serverNow={ctx.now.getTime()} pinned={Boolean(env().fixedNow)} />}
-      {proposals.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="label text-[var(--cal-1)]">{copy.calendar.proposals}</h3>
-          {proposals.map((p) => {
-            const s = new Date(p.startAt);
-            return (
-              <Panel key={p.id} inner="p-4 space-y-3">
-                <div>
-                  <p className="text-body text-text">{p.title}</p>
-                  <p className="text-small text-muted">
-                    {formatDate(localDate(s, tz))} {copy.calendar.range(formatTime(s, tz), formatTime(new Date(p.endAt), tz))}
-                  </p>
-                </div>
-                {p.status === "approved" ? (
-                  <p role="status" className="text-small text-accent">
-                    {copy.calendar.approved}
-                  </p>
-                ) : (
-                  <ProposalActions id={p.id} />
-                )}
-              </Panel>
-            );
-          })}
-        </div>
-      )}
-
     </section>
   );
 }
