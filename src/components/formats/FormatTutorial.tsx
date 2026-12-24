@@ -63,14 +63,33 @@ export function FormatTutorial({
     return () => ro.disconnect();
   }, []);
 
+  // Only counts down while it can be seen: off screen or in a background tab the step waits.
+  const [seen, setSeen] = useState(true);
   useEffect(() => {
-    if (!playing || end) return;
+    const el = stage.current;
+    if (!el) return;
+    let onScreen = true;
+    const update = () => setSeen(onScreen && document.visibilityState === "visible");
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? true;
+      update();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!playing || end || !seen) return;
     const t = window.setTimeout(() => {
       setStep((s) => Math.min(s + 1, last));
       setPlays((p) => p + 1);
     }, tutorialMotion.step);
     return () => window.clearTimeout(t);
-  }, [playing, end, last, step, plays]);
+  }, [playing, end, seen, last, step, plays]);
 
   const go = (s: number) => {
     setStep(s);

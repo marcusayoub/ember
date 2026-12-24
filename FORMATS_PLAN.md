@@ -108,3 +108,5 @@ Phone test: say "switch to Big 3", then Undo. Ask "explain Four boxes" and get i
 **Step 13: Phone polish and a full check.**
 Phone test: play every tutorial on your phone; each should feel as smooth as the example. Turn on VoiceOver and go through Formats; turn on Reduce Motion and check nothing moves.
 > Step 13 of FORMATS_PLAN.md. Check every format and tutorial at phone size for smoothness (only transforms and opacity animate, one Ember running at a time, everything pauses off screen and in a background tab), Reduce Motion, VoiceOver and keyboard use, 44 px targets and contrast. Run the no-loss tests and the browser tests across all formats. Fix what you find and show me screenshots of each format and tutorial at phone size.
+
+**Done (24 Dec 2026).**

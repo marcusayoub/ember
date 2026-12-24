@@ -66,6 +66,8 @@
   position: relative;
   height: 404px;
   overflow: hidden;
+  /* A card changing size lays out only the stage, never the page around it. */
+  contain: strict;
 }
 
 .fmt-card,
@@ -127,7 +129,7 @@
 }
 
 .fmt-card.fmt-dim {
-  opacity: 0.32;
+  opacity: 0.55;
 }
 
 .fmt-card.fmt-gone {

@@ -211,7 +211,7 @@ function RankButton({ label, onClick, disabled, up = false }: { label: string; o
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-text disabled:opacity-30"
+      className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-text disabled:opacity-30"
     >
       <Icon name="up" size={18} className={up ? "" : "rotate-180"} />
     </button>
@@ -238,7 +238,7 @@ function MoveButton({ task, onMove }: { task: TaskItem; onMove: (t: TaskItem) =>
       onClick={() => onMove(task)}
       aria-label={copy.formats.move(task.title)}
       title={copy.formats.move(task.title)}
-      className="flex h-11 w-10 shrink-0 items-center justify-center text-muted hover:text-text"
+      className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-text"
     >
       <Icon name="forward" size={18} />
     </button>
