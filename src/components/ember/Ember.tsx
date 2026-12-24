@@ -1,13 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { cx } from "@/components/ui";
 import { clampHeat, EMBER_STATES, emberState } from "@/domain/ember";
 import { subscribeEmberReactions } from "@/components/agent/emberChatStore";
-import { EmberEngine, type EmberVariant } from "./emberEngine";
+import { EmberEngine, type EmberReaction, type EmberVariant } from "./emberEngine";
 
 export type { EmberVariant } from "./emberEngine";
+
+/** What a tutorial can ask of Ember directly, without re-rendering it: look somewhere, talk, hop or celebrate. */
+export interface EmberControl {
+  /** Look towards a direction, x and y from -1 to 1; null lets Ember look around on its own again. */
+  gazeAt(dir: [number, number] | null): void;
+  talk(on: boolean): void;
+  react(kind: EmberReaction): void;
+  /** The body's box on screen, for aiming sparks from Ember. */
+  box(): DOMRect | null;
+}
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -38,6 +48,7 @@ export function Ember({
   tapLabel,
   className,
   ref,
+  control,
 }: {
   heat: number;
   onFire?: boolean;
@@ -52,6 +63,8 @@ export function Ember({
   tapLabel?: string;
   className?: string;
   ref?: React.Ref<HTMLElement>;
+  /** For tutorials: lets the caller steer Ember's eyes, mouth and reactions. */
+  control?: React.Ref<EmberControl>;
 }) {
   const rootRef = useRef<HTMLElement | null>(null);
   const glowRef = useRef<HTMLSpanElement>(null);
@@ -131,6 +144,16 @@ export function Ember({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useImperativeHandle(
+    control,
+    () => ({
+      gazeAt: (dir) => engineRef.current?.gazeAt(dir),
+      talk: (on) => engineRef.current?.setTalking(on),
+      react: (kind) => engineRef.current?.react(kind),
+      box: () => bodyRef.current?.getBoundingClientRect() ?? null,
+    }),
+    [],
+  );
   useEffect(() => engineRef.current?.setTarget(target), [target]);
   useEffect(() => engineRef.current?.setTalking(talking), [talking]);
   useEffect(() => {

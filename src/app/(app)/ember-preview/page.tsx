@@ -1,6 +1,7 @@
 import { copy } from "@/copy";
 import { Ember } from "@/components/ember/Ember";
 import { EmberSlider } from "@/components/ember/EmberSlider";
+import { TutorialLineDemo } from "@/components/formats/TutorialLineDemo";
 import { Panel, PageTitle, SectionHeading } from "@/components/ui";
 import { EMBER_BANDS, EMBER_STATES, emberState } from "@/domain/ember";
 import { makeCtx } from "@/server/clock";
@@ -40,6 +41,13 @@ export default function EmberPreviewPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="ember-tutorial" className="flex flex-col gap-3">
+        <SectionHeading id="ember-tutorial">{copy.emberPreview.tutorialTitle}</SectionHeading>
+        <Panel>
+          <TutorialLineDemo />
+        </Panel>
       </section>
 
       <section aria-labelledby="ember-try" className="flex flex-col gap-3">

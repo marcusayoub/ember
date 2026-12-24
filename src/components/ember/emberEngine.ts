@@ -28,7 +28,8 @@ import { getVoiceLevel } from "@/components/voice/voiceLevel";
  */
 
 export type EmberVariant = "campfire" | "button" | "still";
-export type EmberReaction = "habit" | "done" | "tap";
+/** habit, done and tap are the app's reactions; hop is the small jump as Ember starts a new line in a tutorial. */
+export type EmberReaction = "habit" | "done" | "tap" | "hop";
 
 export interface EmberNodes {
   root: HTMLElement;
@@ -114,6 +115,8 @@ export class EmberEngine {
   private look: [number, number] = [0, 0];
   private lookTo: [number, number] = [0, 0];
   private lookAt = Number.NaN;
+  /** Where a tutorial asked Ember to look, overriding its own glances; null lets it look around again. */
+  private gaze: [number, number] | null = null;
   private parts: Spark[] = [];
   private flakes: Flake[] = [];
   private fireOn = 0;
@@ -141,6 +144,16 @@ export class EmberEngine {
   setTarget(target: number): void {
     if (target === this.target) return;
     this.target = target;
+    if (!this.looping) this.render();
+  }
+
+  /**
+   * Looks towards a direction, x and y from -1 to 1 (right and down are positive), as when Ember looks at the task it
+   * is talking about. null hands its eyes back to its own glances.
+   */
+  gazeAt(dir: [number, number] | null): void {
+    this.gaze = dir ? [Math.max(-1, Math.min(1, dir[0])) * 30, Math.max(-1, Math.min(1, dir[1])) * 30] : null;
+    if (!dir) this.lookAt = this.now;
     if (!this.looping) this.render();
   }
 
@@ -236,6 +249,8 @@ export class EmberEngine {
       this.flare = 1;
       for (let i = 0; i < 14; i++) this.spark(true);
       for (let i = 0; i < 9; i++) this.flake(true);
+    } else if (kind === "hop") {
+      this.hop = now;
     } else if (kind === "habit") {
       this.parts.push({ fly: true, life: 0, max: 0.55, x: 900, y: 140, r: 13, vx: 0, vy: 0, s: 0 });
     } else {
@@ -433,7 +448,8 @@ export class EmberEngine {
     }
     n.body.style.transform = `translateY(${y}%) rotate(${b0.rot}deg) scale(${sx},${sy})`;
 
-    if (t > this.lookAt) {
+    if (this.gaze) this.lookTo = this.gaze;
+    else if (t > this.lookAt) {
       this.lookTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 26, (Math.random() - 0.5) * 12];
       this.lookAt = t + 1.2 + Math.random() * 2.6;
     }

@@ -1,0 +1,77 @@
+/*
+ * List formats and their tutorials, taught by Ember. Motion follows the example the user made: cards glide with a
+ * small overshoot, Ember's words appear one at a time, the bubble pops in on each new line and sparks fly to the
+ * task Ember talks about. Only transform and opacity animate, so it stays smooth on a phone.
+ */
+
+.ember-bubble {
+  position: relative;
+  border: 1.5px solid var(--color-accent);
+  background: #2a1209;
+  border-radius: 18px;
+  box-shadow: 0 0 16px rgb(255 106 31 / 0.2);
+}
+
+/* The bubble's tail, pointing at Ember on its left. */
+.ember-bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  background: #2a1209;
+  border: solid var(--color-accent);
+  border-width: 0 0 1.5px 1.5px;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.ember-bubble[data-pop="true"] {
+  animation: bubble-pop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+@keyframes bubble-pop {
+  from {
+    transform: scale(0.88);
+    opacity: 0.3;
+  }
+}
+
+/* Each word waits for its turn: a delay set inline, one every 0.125 seconds. */
+.ember-word {
+  animation: word-in 0.15s both;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ember-spark {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 14px 5px var(--color-accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember-word {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  .ember-bubble[data-pop="true"] {
+    animation: none !important;
+  }
+
+  .ember-spark {
+    display: none;
+  }
+}

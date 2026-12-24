@@ -922,6 +922,14 @@ export const copy = {
     how: "60% your average habit completion over the previous 6 days, 40% today\nWith fewer days of history it averages the days there are",
     statesTitle: "The four looks",
     tryTitle: "Try a heat",
+    tutorialTitle: "Try a tutorial line",
+    tutorialPlay: "Play a line",
+    tutorialTasks: ["Finish the MVP", "Study stats", "Gym"],
+    tutorialLines: [
+      "Which 3 tasks would make today a win?\nThose go on top",
+      "One at a time, fully focused\nPut the phone away\nI will keep time",
+      "Then knock out quick wins in the gaps\nEasy sparks!",
+    ],
   },
   activity: {
     title: "Activity",
