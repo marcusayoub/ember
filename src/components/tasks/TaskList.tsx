@@ -133,6 +133,7 @@ export function TaskList({
   sortable = false,
   groups,
   emptyText = copy.home.noTasks,
+  rowExtra,
 }: {
   tasks: TaskItem[];
   /** Pass when the parent shows counts from the same tasks; otherwise the list keeps its own. */
@@ -146,6 +147,8 @@ export function TaskList({
   sortable?: boolean;
   groups?: TaskGroup[];
   emptyText?: string;
+  /** An extra control at the end of each row, such as Move in a list format. */
+  rowExtra?: (t: TaskItem) => ReactNode;
 }) {
   const own = useTaskActions(tasks);
   const list = actions ?? own;
@@ -183,7 +186,7 @@ export function TaskList({
       ) : (
         <ul>
           {items.map((t) => {
-            if (!sortable) return <TaskRow key={t.id} t={t} list={list} />;
+            if (!sortable) return <TaskRow key={t.id} t={t} list={list} extra={rowExtra?.(t)} />;
             const { ref, style, lifted } = sort.itemProps(t.id);
             const handle = !t.done && !t.saving && <DragHandle label={copy.tasks.reorder(t.title)} describedBy={hintId} {...sort.handleProps(t.id)} />;
             return <TaskRow key={t.id} t={t} list={list} item={{ ref, style, lifted }} handle={handle} />;
@@ -213,7 +216,7 @@ interface SortItem {
   lifted: boolean;
 }
 
-function TaskRow({ t, list, item, handle }: { t: TaskItem; list: TaskActions; item?: SortItem; handle?: ReactNode }) {
+function TaskRow({ t, list, item, handle, extra }: { t: TaskItem; list: TaskActions; item?: SortItem; handle?: ReactNode; extra?: ReactNode }) {
   const title = <span className={`clip-fade motion-base transition-colors ${t.done ? "text-muted line-through decoration-muted" : ""}`}>{t.title}</span>;
   const detail = (t.categoryName || t.goalTitle) && (
     <span className="clip-fade text-small text-muted">{[t.categoryName, t.goalTitle && copy.tasks.linkedTo(t.goalTitle)].filter(Boolean).join(", ")}</span>
@@ -237,6 +240,7 @@ function TaskRow({ t, list, item, handle }: { t: TaskItem; list: TaskActions; it
           <Tag tone={t.rolloverCount >= 3 ? "alert" : "muted"}>{copy.tasks.rolled(t.rolloverCount)}</Tag>
         </span>
       )}
+      {extra}
       <button
         type="button"
         onClick={() => list.remove(t)}

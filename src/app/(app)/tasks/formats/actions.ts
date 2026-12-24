@@ -5,7 +5,10 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
-import { setListFormat, startTry, stopTry } from "@/server/services/listFormats";
+import { placeTask, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
+import { getTask, ServiceError } from "@/server/services/tasks";
+import { makeCtx } from "@/server/clock";
+import { getDb } from "@/server/db";
 import { assertSession } from "@/server/session";
 
 const formatInput = z.enum(LIST_FORMATS);
@@ -20,7 +23,8 @@ async function run(fn: () => Promise<void>): Promise<FormatActionResult> {
   try {
     await fn();
   } catch (e) {
-    if (e instanceof z.ZodError) return { error: copy.app.saveFailed };
+    if (e instanceof ServiceError && e.code === "format_full") return { error: copy.formats.full };
+    if (e instanceof z.ZodError || e instanceof ServiceError) return { error: copy.app.saveFailed };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -46,6 +50,39 @@ export async function tryFormatAction(format: string): Promise<FormatActionResul
     await undoable((c, w) => {
       startTry(c, f, w);
       return copy.undo.tryStarted(copy.formats.names[f]);
+    });
+  });
+}
+
+const markedInput = z.enum(LIST_FORMATS).exclude(["simple"]);
+const taskId = z.number().int().positive();
+
+function spotName(format: string, spot: string): string {
+  return copy.formats.spots[format]?.[spot] ?? spot;
+}
+
+/** Puts a task in a section of a format for today, with Undo. The task itself is not changed. */
+export async function placeTaskAction(id: number, format: string, spot: string): Promise<FormatActionResult> {
+  return run(async () => {
+    const f = markedInput.parse(format);
+    const t = getTask(makeCtx(getDb()), taskId.parse(id));
+    if (!t) throw new ServiceError("task_not_found");
+    await undoable((c, w) => {
+      placeTask(c, { taskId: t.id, format: f, spot: z.string().min(1).max(40).parse(spot) }, w);
+      return copy.undo.taskPlaced(t.title, spotName(f, spot));
+    });
+  });
+}
+
+/** Takes a task out of a format's sections, back to Not placed yet, with Undo. */
+export async function unplaceTaskAction(id: number, format: string): Promise<FormatActionResult> {
+  return run(async () => {
+    const f = markedInput.parse(format);
+    const t = getTask(makeCtx(getDb()), taskId.parse(id));
+    if (!t) throw new ServiceError("task_not_found");
+    await undoable((c, w) => {
+      unplaceTask(c, t.id, f, w);
+      return copy.undo.taskPlaced(t.title, spotName(f, "unplaced"));
     });
   });
 }

@@ -3,6 +3,7 @@ import { CalendarSection } from "@/components/calendar/CalendarSection";
 import { PendingBlocks } from "@/components/calendar/PendingBlocks";
 import Link from "next/link";
 import { taskItem, taskItemWithCategory } from "@/components/home/views";
+import { FormatBoard } from "@/components/formats/FormatBoard";
 import { CategoryBoard } from "@/components/tasks/CategoryBoard";
 import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
@@ -10,6 +11,7 @@ import { PageTitle, SectionHeading } from "@/components/ui";
 import { addDays, formatDate, localDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
+import { formatState, layoutForDate } from "@/server/services/listFormats";
 import { pendingProposals } from "@/server/services/proposals";
 import { listCategories } from "@/server/services/taskCategories";
 import { tasksForDate, upcomingTasks } from "@/server/services/tasks";
@@ -26,13 +28,27 @@ export default function TasksPage() {
   const dates = [...new Set(upcoming.map((t) => t.scheduledDate))];
   const tomorrow = addDays(ctx.today, 1);
   const tz = ctx.settings.timezone;
+  // The Simple list is the page as it always was; any other format lays out the same tasks in its sections.
+  const format = formatState(ctx).format;
+  const sections =
+    format === "simple"
+      ? []
+      : layoutForDate(ctx, ctx.today, format).map((s) => ({
+          key: s.key,
+          room: s.room,
+          tasks: s.tasks.map(taskItemWithCategory),
+        }));
   // Waiting time blocks, soonest first. Titles come from the user or Ember and are shown unchanged.
   const blocks = pendingProposals(ctx)
     .filter((p) => new Date(p.endAt) > ctx.now)
     .reverse()
     .map((p) => {
       const s = new Date(p.startAt);
-      return { id: p.id, title: p.title, when: `${formatDate(localDate(s, tz))} ${copy.calendar.range(formatTime(s, tz), formatTime(new Date(p.endAt), tz))}` };
+      return {
+        id: p.id,
+        title: p.title,
+        when: `${formatDate(localDate(s, tz))} ${copy.calendar.range(formatTime(s, tz), formatTime(new Date(p.endAt), tz))}`,
+      };
     });
   return (
     <div className="flex flex-col gap-6">
@@ -59,23 +75,44 @@ export default function TasksPage() {
         >
           {copy.tasks.today}
         </SectionHeading>
-        {categories.length === 0 && uncategorised.length === 0 && <TaskList tasks={[]} />}
-        <CategoryBoard
-          categories={categories.map((c) => ({
-            id: c.id,
-            name: c.name,
-            collapsed: c.collapsed,
-            tasks: todayRows.filter((t) => t.categoryId === c.id).map(taskItem),
-          }))}
-        />
-        {uncategorised.length > 0 && <CategorySection category={{ id: null, name: copy.tasks.categories.none, collapsed: false }} tasks={uncategorised} />}
+        {format === "simple" ? (
+          <>
+            {categories.length === 0 && uncategorised.length === 0 && <TaskList tasks={[]} />}
+            <CategoryBoard
+              categories={categories.map((c) => ({
+                id: c.id,
+                name: c.name,
+                collapsed: c.collapsed,
+                tasks: todayRows.filter((t) => t.categoryId === c.id).map(taskItem),
+              }))}
+            />
+            {uncategorised.length > 0 && (
+              <CategorySection
+                category={{
+                  id: null,
+                  name: copy.tasks.categories.none,
+                  collapsed: false,
+                }}
+                tasks={uncategorised}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>
+            <FormatBoard format={format} sections={sections} />
+          </>
+        )}
       </section>
 
       <section aria-labelledby="upcoming-heading" className="flex flex-col gap-2">
         <SectionHeading id="upcoming-heading">{copy.tasks.upcoming}</SectionHeading>
         <p className="prewrap text-small text-muted">{copy.tasks.upcomingIntro}</p>
         <TaskList
-          tasks={upcoming.map((t) => ({ ...taskItemWithCategory(t), group: t.scheduledDate }))}
+          tasks={upcoming.map((t) => ({
+            ...taskItemWithCategory(t),
+            group: t.scheduledDate,
+          }))}
           groups={dates.map((d) => ({
             key: d,
             heading: d === tomorrow ? `${copy.tasks.tomorrow}, ${formatDate(d)}` : formatDate(d),

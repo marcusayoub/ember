@@ -305,6 +305,18 @@
   border: 0;
 }
 
+/* On the Tasks page: the task to do now glows, and the focus bar fills over 50 minutes. */
+.fmt-glow {
+  box-shadow: 0 0 16px rgb(255 106 31 / 0.35);
+}
+
+.fmt-focus-bar {
+  background: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-word {
     animation: none !important;
@@ -323,7 +335,8 @@
   .fmt-label-pos,
   .fmt-tick,
   .fmt-label,
-  .fmt-bar {
+  .fmt-bar,
+  .fmt-focus-bar {
     transition: none !important;
     animation: none !important;
   }
