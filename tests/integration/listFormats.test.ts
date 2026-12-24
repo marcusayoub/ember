@@ -7,7 +7,9 @@ import type { Db } from "@/server/db";
 import { dayPlans, formatTries, goals, settings, taskMarks, tasks } from "@/server/db/schema";
 import {
   activeTry,
+  finishTry,
   fitDayBlocks,
+  tryDueForReview,
   formatState,
   myTutorialData,
   timedBlocks,
@@ -155,5 +157,18 @@ describe("list formats over the database", () => {
     const data = await myTutorialData(ctx);
     expect(data.tasks.map((t) => t.title)).toEqual(["Task 1", "Task 2", "Task 3"]);
     expect(all()).toBe(before);
+  });
+
+  it("asks for a review from the evening of day 7, and Go back returns to the format from before", () => {
+    setListFormat(ctx, "boxes");
+    startTry(ctx, "big3");
+    const day7Morning = ctxAt(db, "2026-12-30T08:00:00Z");
+    expect(tryDueForReview(day7Morning)).toBeNull();
+    const day7Night = ctxAt(db, "2026-12-30T22:00:00Z");
+    expect(tryDueForReview(day7Night)?.format).toBe("big3");
+    finishTry(day7Night, { feeling: "okay", decision: "back", note: "Too strict" });
+    expect(formatState(ctx).format).toBe("boxes");
+    expect(activeTry(ctx)).toBeNull();
+    expect(tryDueForReview(day7Night)).toBeNull();
   });
 });

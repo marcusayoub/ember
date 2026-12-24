@@ -16,6 +16,8 @@ import {
   roomOf,
   spotsOf,
   tryEndDate,
+  tryReview,
+  type TryReview,
 } from "@/domain/listFormats";
 import type { Ctx } from "../clock";
 import { dayPlans, formatTries, goals, taskMarks, tasks } from "../db/schema";
@@ -335,4 +337,44 @@ export async function myTutorialData(ctx: Ctx): Promise<MyTutorialData> {
     busy: events.filter((e) => !e.allDay && localDate(e.start, tz) === ctx.today).map((e) => e.title),
     hardestId: plan?.hardestTaskId ?? null,
   };
+}
+
+/** The finished try waiting for its review: from the evening of day 7 (the night check in time) until answered. */
+export function tryDueForReview(ctx: Ctx): FormatTryRow | null {
+  const t = activeTry(ctx);
+  if (!t) return null;
+  const s = getSettings(ctx.db);
+  if (ctx.today > t.endDate) return t;
+  if (ctx.today === t.endDate && localTime(ctx.now, s.timezone) >= s.nightCheckinTime) return t;
+  return null;
+}
+
+/** The review's numbers for a try: tasks done per day, and days with tasks placed, against the 7 days before. */
+export function tryReviewFor(ctx: Ctx, t: FormatTryRow): TryReview {
+  const tz = getSettings(ctx.db).timezone;
+  const rows = ctx.db.select({ scheduledDate: tasks.scheduledDate, completedAt: tasks.completedAt }).from(tasks).where(isNull(tasks.deletedAt)).all();
+  const marks = t.format === "simple" ? [] : ctx.db.select({ date: taskMarks.date }).from(taskMarks).where(eq(taskMarks.format, t.format)).all();
+  return tryReview({
+    start: t.startDate,
+    format: t.format,
+    doneDates: rows.filter((r) => r.completedAt).map((r) => localDate(new Date(r.completedAt as string), tz)),
+    taskDates: rows.map((r) => r.scheduledDate),
+    markDates: marks.map((m) => m.date),
+  });
+}
+
+export const finishInput = z.object({
+  feeling: z.enum(["good", "okay", "hard"]),
+  note: z.string().trim().max(500).optional(),
+  decision: z.enum(["keep", "back", "another"]),
+});
+
+/** Saves how the try felt and what comes next. Go back returns to the format from before the try. */
+export function finishTry(ctx: Ctx, input: z.input<typeof finishInput>, w: Writer = directWriter(ctx.db)): FormatTryRow | null {
+  const p = finishInput.parse(input);
+  const t = activeTry(ctx);
+  if (!t) return null;
+  const row = w.update("format_tries", t.id, { status: "finished", feeling: p.feeling, note: p.note || null, decision: p.decision }) as FormatTryRow;
+  if (p.decision === "back") setListFormat(ctx, t.previousFormat, w);
+  return row;
 }

@@ -12,6 +12,7 @@ import { env } from "./env";
 import { runRollover } from "./services/tasks";
 import { backupNow } from "./services/data";
 import { removeOrphanLibraryFiles } from "./services/library";
+import { tryDueForReview } from "./services/listFormats";
 
 /** A job decides from the clock whether it is due and returns the run key to claim, or null. */
 export interface Job {
@@ -78,6 +79,20 @@ const reviewJob: Job = {
   },
 };
 
+/** On the evening of a try's last day, at the night check in time: one push that opens its review on Tasks. */
+const formatTryJob: Job = {
+  name: "format_try_review",
+  due(ctx) {
+    const t = tryDueForReview(ctx);
+    return t ? `format_try:${t.id}` : null;
+  },
+  async run(ctx) {
+    const t = tryDueForReview(ctx);
+    if (!t) return;
+    await getPush()?.send(ctx.db, { title: copy.formats.tryPushTitle, body: copy.formats.tryPushBody(copy.formats.names[t.format]), url: "/tasks#try-review", tag: "format-try" });
+  },
+};
+
 const rolloverJob: Job = {
   name: "rollover",
   due: (ctx) => `rollover:${ctx.today}`,
@@ -111,7 +126,7 @@ const backupJob: Job = {
   },
 };
 
-const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), reviewJob, whoopJob, backupJob];
+const registry: Job[] = [rolloverJob, checkinJob("morning"), checkinJob("night"), reviewJob, formatTryJob, whoopJob, backupJob];
 
 /** Adds a job to the scheduler. */
 export function registerJob(job: Job): void {

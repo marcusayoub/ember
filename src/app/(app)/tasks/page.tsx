@@ -5,6 +5,8 @@ import Link from "next/link";
 import { taskItem, taskItemWithCategory } from "@/components/home/views";
 import { FormatBoard } from "@/components/formats/FormatBoard";
 import { HardestCard, ToBeCard } from "@/components/formats/Extras";
+import { TryReview } from "@/components/formats/TryReview";
+import { tryDay } from "@/domain/listFormats";
 import { CategoryBoard } from "@/components/tasks/CategoryBoard";
 import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
@@ -12,7 +14,7 @@ import { PageTitle, SectionHeading } from "@/components/ui";
 import { addDays, formatDate, localDate, localTime } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { blocksView, dayPlan, formatState, layoutForDate } from "@/server/services/listFormats";
+import { blocksView, dayPlan, formatState, layoutForDate, tryDueForReview, tryReviewFor } from "@/server/services/listFormats";
 import { listGoals } from "@/server/services/goals";
 import { pendingProposals } from "@/server/services/proposals";
 import { listCategories } from "@/server/services/taskCategories";
@@ -24,6 +26,8 @@ export default async function TasksPage() {
   const ctx = makeCtx(getDb());
   const todayRows = tasksForDate(ctx, ctx.today);
   const fstate = formatState(ctx);
+  const reviewTry = tryDueForReview(ctx);
+  const trying = !reviewTry && fstate.activeTry ? tryDay(fstate.activeTry.startDate, ctx.today) : null;
   const format = fstate.format;
   // Hardest first takes its task out of the list below and shows it first, large, in every format.
   const hardestId = fstate.extras.hardest ? (fstate.plan?.hardestTaskId ?? null) : null;
@@ -68,6 +72,7 @@ export default async function TasksPage() {
         {copy.tasks.pageTitle}
       </PageTitle>
       <PendingBlocks blocks={blocks} />
+      {reviewTry && <TryReview format={reviewTry.format} previous={reviewTry.previousFormat} review={tryReviewFor(ctx, reviewTry)} />}
 
       <section aria-labelledby="tasks-heading">
         <SectionHeading
@@ -81,6 +86,9 @@ export default async function TasksPage() {
         >
           {copy.tasks.today}
         </SectionHeading>
+        {trying !== null && fstate.activeTry && (
+          <p className="mb-3 text-small text-accent">{copy.formats.tryLine(copy.formats.names[fstate.activeTry.format], trying)}</p>
+        )}
         {(fstate.extras.toBe || fstate.extras.hardest) && (
           <div className="mb-5 flex flex-col gap-4">
             {fstate.extras.toBe && <ToBeCard words={fstate.plan?.toBe ?? null} />}
@@ -117,7 +125,7 @@ export default async function TasksPage() {
           </>
         ) : (
           <>
-            <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>
+            {trying === null && <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>}
             <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} outcome={outcome} blocks={blocksData} />
           </>
         )}

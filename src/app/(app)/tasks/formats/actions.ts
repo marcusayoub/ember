@@ -5,7 +5,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
-import { dayPlanInput, fitDayBlocks, setFormatExtras, placeTask, timedBlocks, rankSpot, setDayPlan, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
+import { dayPlanInput, finishInput, finishTry, fitDayBlocks, setFormatExtras, placeTask, timedBlocks, rankSpot, setDayPlan, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
 import { deleteTask, getTask, rescheduleTask, ServiceError } from "@/server/services/tasks";
 import { formatDate, localDate } from "@/domain/dates";
 import { createProposal, pendingProposals } from "@/server/services/proposals";
@@ -235,6 +235,17 @@ export async function setHardestAction(id: number | null): Promise<FormatActionR
     await undoable((c, w) => {
       setDayPlan(c, c.today, { hardestTaskId: tid }, w);
       return t ? copy.undo.hardestSaved(t.title) : copy.undo.planSaved;
+    });
+  });
+}
+
+/** Saves how a 7 day try felt and what comes next, with Undo. */
+export async function finishTryAction(input: { feeling: string; note?: string; decision: string }): Promise<FormatActionResult> {
+  return run(async () => {
+    const p = finishInput.parse(input);
+    await undoable((c, w) => {
+      finishTry(c, p, w);
+      return copy.undo.tryFinished(p.decision);
     });
   });
 }

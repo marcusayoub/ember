@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  tryReview,
   blockMinutes,
   fitBlocks,
   FORMAT_SPOTS,
@@ -169,5 +170,28 @@ describe("fitBlocks", () => {
   it("gives big tasks more time", () => {
     const marks = [{ taskId: 1, format: "big3", spot: "big3", rank: 0, date: "2026-12-16" }, { taskId: 2, format: "o135", spot: "medium", rank: 0, date: "2026-12-16" }];
     expect([1, 2, 3].map((id) => blockMinutes(id, marks, "2026-12-16"))).toEqual([60, 45, 30]);
+  });
+});
+
+describe("tryReview", () => {
+  it("counts tasks done per day for the try and the week before, with None where there were no tasks", () => {
+    const r = tryReview({
+      start: "2026-12-10",
+      format: "big3",
+      doneDates: ["2026-12-10", "2026-12-10", "2026-12-12", "2026-12-05"],
+      taskDates: ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-05"],
+      markDates: ["2026-12-10", "2026-12-12", "2026-12-01"],
+    });
+    expect(r.during.donePerDay).toEqual([2, 0, 1, null, null, null, null]);
+    expect(r.during.done).toBe(3);
+    expect(r.during.placedDays).toBe(2);
+    expect(r.before.done).toBe(1);
+    expect(r.before.placedDays).toBe(0);
+  });
+
+  it("says None for a week with no tasks at all and for places in the Simple list", () => {
+    const r = tryReview({ start: "2026-12-10", format: "simple", doneDates: [], taskDates: [], markDates: [] });
+    expect(r.before.done).toBeNull();
+    expect(r.during.placedDays).toBeNull();
   });
 });

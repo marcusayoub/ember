@@ -197,3 +197,52 @@ export function fitBlocks(q: Omit<SlotQuery, "busy"> & { busy: Interval[]; tasks
   }
   return out;
 }
+
+// The 7 day try review: numbers worked out in code, never by the model.
+
+export interface TryWindow {
+  /** Tasks done on each of the 7 days, or null for a day with no tasks at all. */
+  donePerDay: (number | null)[];
+  /** Tasks done over the 7 days, or null when none of the days had any tasks. */
+  done: number | null;
+  /** Days with at least one task placed in the format, or null when the format keeps no places (the Simple list). */
+  placedDays: number | null;
+}
+
+export interface TryReview {
+  during: TryWindow;
+  before: TryWindow;
+}
+
+function days7(start: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${start}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    return d.toISOString().slice(0, 10);
+  });
+}
+
+/**
+ * The try's 7 days against the 7 days before it. doneDates are the local days tasks were ticked; taskDates the days
+ * that had any task; markDates the days with a task placed in the try's format.
+ */
+export function tryReview(input: { start: string; format: ListFormat; doneDates: string[]; taskDates: string[]; markDates: string[] }): TryReview {
+  const window = (from: string): TryWindow => {
+    const ds = days7(from);
+    const had = new Set(input.taskDates);
+    const donePerDay = ds.map((d) => {
+      const n = input.doneDates.filter((x) => x === d).length;
+      return n > 0 || had.has(d) ? n : null;
+    });
+    const any = donePerDay.some((n) => n !== null);
+    const marks = new Set(input.markDates);
+    return {
+      donePerDay,
+      done: any ? donePerDay.reduce<number>((a, n) => a + (n ?? 0), 0) : null,
+      placedDays: input.format === "simple" ? null : ds.filter((d) => marks.has(d)).length,
+    };
+  };
+  const before = new Date(`${input.start}T12:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 7);
+  return { during: window(input.start), before: window(before.toISOString().slice(0, 10)) };
+}
