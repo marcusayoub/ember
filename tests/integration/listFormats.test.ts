@@ -7,7 +7,9 @@ import type { Db } from "@/server/db";
 import { goals, taskMarks, tasks } from "@/server/db/schema";
 import {
   activeTry,
+  fitDayBlocks,
   formatState,
+  timedBlocks,
   layoutForDate,
   placeTask,
   rankSpot,
@@ -65,6 +67,7 @@ describe("list formats over the database", () => {
     startTry(ctx, "big3");
     startTry(ctx, "six");
     stopTry(ctx);
+    fitDayBlocks(ctx, [{ start: new Date("2026-12-24T11:00:00Z"), end: new Date("2026-12-24T12:00:00Z") }]);
     for (const f of LIST_FORMATS) layoutForDate(ctx, ctx.today, f);
     expect(snapshot(db)).toBe(before);
     // The goal is only referred to, never changed.
@@ -129,5 +132,17 @@ describe("list formats over the database", () => {
     expect(second.previousFormat).toBe("boxes");
     expect(activeTry(ctx)!.id).toBe(second.id);
     expect(formatState(ctx).format).toBe("six");
+  });
+
+  it("fits open tasks into free time around busy time, without overlapping it", () => {
+    seed(4);
+    const busy = { start: new Date("2026-12-24T10:00:00Z"), end: new Date("2026-12-24T11:00:00Z") };
+    const r = fitDayBlocks(ctx, [busy]);
+    expect(r.placed).toBe(4);
+    const blocks = timedBlocks(ctx, ctx.today);
+    expect(blocks).toHaveLength(4);
+    for (const b of blocks) expect(b.end <= busy.start || b.start >= busy.end).toBe(true);
+    // A second fit finds nothing left to place.
+    expect(fitDayBlocks(ctx, [busy]).placed).toBe(0);
   });
 });

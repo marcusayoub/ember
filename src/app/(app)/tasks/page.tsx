@@ -11,7 +11,7 @@ import { PageTitle, SectionHeading } from "@/components/ui";
 import { addDays, formatDate, localDate, localTime } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { dayPlan, formatState, layoutForDate } from "@/server/services/listFormats";
+import { blocksView, dayPlan, formatState, layoutForDate } from "@/server/services/listFormats";
 import { listGoals } from "@/server/services/goals";
 import { pendingProposals } from "@/server/services/proposals";
 import { listCategories } from "@/server/services/taskCategories";
@@ -19,7 +19,7 @@ import { tasksForDate, upcomingTasks } from "@/server/services/tasks";
 
 export const dynamic = "force-dynamic";
 
-export default function TasksPage() {
+export default async function TasksPage() {
   const ctx = makeCtx(getDb());
   const todayRows = tasksForDate(ctx, ctx.today);
   const todayDone = todayRows.length > 0 && todayRows.every((t) => t.completedAt);
@@ -36,6 +36,7 @@ export default function TasksPage() {
   // From 5 in the evening, Six in order offers tomorrow's six too.
   const evening = localTime(ctx.now, tz) >= "17:00";
   const outcome = format === "outcome" ? outcomeData(ctx, todayRows) : undefined;
+  const blocksData = format === "blocks" ? await blocksView(ctx) : undefined;
   const tomorrowSix = format === "six" && evening ? { date: tomorrow, sections: board(tomorrow) } : undefined;
   // Waiting time blocks, soonest first. Titles come from the user or Ember and are shown unchanged.
   const blocks = pendingProposals(ctx)
@@ -99,7 +100,7 @@ export default function TasksPage() {
         ) : (
           <>
             <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>
-            <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} outcome={outcome} />
+            <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} outcome={outcome} blocks={blocksData} />
           </>
         )}
       </section>

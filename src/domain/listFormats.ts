@@ -4,6 +4,9 @@
 // for today, with a mark for a spot that doesn't exist, or past a section's room goes in "unplaced", which every
 // format shows. Nothing here changes a task.
 
+import { localTime } from "./dates";
+import { firstSlot, type Interval, type SlotQuery } from "./freeSlots";
+
 export const LIST_FORMATS = ["simple", "outcome", "big3", "o135", "six", "blocks", "boxes"] as const;
 export type ListFormat = (typeof LIST_FORMATS)[number];
 /** Formats that save marks. The simple list is the Tasks page as it always was and keeps no marks. */
@@ -149,4 +152,48 @@ export function tryDay(start: string, today: string): number | null {
   const ms = Date.parse(`${today}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`);
   const n = Math.round(ms / 86_400_000) + 1;
   return n >= 1 && n <= 7 ? n : null;
+}
+
+// Day blocks: fitting tasks into free time.
+
+export interface BlockPlan {
+  taskId: number;
+  /** HH:MM local time. */
+  startAt: string;
+  minutes: number;
+}
+
+/** How long a block gets: longer for a task marked big in another format today. */
+export function blockMinutes(taskId: number, marks: FormatMark[], date: string): number {
+  const own = marks.filter((m) => m.taskId === taskId && m.date === date);
+  if (own.some((m) => (m.format === "big3" && m.spot === "big3") || (m.format === "o135" && m.spot === "big"))) return 60;
+  if (own.some((m) => m.format === "o135" && m.spot === "medium")) return 45;
+  return 30;
+}
+
+export const BREAK_AFTER_MINUTES = 90;
+export const BREAK_MINUTES = 15;
+
+/**
+ * Places tasks, in order, into the free time of a day: the earliest gap long enough for each, with the usual buffer
+ * around events and blocks. After about 90 minutes of work it keeps one 15 minute break free. A task that fits
+ * nowhere is left out, never squeezed in.
+ */
+export function fitBlocks(q: Omit<SlotQuery, "busy"> & { busy: Interval[]; tasks: { id: number; minutes: number }[] }): BlockPlan[] {
+  const busy = [...q.busy];
+  const out: BlockPlan[] = [];
+  let work = 0;
+  let rested = false;
+  for (const t of q.tasks) {
+    const slot = firstSlot({ ...q, busy, durationMinutes: t.minutes });
+    if (!slot) continue;
+    out.push({ taskId: t.id, startAt: localTime(slot.start, q.tz), minutes: t.minutes });
+    busy.push(slot);
+    work += t.minutes;
+    if (!rested && work >= BREAK_AFTER_MINUTES) {
+      busy.push({ start: slot.end, end: new Date(slot.end.getTime() + BREAK_MINUTES * 60_000) });
+      rested = true;
+    }
+  }
+  return out;
 }

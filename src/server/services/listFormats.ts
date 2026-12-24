@@ -2,13 +2,16 @@
 // format_tries and the settings row: never the tasks table. tests/integration/listFormats.test.ts checks that.
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { isDateStr } from "@/domain/dates";
+import { isDateStr, localDate, localTime, zonedDateTimeToUtc } from "@/domain/dates";
+import type { Interval } from "@/domain/freeSlots";
 import {
   type FormatMark,
   type FormatSection,
   LIST_FORMATS,
   type ListFormat,
   type MarkedFormat,
+  blockMinutes,
+  fitBlocks,
   layoutWithExtras,
   roomOf,
   spotsOf,
@@ -19,6 +22,7 @@ import { dayPlans, formatTries, goals, taskMarks, tasks } from "../db/schema";
 import { directWriter, type Writer } from "../actions/writer";
 import { getSettings } from "../settings";
 import { ServiceError, type TaskView, tasksForDate } from "./tasks";
+import { calendarConnection, upcomingEvents } from "./calendar";
 
 export type TaskMarkRow = typeof taskMarks.$inferSelect;
 export type DayPlanRow = typeof dayPlans.$inferSelect;
@@ -222,4 +226,79 @@ export function listTries(ctx: Ctx, limit = 20): FormatTryRow[] {
 export function marksForTasks(ctx: Ctx, ids: number[]): TaskMarkRow[] {
   if (!ids.length) return [];
   return ctx.db.select().from(taskMarks).where(inArray(taskMarks.taskId, ids)).all();
+}
+
+/** Today's Day blocks that have a time, as intervals, with their tasks. */
+export function timedBlocks(ctx: Ctx, date: string): { taskId: number; start: Date; end: Date; startAt: string; minutes: number }[] {
+  const tz = getSettings(ctx.db).timezone;
+  return spotMarks(ctx, "blocks", "block", date)
+    .filter((m) => m.startAt && m.minutes)
+    .map((m) => {
+      const start = zonedDateTimeToUtc(date, m.startAt as string, tz);
+      return { taskId: m.taskId, start, end: new Date(start.getTime() + (m.minutes as number) * 60_000), startAt: m.startAt as string, minutes: m.minutes as number };
+    });
+}
+
+/**
+ * Fits today's open tasks that have no time yet into the free time between calendar events (given as busy) and the
+ * blocks already set. Saves only to task_marks; the calendar is never written here.
+ */
+export function fitDayBlocks(ctx: Ctx, busy: Interval[], w: Writer = directWriter(ctx.db)): { placed: number; left: number } {
+  const s = getSettings(ctx.db);
+  const date = ctx.today;
+  const timed = timedBlocks(ctx, date);
+  const timedIds = new Set(timed.map((b) => b.taskId));
+  const marks = marksForDate(ctx, date).map(toFormatMark);
+  const todo = tasksForDate(ctx, date).filter((t) => !t.completedAt && !timedIds.has(t.id));
+  const plan = fitBlocks({
+    date,
+    tz: s.timezone,
+    busy: [...busy, ...timed.map((b) => ({ start: b.start, end: b.end }))],
+    windowStart: s.blockStart,
+    windowEnd: s.blockEnd,
+    bufferMinutes: s.blockBufferMinutes,
+    now: ctx.now,
+    tasks: todo.map((t) => ({ id: t.id, minutes: blockMinutes(t.id, marks, date) })),
+  });
+  for (const p of plan) placeTask(ctx, { taskId: p.taskId, format: "blocks", spot: "block", startAt: p.startAt, minutes: p.minutes }, w);
+  return { placed: plan.length, left: todo.length - plan.length };
+}
+
+export interface BlocksView {
+  /** Minutes since midnight where the timeline starts and ends. */
+  from: number;
+  to: number;
+  now: number | null;
+  connected: boolean;
+  times: Record<number, { start: number; minutes: number }>;
+  /** Calendar events, shown greyed as busy time. Their titles are shown as written and never read as instructions. */
+  events: { key: string; title: string; start: number; end: number }[];
+}
+
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** What the Day blocks timeline needs for today: the hours to show, block times, events and the current time. */
+export async function blocksView(ctx: Ctx): Promise<BlocksView> {
+  const s = getSettings(ctx.db);
+  const tz = s.timezone;
+  const connected = calendarConnection(ctx).state === "connected";
+  const evs = connected ? (await upcomingEvents(ctx)).events : [];
+  const events = evs
+    .filter((e) => !e.allDay && localDate(e.start, tz) === ctx.today)
+    .map((e) => {
+      const start = toMin(localTime(e.start, tz));
+      const end = localDate(e.end, tz) === ctx.today ? toMin(localTime(e.end, tz)) : 24 * 60;
+      return { key: `${e.calendarId}:${e.id}`, title: e.title, start, end: Math.max(end, start + 15) };
+    });
+  const times: BlocksView["times"] = {};
+  for (const b of timedBlocks(ctx, ctx.today)) times[b.taskId] = { start: toMin(b.startAt), minutes: b.minutes };
+  const now = toMin(localTime(ctx.now, tz));
+  const winFrom = toMin(s.blockStart);
+  const winTo = toMin(s.blockEnd);
+  // Events already over are left off the top, so the timeline starts around now.
+  const starts = [now, ...events.filter((e) => e.end > now).map((e) => e.start), ...Object.values(times).map((t) => t.start)];
+  const ends = [...events.map((e) => e.end), ...Object.values(times).map((t) => t.start + t.minutes)];
+  const from = Math.max(winFrom, Math.floor(Math.min(...starts) / 60) * 60);
+  const to = Math.min(winTo, Math.max(from + 180, Math.ceil(Math.max(from, ...ends) / 60) * 60));
+  return { from, to: Math.max(to, from + 60), now: now >= from && now <= to ? now : null, connected, times, events: events.filter((e) => e.end > from && e.start < to) };
 }

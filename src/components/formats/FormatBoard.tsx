@@ -10,7 +10,9 @@ import { useToast } from "@/components/ui/Toast";
 import { type TaskItem, TaskList, useTaskActions } from "@/components/tasks/TaskList";
 import { FORMAT_SPOTS, UNPLACED, type MarkedFormat } from "@/domain/listFormats";
 import { OutcomeView, type OutcomeData } from "./OutcomeView";
-import { deleteDroppedAction, placeTaskAction, rankSpotAction, rescheduleFromFormatAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
+import { BlocksView, hhmm } from "./BlocksView";
+import type { BlocksView as BlocksData } from "@/server/services/listFormats";
+import { deleteDroppedAction, setBlockTimeAction, placeTaskAction, rankSpotAction, rescheduleFromFormatAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
 
 export interface BoardSection {
   key: string;
@@ -31,6 +33,7 @@ export function FormatBoard({
   sections,
   tomorrow,
   outcome,
+  blocks,
 }: {
   format: MarkedFormat;
   date: string;
@@ -39,6 +42,8 @@ export function FormatBoard({
   tomorrow?: { date: string; sections: BoardSection[] };
   /** For the Outcome list: today's result, and the active goals to choose it from. */
   outcome?: OutcomeData;
+  /** For Day blocks: the timeline's hours, block times and calendar events. */
+  blocks?: BlocksData;
 }) {
   const [moving, setMoving] = useState<{ task: TaskItem; sections: BoardSection[] } | null>(null);
   const moveIn = (list: BoardSection[]) =>
@@ -48,7 +53,16 @@ export function FormatBoard({
   const move = moveIn(sections);
   const section = (key: string) => sections.find((s) => s.key === key) ?? { key, tasks: [] };
   const unplaced = section(UNPLACED);
-  const sheet = moving && <MoveSheet format={format} task={moving.task} sections={moving.sections} onClose={() => setMoving(null)} />;
+  const sheet = moving && <MoveSheet format={format} task={moving.task} sections={moving.sections} time={blocks?.times[moving.task.id]} onClose={() => setMoving(null)} />;
+
+  if (format === "blocks" && blocks) {
+    return (
+      <>
+        <BlocksView data={blocks} blocks={section("block")} rest={unplaced} move={move} />
+        {sheet}
+      </>
+    );
+  }
 
   if (format === "outcome" && outcome) {
     return (
@@ -512,8 +526,70 @@ function BoxQuestions({ task, here, pending, onPlace, onDay }: { task: TaskItem;
   );
 }
 
+const LENGTHS = [15, 30, 45, 60, 90, 120, 180];
+
+/** A start time and length for a task in Day blocks. */
+function BlockTimeForm({ task, time, pending, onSet }: { task: TaskItem; time?: { start: number; minutes: number }; pending: boolean; onSet: (startAt: string, minutes: number) => void }) {
+  const [at, setAt] = useState(time ? hhmm(time.start) : "");
+  const [len, setLen] = useState(time?.minutes ?? 30);
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-xl border border-line p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (at) onSet(at, len);
+      }}
+    >
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-small font-medium" htmlFor={`start-${task.id}`}>
+          {copy.formats.timeStart}
+          <input
+            id={`start-${task.id}`}
+            type="time"
+            required
+            value={at}
+            onChange={(e) => setAt(e.target.value)}
+            className="min-h-11 rounded-xl border border-line bg-bg px-3 font-normal text-text"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-small font-medium" htmlFor={`length-${task.id}`}>
+          {copy.formats.timeLength}
+          <select
+            id={`length-${task.id}`}
+            value={len}
+            onChange={(e) => setLen(Number(e.target.value))}
+            className="min-h-11 rounded-xl border border-line bg-bg px-3 font-normal text-text"
+          >
+            {LENGTHS.map((m) => (
+              <option key={m} value={m}>
+                {copy.formats.timeMinutes(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <Button type="submit" variant="primary" disabled={!at || pending}>
+        {copy.formats.timeSet}
+      </Button>
+      <p className="label text-muted">{copy.formats.orChoose}</p>
+    </form>
+  );
+}
+
 /** Choose a task's section for today. Full sections say so; the task itself never changes. */
-function MoveSheet({ format, task, sections, onClose }: { format: MarkedFormat; task: TaskItem; sections: BoardSection[]; onClose: () => void }) {
+function MoveSheet({
+  format,
+  task,
+  sections,
+  time,
+  onClose,
+}: {
+  format: MarkedFormat;
+  task: TaskItem;
+  sections: BoardSection[];
+  time?: { start: number; minutes: number };
+  onClose: () => void;
+}) {
   const [pending, start] = useTransition();
   const toast = useToast();
   const here = sections.find((s) => s.tasks.some((t) => t.id === task.id))?.key ?? UNPLACED;
@@ -528,6 +604,20 @@ function MoveSheet({ format, task, sections, onClose }: { format: MarkedFormat; 
   return (
     <Sheet title={copy.formats.moveTitle(task.title)} onClose={onClose}>
       <p className="prewrap text-small text-muted">{copy.formats.moveIntro}</p>
+      {format === "blocks" && (
+        <BlockTimeForm
+          task={task}
+          time={time}
+          pending={pending}
+          onSet={(startAt, minutes) =>
+            start(async () => {
+              const r = await setBlockTimeAction(task.id, startAt, minutes).catch(() => ({ error: copy.app.saveFailed }));
+              if (r.error) toast({ message: r.error, tone: "alert" });
+              onClose();
+            })
+          }
+        />
+      )}
       {format === "boxes" && (
         <BoxQuestions
           task={task}

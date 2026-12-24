@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockMinutes,
+  fitBlocks,
   FORMAT_SPOTS,
   type FormatMark,
   LIST_FORMATS,
@@ -139,5 +141,33 @@ describe("list formats never lose a task", () => {
     expect(tryDay("2026-12-28", "2027-01-03")).toBe(7);
     expect(tryDay("2026-12-28", "2027-01-04")).toBeNull();
     expect(tryDay("2026-12-28", "2026-12-27")).toBeNull();
+  });
+});
+
+describe("fitBlocks", () => {
+  const base = { date: "2026-12-16", tz: "UTC", windowStart: "09:00", windowEnd: "13:00", bufferMinutes: 0 };
+  const at = (hhmm: string) => new Date(`2026-12-16T${hhmm}:00Z`);
+
+  it("places tasks in order into the gaps around events", () => {
+    const plan = fitBlocks({ ...base, busy: [{ start: at("09:30"), end: at("10:30") }], tasks: [{ id: 1, minutes: 30 }, { id: 2, minutes: 60 }] });
+    expect(plan).toEqual([
+      { taskId: 1, startAt: "09:00", minutes: 30 },
+      { taskId: 2, startAt: "10:30", minutes: 60 },
+    ]);
+  });
+
+  it("keeps one break after about 90 minutes of work", () => {
+    const plan = fitBlocks({ ...base, busy: [], tasks: [{ id: 1, minutes: 60 }, { id: 2, minutes: 30 }, { id: 3, minutes: 30 }, { id: 4, minutes: 30 }] });
+    expect(plan.map((p) => p.startAt)).toEqual(["09:00", "10:00", "10:45", "11:15"]);
+  });
+
+  it("leaves out a task that fits nowhere instead of squeezing it in", () => {
+    const plan = fitBlocks({ ...base, windowEnd: "10:00", busy: [], tasks: [{ id: 1, minutes: 90 }, { id: 2, minutes: 30 }] });
+    expect(plan).toEqual([{ taskId: 2, startAt: "09:00", minutes: 30 }]);
+  });
+
+  it("gives big tasks more time", () => {
+    const marks = [{ taskId: 1, format: "big3", spot: "big3", rank: 0, date: "2026-12-16" }, { taskId: 2, format: "o135", spot: "medium", rank: 0, date: "2026-12-16" }];
+    expect([1, 2, 3].map((id) => blockMinutes(id, marks, "2026-12-16"))).toEqual([60, 45, 30]);
   });
 });
