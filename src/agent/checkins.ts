@@ -150,8 +150,11 @@ export async function morningBrief(ctx: Ctx, llm: LlmClient | null, facts: Check
   }).filter((x) => !(x.type === "line" && x.text === copy.ember.blocks.noData));
   const extra = facts.lines.filter((l) => /event|proposed|library/i.test(l)).map((text) => ({ type: "line" as const, text }));
   const tip = await coachingTip(ctx, llm, coachingFacts(ctx));
+  // With the To be extra on, the brief asks who you want to be today; the answer is given on Tasks.
+  const toBe = ctx.settings.extraToBe ? [{ type: "line" as const, text: copy.formats.toBeBrief }] : [];
   const blocks: ReplyBlock[] = [
     { type: "line", text: b.goodMorning },
+    ...toBe,
     ...filled,
     ...extra,
     ...(tip ? [{ type: "tip" as const, text: tip }] : []),

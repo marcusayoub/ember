@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { copy } from "@/copy";
 import { FormatChoice } from "@/components/formats/FormatChoice";
 import { FormatTutorial } from "@/components/formats/FormatTutorial";
+import { ExtraToggle } from "@/components/formats/Extras";
 import { buildScenes, isTutorialKey, tutorialCategories } from "@/components/formats/scenes";
 import { PageTitle } from "@/components/ui";
 import { isListFormat, tryDay } from "@/domain/listFormats";
@@ -37,7 +38,9 @@ export default async function FormatTutorialPage({ params }: { params: Promise<{
           <dd className="prewrap text-text">{copy.formats.not[format]}</dd>
         </div>
       </dl>
-      {isListFormat(format) && READY.has(format) ? (
+      {format === "toBe" || format === "hardest" ? (
+        <ExtraToggle extra={format} on={state.extras[format]} />
+      ) : isListFormat(format) && READY.has(format) ? (
         <FormatChoice format={format} current={state.format} tryDay={t && t.format === format ? tryDay(t.startDate, ctx.today) : null} />
       ) : (
         <p className="prewrap text-small text-muted">{copy.formats.soon}</p>

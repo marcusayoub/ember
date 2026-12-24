@@ -4,6 +4,7 @@ import { PendingBlocks } from "@/components/calendar/PendingBlocks";
 import Link from "next/link";
 import { taskItem, taskItemWithCategory } from "@/components/home/views";
 import { FormatBoard } from "@/components/formats/FormatBoard";
+import { HardestCard, ToBeCard } from "@/components/formats/Extras";
 import { CategoryBoard } from "@/components/tasks/CategoryBoard";
 import { CategorySection } from "@/components/tasks/CategorySection";
 import { TaskList } from "@/components/tasks/TaskList";
@@ -22,15 +23,20 @@ export const dynamic = "force-dynamic";
 export default async function TasksPage() {
   const ctx = makeCtx(getDb());
   const todayRows = tasksForDate(ctx, ctx.today);
+  const fstate = formatState(ctx);
+  const format = fstate.format;
+  // Hardest first takes its task out of the list below and shows it first, large, in every format.
+  const hardestId = fstate.extras.hardest ? (fstate.plan?.hardestTaskId ?? null) : null;
+  const hardestRow = hardestId ? (todayRows.find((t) => t.id === hardestId) ?? null) : null;
+  const listRows = hardestRow ? todayRows.filter((t) => t.id !== hardestRow.id) : todayRows;
   const todayDone = todayRows.length > 0 && todayRows.every((t) => t.completedAt);
   const categories = listCategories(ctx);
-  const uncategorised = todayRows.filter((t) => t.categoryId === null).map(taskItem);
+  const uncategorised = listRows.filter((t) => t.categoryId === null).map(taskItem);
   const upcoming = upcomingTasks(ctx);
   const dates = [...new Set(upcoming.map((t) => t.scheduledDate))];
   const tomorrow = addDays(ctx.today, 1);
   const tz = ctx.settings.timezone;
   // The Simple list is the page as it always was; any other format lays out the same tasks in its sections.
-  const format = formatState(ctx).format;
   const board = (date: string) => layoutForDate(ctx, date, format).map((s) => ({ key: s.key, room: s.room, tasks: s.tasks.map(taskItemWithCategory) }));
   const sections = format === "simple" ? [] : board(ctx.today);
   // From 5 in the evening, Six in order offers tomorrow's six too.
@@ -75,6 +81,18 @@ export default async function TasksPage() {
         >
           {copy.tasks.today}
         </SectionHeading>
+        {(fstate.extras.toBe || fstate.extras.hardest) && (
+          <div className="mb-5 flex flex-col gap-4">
+            {fstate.extras.toBe && <ToBeCard words={fstate.plan?.toBe ?? null} />}
+            {fstate.extras.hardest && (
+              <HardestCard
+                key={hardestRow?.id ?? "none"}
+                task={hardestRow ? taskItemWithCategory(hardestRow) : null}
+                options={todayRows.filter((t) => !t.completedAt).map((t) => ({ id: t.id, title: t.title }))}
+              />
+            )}
+          </div>
+        )}
         {format === "simple" ? (
           <>
             {categories.length === 0 && uncategorised.length === 0 && <TaskList tasks={[]} />}
@@ -83,7 +101,7 @@ export default async function TasksPage() {
                 id: c.id,
                 name: c.name,
                 collapsed: c.collapsed,
-                tasks: todayRows.filter((t) => t.categoryId === c.id).map(taskItem),
+                tasks: listRows.filter((t) => t.categoryId === c.id).map(taskItem),
               }))}
             />
             {uncategorised.length > 0 && (

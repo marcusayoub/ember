@@ -5,7 +5,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
-import { dayPlanInput, fitDayBlocks, placeTask, timedBlocks, rankSpot, setDayPlan, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
+import { dayPlanInput, fitDayBlocks, setFormatExtras, placeTask, timedBlocks, rankSpot, setDayPlan, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
 import { deleteTask, getTask, rescheduleTask, ServiceError } from "@/server/services/tasks";
 import { formatDate, localDate } from "@/domain/dates";
 import { createProposal, pendingProposals } from "@/server/services/proposals";
@@ -199,6 +199,42 @@ export async function addBlocksToCalendarAction(): Promise<FormatActionResult> {
     await undoable((c, w) => {
       for (const b of blocks) createProposal(c, { taskId: b.taskId, title: b.task?.title ?? "", startAt: b.start.toISOString(), endAt: b.end.toISOString() }, w);
       return copy.undo.blocksProposed(blocks.length);
+    });
+  });
+}
+
+/** Turns an extra on or off, with Undo. */
+export async function setExtraAction(extra: string, on: boolean): Promise<FormatActionResult> {
+  return run(async () => {
+    const e = z.enum(["toBe", "hardest"]).parse(extra);
+    const value = z.boolean().parse(on);
+    await undoable((c, w) => {
+      setFormatExtras(c, { [e]: value }, w);
+      return copy.undo.extrasSaved(copy.formats.names[e], value);
+    });
+  });
+}
+
+/** Saves who the user wants to be today, for the To be extra, with Undo. */
+export async function setToBeAction(words: string): Promise<FormatActionResult> {
+  return run(async () => {
+    const toBe = dayPlanInput.shape.toBe.parse(words);
+    await undoable((c, w) => {
+      setDayPlan(c, c.today, { toBe }, w);
+      return copy.undo.toBeSaved;
+    });
+  });
+}
+
+/** Chooses today's hardest task, for the Hardest first extra, with Undo. The task itself is not changed. */
+export async function setHardestAction(id: number | null): Promise<FormatActionResult> {
+  return run(async () => {
+    const tid = taskId.nullable().parse(id);
+    const t = tid === null ? null : getTask(makeCtx(getDb()), tid);
+    if (tid !== null && (!t || t.deletedAt)) throw new ServiceError("task_not_found");
+    await undoable((c, w) => {
+      setDayPlan(c, c.today, { hardestTaskId: tid }, w);
+      return t ? copy.undo.hardestSaved(t.title) : copy.undo.planSaved;
     });
   });
 }

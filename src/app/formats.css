@@ -341,6 +341,18 @@
   z-index: 2;
 }
 
+/* Hardest first, ticked: one warm pulse. */
+.fmt-celebrate {
+  animation: fmt-celebrate 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fmt-celebrate {
+  30% {
+    transform: scale(1.03);
+    box-shadow: 0 0 28px rgb(255 106 31 / 0.6);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-word {
     animation: none !important;
@@ -360,7 +372,8 @@
   .fmt-tick,
   .fmt-label,
   .fmt-bar,
-  .fmt-focus-bar {
+  .fmt-focus-bar,
+  .fmt-celebrate {
     transition: none !important;
     animation: none !important;
   }
