@@ -23,6 +23,7 @@ import { directWriter, type Writer } from "../actions/writer";
 import { getSettings } from "../settings";
 import { ServiceError, type TaskView, tasksForDate } from "./tasks";
 import { calendarConnection, upcomingEvents } from "./calendar";
+import { listCategories } from "./taskCategories";
 
 export type TaskMarkRow = typeof taskMarks.$inferSelect;
 export type DayPlanRow = typeof dayPlans.$inferSelect;
@@ -301,4 +302,37 @@ export async function blocksView(ctx: Ctx): Promise<BlocksView> {
   const from = Math.max(winFrom, Math.floor(Math.min(...starts) / 60) * 60);
   const to = Math.min(winTo, Math.max(from + 180, Math.ceil(Math.max(from, ...ends) / 60) * 60));
   return { from, to: Math.max(to, from + 60), now: now >= from && now <= to ? now : null, connected, times, events: events.filter((e) => e.end > from && e.start < to) };
+}
+
+export interface MyTutorialData {
+  tasks: { id: number; title: string; categoryName: string | null }[];
+  categories: string[];
+  resultText: string;
+  whyText: string;
+  toBeText: string;
+  busy: string[];
+  hardestId: number | null;
+}
+
+/**
+ * What "See it with my tasks" shows: today's open tasks in list order, category names, today's result or first active
+ * goal, To be words and today's event titles. It only reads; nothing is saved.
+ */
+export async function myTutorialData(ctx: Ctx): Promise<MyTutorialData> {
+  const tz = getSettings(ctx.db).timezone;
+  const plan = dayPlan(ctx, ctx.today);
+  const goal = ctx.db.select().from(goals).where(eq(goals.status, "active")).orderBy(goals.id).get();
+  const connected = calendarConnection(ctx).state === "connected";
+  const events = connected ? (await upcomingEvents(ctx)).events : [];
+  return {
+    tasks: tasksForDate(ctx, ctx.today)
+      .filter((t) => !t.completedAt)
+      .map((t) => ({ id: t.id, title: t.title, categoryName: t.categoryName })),
+    categories: listCategories(ctx).map((c) => c.name),
+    resultText: plan?.outcome ?? goal?.title ?? "",
+    whyText: plan?.outcome ? (plan.outcomeWhy ?? "") : (goal?.why ?? ""),
+    toBeText: plan?.toBe ?? "",
+    busy: events.filter((e) => !e.allDay && localDate(e.start, tz) === ctx.today).map((e) => e.title),
+    hardestId: plan?.hardestTaskId ?? null,
+  };
 }

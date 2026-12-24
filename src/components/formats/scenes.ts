@@ -70,14 +70,46 @@ export function tutorialCategories(names: string[]): string[] {
   return names.length >= 3 ? names.slice(0, 3) : [...copy.formats.tutorial.categories];
 }
 
-export function buildScenes(key: TutorialKey, opts: { categories?: string[] } = {}): Scene[] {
-  const t = copy.formats.tutorial;
-  const lines = t.lines[key] ?? [];
-  const steps = SCENES[key](t, opts.categories ?? [...t.categories]);
-  return steps.map(([cards, labels], i) => ({ line: lines[i] ?? "", cards, labels }));
+/** For "See it with my tasks": which cards have a real task, and the user's own words for the labels. */
+export interface MineOptions {
+  has: (k: CardKey) => boolean;
+  resultText: string;
+  whyText: string;
+  toBeText: string;
+  /** Today's calendar event titles for Day blocks, shown as written. */
+  busy: string[];
 }
 
-type Copy = typeof copy.formats.tutorial;
+export function buildScenes(key: TutorialKey, opts: { categories?: string[]; mine?: MineOptions } = {}): Scene[] {
+  const base = copy.formats.tutorial;
+  const mine = opts.mine;
+  const t: Copy = mine
+    ? {
+        ...base,
+        resultText: mine.resultText,
+        whyText: mine.whyText,
+        toBeText: mine.toBeText,
+        busyClass: mine.busy[0] ?? "",
+        busyLunch: mine.busy[1] ?? "",
+      }
+    : base;
+  const lines = t.lines[key] ?? [];
+  const steps = SCENES[key](t, opts.categories ?? [...t.categories], mine?.has ?? (() => true));
+  return steps.map(([cards, labels], i) => ({
+    line: (i === 0 && mine ? t.mineFirst[key] : undefined) ?? lines[i] ?? "",
+    cards,
+    // A label the user has no words for stays empty rather than showing made up text.
+    labels: labels.filter((l) => l.kind !== "busy" || l.text),
+  }));
+}
+
+type Copy = Omit<typeof copy.formats.tutorial, "resultText" | "whyText" | "toBeText" | "busyClass" | "busyLunch"> & {
+  resultText: string;
+  whyText: string;
+  toBeText: string;
+  busyClass: string;
+  busyLunch: string;
+};
 type Step = [Cards, StageLabel[]];
 
 const cat = (st: Partial<Record<CardKey, string>> = {}): Cards =>
@@ -96,23 +128,36 @@ const cat = (st: Partial<Record<CardKey, string>> = {}): Cards =>
     ).map(([k, y]) => [k, at(0, y, 1, 35, st[k] ?? "")]),
   );
 
-const heads = (t: Copy, names: string[], counts: number[], ys = [0, 188, 296]): StageLabel[] =>
-  names.slice(0, 3).flatMap((name, i) => [L(0.01, ys[i] ?? 0, 0.7, name, "cat"), L(0.8, (ys[i] ?? 0) - 1, 0.2, t.open(counts[i] ?? 0), "open")]);
+/** The cards in each of the Simple list tutorial's three categories. */
+export const CATEGORY_KEYS: CardKey[][] = [keys("cdfg"), keys("ae"), keys("bh")];
+
+/** Category headings with how many of their shown tasks are still open. */
+const heads = (t: Copy, names: string[], cards: Cards, has: (k: CardKey) => boolean, ys = [0, 188, 296]): StageLabel[] =>
+  names.slice(0, 3).flatMap((name, i) => {
+    const open = (CATEGORY_KEYS[i] ?? []).filter((k) => {
+      const c = cards[k]?.c ?? [];
+      return has(k) && cards[k] && !c.includes("gone") && !c.includes("done");
+    }).length;
+    return [L(0.01, ys[i] ?? 0, 0.7, name, "cat"), L(0.8, (ys[i] ?? 0) - 1, 0.2, t.open(open), "open")];
+  });
 
 const halves = (ids: CardKey[], y: number, step: number, h: number, c: (k: CardKey) => string = () => ""): Cards =>
   Object.fromEntries(ids.map((k, n) => [k, at((n % 2) * 0.51, y + (n >> 1) * step, 0.49, h, c(k))]));
 
 const box = (x: number, y: number, c = ""): CardPos => at(x, y, 0.44, 34, c);
 
-const SCENES: Record<TutorialKey, (t: Copy, names: string[]) => Step[]> = {
-  simple: (t, names) => [
-    [{ ...cat(), ...off(["i"]) }, heads(t, names, [4, 2, 2])],
-    [{ ...cat({ d: "done", a: "done", g: "done" }), ...off(["i"]) }, heads(t, names, [2, 1, 2])],
-    [
-      { ...off(keys("dagi")), c: row(0, 22, { h: 36 }), f: row(0, 64, { h: 36 }), e: row(0, 146, { h: 36 }), b: row(0, 228, { h: 36 }), h: row(0, 270, { h: 36 }) },
-      [...heads(t, names, [2, 1, 2], [0, 124, 206]), ...[22, 64, 146, 228, 270].map((y) => L(0.77, y + 7, 0.2, t.rolled, "pill"))],
-    ],
-  ],
+const SCENES: Record<TutorialKey, (t: Copy, names: string[], has: (k: CardKey) => boolean) => Step[]> = {
+  simple: (t, names, has) => {
+    const one = { ...cat(), ...off(["i"]) };
+    const two = { ...cat({ d: "done", a: "done", g: "done" }), ...off(["i"]) };
+    const three = { ...off(keys("dagi")), c: row(0, 22, { h: 36 }), f: row(0, 64, { h: 36 }), e: row(0, 146, { h: 36 }), b: row(0, 228, { h: 36 }), h: row(0, 270, { h: 36 }) };
+    const rolled = ([["c", 22], ["f", 64], ["e", 146], ["b", 228], ["h", 270]] as [CardKey, number][]).filter(([k]) => has(k));
+    return [
+      [one, heads(t, names, one, has)],
+      [two, heads(t, names, two, has)],
+      [three, [...heads(t, names, three, has, [0, 124, 206]), ...rolled.map(([, y]) => L(0.77, y + 7, 0.2, t.rolled, "pill"))]],
+    ];
+  },
   outcome: (t) => [
     [Object.fromEntries(K.map((k, n) => [k, at(0, 110 + n * 32, 1, 30, "dim")])), [res(0, t.result, t.resultText)]],
     [Object.fromEntries(K.map((k, n) => [k, at(0, 190 + n * 23, 1, 22, "dim")])), [res(0, t.result, t.resultText), res(82, t.why, t.whyText)]],
@@ -223,4 +268,41 @@ export function labelId(l: StageLabel): string {
 export function previewScene(key: TutorialKey): Scene {
   const scenes = buildScenes(key);
   return scenes[PREVIEW_STEP[key]] ?? scenes[0] ?? { line: "", cards: {}, labels: [] };
+}
+
+/**
+ * Which of the user's open tasks for today fills which card, in a fixed order per format: the cards that matter in
+ * the scene get the first tasks. For the Simple list, each of the three categories fills its own cards. Cards
+ * without a task stay empty.
+ */
+const FILL_ORDER: Record<TutorialKey, string> = {
+  simple: "",
+  outcome: "ajkbcdefghi",
+  big3: "abcdefghi",
+  o135: "abcdefghi",
+  six: "abcdefghi",
+  blocks: "abecdf",
+  boxes: "ahbcdegfi",
+  toBe: "abcdef",
+  hardest: "bacdefgh",
+};
+
+export function myTitles(key: TutorialKey, tasks: { title: string; categoryName: string | null; id: number }[], categories: string[], firstId?: number | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (key === "simple") {
+    categories.slice(0, 3).forEach((name, i) => {
+      const inCat = tasks.filter((t) => t.categoryName === name);
+      (CATEGORY_KEYS[i] ?? []).forEach((k, n) => {
+        const task = inCat[n];
+        if (task) out[k] = task.title;
+      });
+    });
+    return out;
+  }
+  const ordered = firstId ? [...tasks.filter((t) => t.id === firstId), ...tasks.filter((t) => t.id !== firstId)] : tasks;
+  FILL_ORDER[key].split("").forEach((k, n) => {
+    const task = ordered[n];
+    if (task) out[k] = task.title;
+  });
+  return out;
 }

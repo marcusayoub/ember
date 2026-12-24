@@ -4,11 +4,12 @@ import { LIST_FORMATS, UNPLACED, layoutIds } from "@/domain/listFormats";
 import { recordChange, undoBatch } from "@/server/actions/service";
 import type { Ctx } from "@/server/clock";
 import type { Db } from "@/server/db";
-import { goals, taskMarks, tasks } from "@/server/db/schema";
+import { dayPlans, formatTries, goals, settings, taskMarks, tasks } from "@/server/db/schema";
 import {
   activeTry,
   fitDayBlocks,
   formatState,
+  myTutorialData,
   timedBlocks,
   layoutForDate,
   placeTask,
@@ -144,5 +145,15 @@ describe("list formats over the database", () => {
     for (const b of blocks) expect(b.end <= busy.start || b.start >= busy.end).toBe(true);
     // A second fit finds nothing left to place.
     expect(fitDayBlocks(ctx, [busy]).placed).toBe(0);
+  });
+
+  it("reads but never saves anything for See it with my tasks", async () => {
+    const ts = seed(3);
+    placeTask(ctx, { taskId: ts[0]!.id, format: "big3", spot: "big3" });
+    const all = () => JSON.stringify([tasks, taskMarks, dayPlans, formatTries, settings, goals].map((t) => db.select().from(t).all()));
+    const before = all();
+    const data = await myTutorialData(ctx);
+    expect(data.tasks.map((t) => t.title)).toEqual(["Task 1", "Task 2", "Task 3"]);
+    expect(all()).toBe(before);
   });
 });

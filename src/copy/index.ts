@@ -1007,6 +1007,10 @@ export const copy = {
     replay: "Replay",
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     tutorialLabel: (name: string) => `${name} tutorial`,
+    seeMine: "See it with my tasks",
+    seeMineNone: "Add a task for today to see this with your own tasks",
+    previewOnly: "Just a preview, nothing saved",
+    backToExample: "Back to the example",
     shows: "On screen",
     cardState: { done: "done", hot: "in focus", dim: "faded" } as Record<string, string>,
     /** The example's sample tasks and Ember's lines, one sentence per line. */
@@ -1097,6 +1101,18 @@ export const copy = {
           "Done!\nSee?\nEverything else feels easier now",
         ],
       } as Record<string, string[]>,
+      /** The first line, when the tutorial plays with the user's own tasks. */
+      mineFirst: {
+        simple: "Here are your tasks\nEach one sits in its category",
+        outcome: "These are your tasks\nNow, what result do you really want?",
+        big3: "Your first three tasks go on top\nWould they make today a win?",
+        o135: "Your first task is the big one\nThe one that really counts",
+        six: "These are six of your tasks\nOnly 6!",
+        blocks: "First, your calendar\nThen your tasks go in the gaps",
+        boxes: "Your tasks, all at once\nIs each one urgent?\nIs it important?",
+        toBe: "Before your tasks, one question\nWho do you want to be today?",
+        hardest: "Be honest with me\nWhich of these are you avoiding?",
+      } as Record<string, string>,
     },
   },
   emberPage: {

@@ -25,7 +25,22 @@ const ON_TOP = new Set(["now", "bar", "pill"]);
  * they hear Ember's line and a plain list of what is on screen instead. Reduce Motion stops the auto advance, and
  * cards jump straight to their places.
  */
-export function FormatTutorial({ name, scenes, titles }: { name: string; scenes: Scene[]; titles: Record<string, string> }) {
+export function FormatTutorial({
+  name,
+  scenes: example,
+  titles: exampleTitles,
+  mine,
+}: {
+  name: string;
+  scenes: Scene[];
+  titles: Record<string, string>;
+  /** The same scenes with the user's own tasks, for "See it with my tasks". Nothing is saved. */
+  mine?: { scenes: Scene[]; titles: Record<string, string> };
+}) {
+  const [personal, setPersonal] = useState(false);
+  const scenes = personal && mine ? mine.scenes : example;
+  const titles = personal && mine ? mine.titles : exampleTitles;
+  const hasMine = Boolean(mine && Object.keys(mine.titles).length > 0);
   const [step, setStep] = useState(0);
   // Plays on its own unless the system asks for less motion; a tap on Pause or Play then decides.
   const reduced = useSyncExternalStore(subscribeMotion, reducedNow, () => true);
@@ -62,6 +77,11 @@ export function FormatTutorial({ name, scenes, titles }: { name: string; scenes:
     setPlays((p) => p + 1);
   };
   const next = () => go((step + 1) % scenes.length);
+  const switchTo = (p: boolean) => {
+    setPersonal(p);
+    setChosen(null);
+    go(0);
+  };
   const togglePlay = () => {
     const now = !playing;
     setChosen(now);
@@ -95,6 +115,11 @@ export function FormatTutorial({ name, scenes, titles }: { name: string; scenes:
 
   return (
     <section aria-label={copy.formats.tutorialLabel(name)} className="overflow-hidden rounded-3xl border border-line bg-[#0e1214]">
+      {personal && (
+        <p className="mx-3 mt-3 rounded-pill border border-accent px-3 py-1.5 text-center text-small text-[#ff9a5c]" role="status">
+          {copy.formats.previewOnly}
+        </p>
+      )}
       <div ref={stage} className="fmt-stage m-3" aria-hidden="true">
         {width > 0 && (
           <>
@@ -146,6 +171,21 @@ export function FormatTutorial({ name, scenes, titles }: { name: string; scenes:
           {end ? copy.formats.replay : copy.formats.next}
         </Button>
       </div>
+      {mine && (end || personal) && (
+        <div className="flex flex-col gap-2 px-3.5 pb-3.5">
+          {personal ? (
+            <Button variant="secondary" onClick={() => switchTo(false)}>
+              {copy.formats.backToExample}
+            </Button>
+          ) : hasMine ? (
+            <Button variant="primary" onClick={() => switchTo(true)}>
+              {copy.formats.seeMine}
+            </Button>
+          ) : (
+            <p className="prewrap text-small text-muted">{copy.formats.seeMineNone}</p>
+          )}
+        </div>
+      )}
     </section>
   );
 }
