@@ -68,5 +68,5 @@ export function blocksToText(blocks: ReplyBlock[]): string {
 
 /** Hrefs a block may link to: pages inside the app only. */
 export function isAppHref(href: string): boolean {
-  return /^\/(?:[a-z]+(?:\/[a-z0-9]+)*)?(?:#page=\d+)?$/.test(href);
+  return /^\/(?:[a-z]+(?:\/[a-zA-Z0-9]+)*)?(?:#page=\d+)?$/.test(href);
 }

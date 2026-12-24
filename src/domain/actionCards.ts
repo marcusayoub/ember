@@ -20,6 +20,7 @@ export type CardKind =
   | "memory"
   | "health"
   | "settings"
+  | "format"
   | "saved";
 
 export interface ActionCard {

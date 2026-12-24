@@ -129,6 +129,7 @@ describe("journal", () => {
     const samples: Record<string, unknown[]> = {
       search_library: [{ query: "hard day" }],
       open_skill: [{ name: "habit_coaching" }],
+      explain_format: [{ format: "four boxes" }],
       get_stats: [{ topic: "habits" }, { topic: "tasks" }, { topic: "training" }, { topic: "health" }],
     };
     const outputs: string[] = [];

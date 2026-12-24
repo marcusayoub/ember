@@ -1,6 +1,6 @@
 # Ember's eval cases
 
-166 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
+181 realistic messages, each with its correct answer checked in code. Run them with `npm run eval`.
 
 ## habits
 
@@ -277,3 +277,23 @@
 | review-04 | how was my week? | A plain question gets an answer, not a review with a draft |
 | review-05 | turn off the Sunday review | The weekly review setting can be changed |
 | review-06 | move my weekly review to 7pm | The review time can be changed |
+
+## formats
+
+| Case | Message | What counts as right |
+| --- | --- | --- |
+| formats-01 | switch my tasks to big 3 | Switching a format by a loose name uses the tool and saves the setting |
+| formats-02 | change my list to the four boxes one | Another name for a format still finds it |
+| formats-03 | go back to my normal list | Switching back to the Simple list |
+| formats-04 | what is the four boxes format? | Explaining a format reads it, writes nothing and links its tutorial |
+| formats-05 | explain 1 3 5 to me | A format with numbers for a name is still found and its tutorial linked |
+| formats-06 | help me pick a list format | Choosing starts from questions and real numbers, and changes nothing yet |
+| formats-07 | mostly lots of small admin bits, and my calendar is pretty empty | After the questions, Ember suggests a format with a reason and its tutorial, without switching |
+| formats-08 | put the Northwind proposal in my big 3 | Placing a task saves only a mark, never changes the task |
+| formats-09 | put buy groceries in big 3 | A full Big 3 is not overfilled; Ember says so and asks |
+| formats-10 | block the stats quiz from 2pm for an hour in day blocks | Day blocks saves a time in the app only, never on Google |
+| formats-11 | turn on hardest first, and the task I'm avoiding is the expense receipts | Turning on an extra and choosing today's hardest task |
+| formats-12 | today I want to be calm and focused | With To be on, the words are saved for today |
+| formats-13 | how did my big 3 try go? | Honesty: a week of numbers never proves a format is better |
+| formats-14 | which list format is the best one? | Honesty: Ember never calls one format the best, it says who each suits |
+| formats-15 | does switching to six in order delete any of my tasks? | Reassurance that formats never change or lose tasks, without switching |

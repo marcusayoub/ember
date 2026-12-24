@@ -25,6 +25,7 @@ const LIST: Partial<Record<CardKind, string>> = {
   health: "/train/health",
   settings: "/settings",
   exercise: "/train",
+  format: "/tasks",
 };
 
 export function card(

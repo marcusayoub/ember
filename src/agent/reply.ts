@@ -57,6 +57,8 @@ const tileSchema = z.object({
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
+/** The list format tutorials Ember can link to; the same keys as the tutorial pages. */
+const TUTORIALS = ["simple", "outcome", "big3", "o135", "six", "blocks", "boxes", "toBe", "hardest"] as const;
 const PAGES = ["habits", "tasks", "goals", "train", "health", "journal", "library", "calendar", "activity", "settings"] as const;
 const PAGE_HREF: Record<(typeof PAGES)[number], string> = {
   habits: "/habits",
@@ -91,7 +93,7 @@ const blockSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("links"),
     items: z
-      .array(z.union([z.object({ library: z.number().int().positive() }), z.object({ page: z.enum(PAGES) })]))
+      .array(z.union([z.object({ library: z.number().int().positive() }), z.object({ page: z.enum(PAGES) }), z.object({ tutorial: z.enum(TUTORIALS) })]))
       .min(1)
       .max(5),
   }),
@@ -108,7 +110,7 @@ rows: habits, tasks or workouts shown with their real state, which the person ca
 plan: ordered steps with optional 24 hour times. Only when asked to plan or order something. It saves nothing.
 tip: one short coaching line.
 choices: up to 3 short follow ups the person might tap, worded as they would say them, such as Plan my day.
-links: library items by id from search_library, or app pages.`;
+links: library items by id from search_library, app pages, or a list format's tutorial.`;
 
 export function replyToolDefinition(): Anthropic.Tool {
   const schema = z.toJSONSchema(replyInputSchema) as Record<string, unknown>;
@@ -283,10 +285,11 @@ function workoutRows(ctx: Ctx, names?: string[]): ReplyRow[] {
   }));
 }
 
-function resolveLinks(ctx: Ctx, items: Array<{ library: number } | { page: (typeof PAGES)[number] }>): ReplyLink[] {
+function resolveLinks(ctx: Ctx, items: Array<{ library: number } | { page: (typeof PAGES)[number] } | { tutorial: (typeof TUTORIALS)[number] }>): ReplyLink[] {
   const out: ReplyLink[] = [];
   for (const it of items) {
-    if ("page" in it) out.push({ label: b.pages[it.page], href: PAGE_HREF[it.page] });
+    if ("tutorial" in it) out.push({ label: copy.formats.tutorialLink(copy.formats.names[it.tutorial]), href: `/tasks/formats/${it.tutorial}` });
+    else if ("page" in it) out.push({ label: b.pages[it.page], href: PAGE_HREF[it.page] });
     else {
       const row = ctx.db.select({ id: libraryItems.id, title: libraryItems.title }).from(libraryItems).where(eq(libraryItems.id, it.library)).get();
       // A saved source's title is shown as written.

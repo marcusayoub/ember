@@ -103,6 +103,8 @@ Phone test: start a try. On Tasks, a small line shows "Day 2 of 7". At the end (
 Phone test: say "switch to Big 3", then Undo. Ask "explain Four boxes" and get its tutorial link. Say "help me pick a format": Ember asks two or three questions about your days and suggests one, with a reason and the tutorial.
 > Step 12 of FORMATS_PLAN.md. Give Ember format tools, checked with Zod: set_list_format (switch, with Undo), set_format_extras, place_task (spot in a format, as a card with Edit and Undo), set_to_be and set_hardest_task. Add a list_formats skill: what each format is for, using the Best for and Not great for text, how to help me choose from a few questions and my real task numbers from get_stats, and never claiming a format is better from a few days. Explaining a format replies with a link to its tutorial. Add eval cases for switching, explaining, choosing, placing and honesty, show me the cases, then ask before the paid run.
 
+**Done (24 Dec 2026), except the paid eval run, which waits for your OK.**
+
 **Step 13: Phone polish and a full check.**
 Phone test: play every tutorial on your phone; each should feel as smooth as the example. Turn on VoiceOver and go through Formats; turn on Reduce Motion and check nothing moves.
 > Step 13 of FORMATS_PLAN.md. Check every format and tutorial at phone size for smoothness (only transforms and opacity animate, one Ember running at a time, everything pauses off screen and in a background tab), Reduce Motion, VoiceOver and keyboard use, 44 px targets and contrast. Run the no-loss tests and the browser tests across all formats. Fix what you find and show me screenshots of each format and tutorial at phone size.

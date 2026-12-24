@@ -32,6 +32,10 @@ export const SKILLS = {
     file: "brain-dump.md",
     about: "One rambling message, often spoken, with several things to sort into tasks, habits, goals and calendar time",
   },
+  list_formats: {
+    file: "list-formats.md",
+    about: "The Tasks page list formats and extras: explaining one, helping choose, switching, placing tasks, or how a 7 day try went",
+  },
 } as const;
 
 export type SkillName = keyof typeof SKILLS;

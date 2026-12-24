@@ -92,6 +92,11 @@ describe("action cards", () => {
       ["add_journal_entry", { text: "PRIVATE_CARD_WORDS about my day" }],
       ["propose_time_block", { title: "Focus", minutes: 30, date: "tomorrow" }],
       ["sync_whoop", {}],
+      ["set_list_format", { format: "big 3" }],
+      ["place_task", { task: "Northwind", section: "big 3" }],
+      ["set_format_extras", { to_be: true, hardest_first: true }],
+      ["set_to_be", { words: "Calm" }],
+      ["set_hardest_task", { task: "Northwind" }],
       ["update_settings", { weight_unit: "kg" }],
     ];
     const tools = agentTools();

@@ -26,6 +26,7 @@ const ICON: Record<CardKind, IconName> = {
   memory: "memory",
   health: "heart",
   settings: "settings",
+  format: "tasks",
   saved: "check",
 };
 
