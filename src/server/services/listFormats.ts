@@ -1,0 +1,225 @@
+// List formats over the database. Every write goes through a Writer and touches only task_marks, day_plans,
+// format_tries and the settings row: never the tasks table. tests/integration/listFormats.test.ts checks that.
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { isDateStr } from "@/domain/dates";
+import {
+  type FormatMark,
+  type FormatSection,
+  LIST_FORMATS,
+  type ListFormat,
+  type MarkedFormat,
+  layoutWithExtras,
+  roomOf,
+  spotsOf,
+  tryEndDate,
+} from "@/domain/listFormats";
+import type { Ctx } from "../clock";
+import { dayPlans, formatTries, goals, taskMarks, tasks } from "../db/schema";
+import { directWriter, type Writer } from "../actions/writer";
+import { getSettings } from "../settings";
+import { ServiceError, type TaskView, tasksForDate } from "./tasks";
+
+export type TaskMarkRow = typeof taskMarks.$inferSelect;
+export type DayPlanRow = typeof dayPlans.$inferSelect;
+export type FormatTryRow = typeof formatTries.$inferSelect;
+
+const formatSchema = z.enum(LIST_FORMATS);
+const markedSchema = z.enum(["outcome", "big3", "o135", "six", "blocks", "boxes"]);
+const dateSchema = z.string().refine(isDateStr, "Invalid date");
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export interface FormatState {
+  format: ListFormat;
+  extras: { toBe: boolean; hardest: boolean };
+  activeTry: FormatTryRow | null;
+  plan: DayPlanRow | null;
+}
+
+export function formatState(ctx: Ctx): FormatState {
+  const s = getSettings(ctx.db);
+  return {
+    format: s.taskFormat,
+    extras: { toBe: s.extraToBe, hardest: s.extraHardest },
+    activeTry: activeTry(ctx),
+    plan: dayPlan(ctx, ctx.today),
+  };
+}
+
+/** Marks for a day, in every format. */
+export function marksForDate(ctx: Ctx, date: string): TaskMarkRow[] {
+  return ctx.db.select().from(taskMarks).where(eq(taskMarks.date, dateSchema.parse(date))).all();
+}
+
+export function toFormatMark(m: TaskMarkRow): FormatMark {
+  return { taskId: m.taskId, format: m.format, spot: m.spot, rank: m.rank, date: m.date, startAt: m.startAt, minutes: m.minutes };
+}
+
+/** A day's tasks laid out in a format (the current one unless given), with the Hardest first extra when it is on. */
+export function layoutForDate(ctx: Ctx, date: string, format: ListFormat = getSettings(ctx.db).taskFormat): FormatSection<TaskView>[] {
+  const s = getSettings(ctx.db);
+  const plan = dayPlan(ctx, date);
+  return layoutWithExtras(format, tasksForDate(ctx, date), marksForDate(ctx, date).map(toFormatMark), date, {
+    hardestTaskId: s.extraHardest ? plan?.hardestTaskId : null,
+  });
+}
+
+export function setListFormat(ctx: Ctx, format: ListFormat, w: Writer = directWriter(ctx.db)): ListFormat {
+  const f = formatSchema.parse(format);
+  getSettings(ctx.db);
+  w.update("settings", 1, { taskFormat: f });
+  return f;
+}
+
+export const extrasInput = z.object({ toBe: z.boolean().optional(), hardest: z.boolean().optional() });
+
+export function setFormatExtras(ctx: Ctx, input: z.input<typeof extrasInput>, w: Writer = directWriter(ctx.db)): FormatState["extras"] {
+  const p = extrasInput.parse(input);
+  const patch: Record<string, boolean> = {};
+  if (p.toBe !== undefined) patch.extraToBe = p.toBe;
+  if (p.hardest !== undefined) patch.extraHardest = p.hardest;
+  getSettings(ctx.db);
+  if (Object.keys(patch).length) w.update("settings", 1, patch);
+  const s = getSettings(ctx.db);
+  return { toBe: s.extraToBe, hardest: s.extraHardest };
+}
+
+function liveTask(ctx: Ctx, id: number) {
+  const t = ctx.db.select().from(tasks).where(eq(tasks.id, id)).get();
+  if (!t || t.deletedAt) throw new ServiceError("task_not_found");
+  return t;
+}
+
+export const placeInput = z.object({
+  taskId: z.number().int().positive(),
+  format: markedSchema,
+  spot: z.string().min(1).max(40),
+  rank: z.number().int().min(0).max(1000).optional(),
+  startAt: hhmm.nullable().optional(),
+  minutes: z.number().int().min(5).max(720).nullable().optional(),
+});
+
+/**
+ * Puts a task in a spot of a format, for the task's own day. Refuses with format_full when the spot has no room
+ * left, so a full Big 3 never silently drops a task.
+ */
+export function placeTask(ctx: Ctx, input: z.input<typeof placeInput>, w: Writer = directWriter(ctx.db)): TaskMarkRow {
+  const p = placeInput.parse(input);
+  const format = p.format as MarkedFormat;
+  if (!spotsOf(format).includes(p.spot)) throw new ServiceError("bad_spot");
+  const task = liveTask(ctx, p.taskId);
+  const date = task.scheduledDate;
+  const sameSpot = spotMarks(ctx, format, p.spot, date).filter((m) => m.taskId !== task.id);
+  const room = roomOf(format, p.spot);
+  if (room !== undefined && sameSpot.length >= room) throw new ServiceError("format_full");
+  const rank = p.rank ?? (sameSpot.length ? Math.max(...sameSpot.map((m) => m.rank)) + 1 : 0);
+  const values = {
+    spot: p.spot,
+    rank,
+    date,
+    startAt: format === "blocks" ? (p.startAt ?? null) : null,
+    minutes: format === "blocks" ? (p.minutes ?? null) : null,
+  };
+  const existing = ctx.db
+    .select()
+    .from(taskMarks)
+    .where(and(eq(taskMarks.taskId, task.id), eq(taskMarks.format, format)))
+    .get();
+  if (existing) return w.update("task_marks", existing.id, values) as TaskMarkRow;
+  return w.insert("task_marks", { taskId: task.id, format, ...values }) as TaskMarkRow;
+}
+
+/** Marks in one spot on one day, for tasks still on that day and not deleted. */
+export function spotMarks(ctx: Ctx, format: MarkedFormat, spot: string, date: string): TaskMarkRow[] {
+  return ctx.db
+    .select({ m: taskMarks })
+    .from(taskMarks)
+    .innerJoin(tasks, eq(tasks.id, taskMarks.taskId))
+    .where(and(eq(taskMarks.format, format), eq(taskMarks.spot, spot), eq(taskMarks.date, date), eq(tasks.scheduledDate, date), isNull(tasks.deletedAt)))
+    .all()
+    .map((r) => r.m);
+}
+
+/** Takes a task out of a format, back to Not placed yet. */
+export function unplaceTask(ctx: Ctx, taskId: number, format: MarkedFormat, w: Writer = directWriter(ctx.db)): void {
+  const f = markedSchema.parse(format);
+  const existing = ctx.db
+    .select()
+    .from(taskMarks)
+    .where(and(eq(taskMarks.taskId, taskId), eq(taskMarks.format, f)))
+    .get();
+  if (existing) w.delete("task_marks", existing.id);
+}
+
+/** Sets the order of the tasks in one spot, such as the Six in order ranking. Ids not in the spot are ignored. */
+export function rankSpot(ctx: Ctx, format: MarkedFormat, spot: string, date: string, ids: number[], w: Writer = directWriter(ctx.db)): void {
+  const f = markedSchema.parse(format);
+  const marks = new Map(spotMarks(ctx, f, spot, dateSchema.parse(date)).map((m) => [m.taskId, m]));
+  ids.forEach((id, i) => {
+    const m = marks.get(id);
+    if (m && m.rank !== i) w.update("task_marks", m.id, { rank: i });
+  });
+}
+
+export function dayPlan(ctx: Ctx, date: string): DayPlanRow | null {
+  return ctx.db.select().from(dayPlans).where(eq(dayPlans.date, date)).get() ?? null;
+}
+
+export const dayPlanInput = z.object({
+  toBe: z.string().trim().max(80).nullable().optional(),
+  outcome: z.string().trim().max(200).nullable().optional(),
+  outcomeWhy: z.string().trim().max(400).nullable().optional(),
+  goalId: z.number().int().positive().nullable().optional(),
+  hardestTaskId: z.number().int().positive().nullable().optional(),
+});
+
+/** Saves parts of a day's plan. Empty text clears a part. A goal is only referred to, never changed. */
+export function setDayPlan(ctx: Ctx, date: string, input: z.input<typeof dayPlanInput>, w: Writer = directWriter(ctx.db)): DayPlanRow {
+  const d = dateSchema.parse(date);
+  const p = dayPlanInput.parse(input);
+  const patch: Record<string, unknown> = {};
+  for (const k of ["toBe", "outcome", "outcomeWhy"] as const) if (p[k] !== undefined) patch[k] = p[k] ? p[k] : null;
+  if (p.goalId !== undefined) {
+    if (p.goalId !== null && !ctx.db.select().from(goals).where(eq(goals.id, p.goalId)).get()) throw new ServiceError("goal_not_found");
+    patch.goalId = p.goalId;
+  }
+  if (p.hardestTaskId !== undefined) {
+    if (p.hardestTaskId !== null) liveTask(ctx, p.hardestTaskId);
+    patch.hardestTaskId = p.hardestTaskId;
+  }
+  const existing = dayPlan(ctx, d);
+  if (existing) return (Object.keys(patch).length ? w.update("day_plans", existing.id, patch) : existing) as DayPlanRow;
+  return w.insert("day_plans", { date: d, ...patch }) as DayPlanRow;
+}
+
+export function activeTry(ctx: Ctx): FormatTryRow | null {
+  return ctx.db.select().from(formatTries).where(eq(formatTries.status, "active")).orderBy(desc(formatTries.id)).get() ?? null;
+}
+
+/** Starts a 7 day try of a format from today and switches to it. A try already running is stopped first. */
+export function startTry(ctx: Ctx, format: ListFormat, w: Writer = directWriter(ctx.db)): FormatTryRow {
+  const f = formatSchema.parse(format);
+  const running = activeTry(ctx);
+  const previous = running ? running.previousFormat : getSettings(ctx.db).taskFormat;
+  if (running) w.update("format_tries", running.id, { status: "stopped" });
+  const row = w.insert("format_tries", { format: f, previousFormat: previous, startDate: ctx.today, endDate: tryEndDate(ctx.today), status: "active" }) as FormatTryRow;
+  setListFormat(ctx, f, w);
+  return row;
+}
+
+/** Ends the running try without a review, as when another format is chosen. */
+export function stopTry(ctx: Ctx, w: Writer = directWriter(ctx.db)): void {
+  const running = activeTry(ctx);
+  if (running) w.update("format_tries", running.id, { status: "stopped" });
+}
+
+/** Tries, newest first. */
+export function listTries(ctx: Ctx, limit = 20): FormatTryRow[] {
+  return ctx.db.select().from(formatTries).orderBy(desc(formatTries.id)).limit(limit).all();
+}
+
+/** Marks for some tasks, for the task page and checks. */
+export function marksForTasks(ctx: Ctx, ids: number[]): TaskMarkRow[] {
+  if (!ids.length) return [];
+  return ctx.db.select().from(taskMarks).where(inArray(taskMarks.taskId, ids)).all();
+}

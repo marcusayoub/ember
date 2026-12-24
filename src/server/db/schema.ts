@@ -21,6 +21,11 @@ export const settings = sqliteTable("settings", {
   /** The weekly review, on Sunday evening at this time. */
   weeklyReviewTime: text("weekly_review_time").notNull().default("18:00"),
   weeklyReviewEnabled: bool("weekly_review_enabled").notNull().default(true),
+  /** How the Tasks page lays out today's tasks. Every format is a view of the same tasks; simple is the page as it was. */
+  taskFormat: text("task_format", { enum: ["simple", "outcome", "big3", "o135", "six", "blocks", "boxes"] }).notNull().default("simple"),
+  /** The two extras that work with any format. */
+  extraToBe: bool("extra_to_be").notNull().default(false),
+  extraHardest: bool("extra_hardest").notNull().default(false),
   blockStart: text("block_start").notNull().default("08:00"),
   blockEnd: text("block_end").notNull().default("22:00"),
   blockBufferMinutes: integer("block_buffer_minutes").notNull().default(10),
@@ -453,3 +458,58 @@ export const workoutPlans = sqliteTable(
   },
   (t) => [index("workout_plans_date_idx").on(t.date)],
 );
+
+/**
+ * Where a task sits in one list format, for one day. Formats never write to tasks: they only save these marks, so
+ * switching formats can't lose or change a task. A mark set on another day counts as not placed, and a deleted task's
+ * marks go with it.
+ */
+export const taskMarks = sqliteTable(
+  "task_marks",
+  {
+    id: id(),
+    taskId: integer("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    format: text("format", { enum: ["outcome", "big3", "o135", "six", "blocks", "boxes"] }).notNull(),
+    /** The section within the format, such as big3 or quick for Big 3 and quick wins. */
+    spot: text("spot").notNull(),
+    /** Order within the spot; Six in order ranks by it. */
+    rank: integer("rank").notNull().default(0),
+    /** The local day the mark was set for. */
+    date: text("date").notNull(),
+    /** Day blocks only: the start, as HH:MM local time, and the length. */
+    startAt: text("start_at"),
+    minutes: integer("minutes"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("task_marks_task_format_idx").on(t.taskId, t.format), index("task_marks_date_idx").on(t.date)],
+);
+
+/** One day's plan around the list: the To be words, the Outcome list's result and why, and the hardest task. */
+export const dayPlans = sqliteTable("day_plans", {
+  id: id(),
+  date: text("date").notNull().unique(),
+  toBe: text("to_be"),
+  outcome: text("outcome"),
+  outcomeWhy: text("outcome_why"),
+  goalId: integer("goal_id").references(() => goals.id, { onDelete: "set null" }),
+  hardestTaskId: integer("hardest_task_id").references(() => tasks.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** A 7 day try of a format, and how it felt at the end. */
+export const formatTries = sqliteTable("format_tries", {
+  id: id(),
+  format: text("format", { enum: ["simple", "outcome", "big3", "o135", "six", "blocks", "boxes"] }).notNull(),
+  /** The format in use before the try, for Go back. */
+  previousFormat: text("previous_format", { enum: ["simple", "outcome", "big3", "o135", "six", "blocks", "boxes"] }).notNull(),
+  startDate: text("start_date").notNull(),
+  /** The last day of the try, six days after the start. */
+  endDate: text("end_date").notNull(),
+  status: text("status", { enum: ["active", "finished", "stopped"] }).notNull().default("active"),
+  feeling: text("feeling", { enum: ["good", "okay", "hard"] }),
+  note: text("note"),
+  decision: text("decision", { enum: ["keep", "back", "another"] }),
+  createdAt: createdAt(),
+});

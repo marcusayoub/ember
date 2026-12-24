@@ -59,6 +59,10 @@ describe("export", () => {
     expect(data.journal_entries[0].text).toBe("My own words");
     expect(data.memories[0]).toMatchObject({ text: "Plans the week on Sunday", topic: "preference" });
     expect(data.workout_plans[0]).toMatchObject({ details: "Bench press 3 x 5 at 75 kg" });
+    // List formats live beside the tasks, so an export carries them too.
+    expect(data.task_marks).toEqual([]);
+    expect(data.day_plans).toEqual([]);
+    expect(data.format_tries).toEqual([]);
     expect(data.workout_routines[0]).toMatchObject({ name: "Legs", details: "+ Core", days: [5] });
     expect(files.get(`files/${name}`)?.toString()).toBe("%PDF-1.4 test");
     expect(json).not.toContain("secret");

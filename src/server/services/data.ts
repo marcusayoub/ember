@@ -35,6 +35,9 @@ const EXPORT_TABLES = [
   s.calendarProposals,
   s.checkins,
   s.memories,
+  s.taskMarks,
+  s.dayPlans,
+  s.formatTries,
   s.actionBatches,
   s.actions,
 ];
