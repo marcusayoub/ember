@@ -67,6 +67,8 @@ Phone test: switch to "1, 3, 5". It has room for one big, three medium and five 
 Phone test: put tasks in Do now, Schedule, Do quickly and Drop. Drop only moves them. Delete one from Drop with Confirm, then Undo.
 > Step 6 of FORMATS_PLAN.md. Build Four boxes: a two by two grid (Do now, Schedule, Do quickly, Drop) with Not placed yet below. Choosing a box from the placing sheet asks "Is it urgent? Is it important?" as two plain toggles. Drop never deletes; it offers "Delete these" behind Confirm with Undo. Schedule offers to move the task to another day using the existing reschedule. Add the tutorial from the example.
 
+**Done (24 Dec 2026).** A two by two grid with Not placed yet below. The Move sheet asks "Is it urgent?" and "Is it important?" with Yes and No, then "Put it in" the matching box. For Schedule it also offers "Move it to another day", which uses the usual reschedule. Drop never deletes on its own: "Delete these" asks you to confirm and has Undo. In narrow boxes (and Quick wins) the title sits under the tick, so it reads in full.
+
 **Step 7: Outcome list.**
 Phone test: switch to Outcome list. Ember offers one of your goals as today's result and shows its why. Choose three actions; the rest wait below. Then type your own result instead.
 > Step 7 of FORMATS_PLAN.md. Build the Outcome list: a Result card and a Why card at the top (choose one of my active goals with its saved why, or type my own; saved in day_plans for that day only, never changing the goal), then Actions (the tasks I pick for that result, glowing) and Everything else. Tasks linked to the chosen goal are suggested first. Add the tutorial from the example.

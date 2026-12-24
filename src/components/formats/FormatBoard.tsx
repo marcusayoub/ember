@@ -9,7 +9,7 @@ import { TickButton } from "@/components/ui/TickButton";
 import { useToast } from "@/components/ui/Toast";
 import { type TaskItem, TaskList, useTaskActions } from "@/components/tasks/TaskList";
 import { FORMAT_SPOTS, UNPLACED, type MarkedFormat } from "@/domain/listFormats";
-import { placeTaskAction, rankSpotAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
+import { deleteDroppedAction, placeTaskAction, rankSpotAction, rescheduleFromFormatAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
 
 export interface BoardSection {
   key: string;
@@ -55,6 +55,8 @@ export function FormatBoard({
           <SpotCards id="spot-medium" title={spotLabel(format, "medium")} section={section("medium")} move={move} />
           <SpotCards id="spot-small" title={spotLabel(format, "small")} section={section("small")} move={move} compact />
         </>
+      ) : format === "boxes" ? (
+        <Boxes section={section} move={move} />
       ) : format === "six" ? (
         <SpotCards id="spot-six" title={spotLabel(format, "six")} section={section("six")} move={move} focus ranked={{ format, spot: "six", date }} />
       ) : (
@@ -238,7 +240,7 @@ function Big3({ big, quick, move }: { big: BoardSection; quick: BoardSection; mo
         <ul className="grid grid-cols-2 gap-2">
           {quickList.items.map((t) => (
             <li key={t.id} className="min-w-0">
-              <FormatCard t={t} onTick={() => quickList.setDone(t, !t.done)} extra={move(t)} />
+              <FormatCard t={t} wrap onTick={() => quickList.setDone(t, !t.done)} extra={move(t)} />
             </li>
           ))}
         </ul>
@@ -252,6 +254,7 @@ export function FormatCard({
   t,
   big = false,
   compact = false,
+  wrap = false,
   glow = false,
   dim = false,
   onTick,
@@ -260,24 +263,44 @@ export function FormatCard({
   t: TaskItem;
   big?: boolean;
   compact?: boolean;
+  /** In a narrow box, the title wraps instead of fading out. */
+  wrap?: boolean;
   glow?: boolean;
   dim?: boolean;
   onTick: () => void;
   extra?: React.ReactNode;
 }) {
   const detail = [t.categoryName, t.goalTitle && copy.tasks.linkedTo(t.goalTitle), !big && t.rolloverCount > 0 ? copy.tasks.rolled(t.rolloverCount) : null].filter(Boolean).join(", ");
+  const tone = cx(glow ? "fmt-glow border-accent bg-[#2a1209]" : "border-[#333d43] bg-surface", dim && "opacity-55");
+  const tick = <TickButton done={t.done} disabled={t.saving} label={t.done ? copy.tasks.reopen(t.title) : copy.tasks.complete(t.title)} onClick={onTick} />;
+  if (wrap) {
+    // Narrow boxes: tick and Move on top, the whole title underneath.
+    return (
+      <div className={cx("motion-base flex flex-col rounded-xl border transition-[border-color,box-shadow,opacity]", tone)}>
+        <div className="flex items-center justify-between">
+          {tick}
+          {extra}
+        </div>
+        <Link href={`/tasks/${t.id}`} className="flex flex-col gap-0.5 px-2.5 pb-2.5 leading-tight">
+          <span className={cx("text-small", t.done && "text-muted line-through decoration-muted")}>{t.title}</span>
+          {detail && <span className="clip-fade text-small text-muted">{detail}</span>}
+        </Link>
+      </div>
+    );
+  }
   return (
     <div
       className={cx(
         "motion-base flex items-center gap-1.5 rounded-xl border pl-1 transition-[border-color,box-shadow,opacity]",
         big ? "min-h-16" : compact ? "min-h-12" : "min-h-14",
-        glow ? "fmt-glow border-accent bg-[#2a1209]" : "border-[#333d43] bg-surface",
-        dim && "opacity-55",
+        tone,
       )}
     >
-      <TickButton done={t.done} disabled={t.saving} label={t.done ? copy.tasks.reopen(t.title) : copy.tasks.complete(t.title)} onClick={onTick} />
+      {tick}
       <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 flex-col justify-center py-1.5 leading-tight">
-        <span className={cx("clip-fade", big ? "text-body font-medium" : "text-small", t.done && "text-muted line-through decoration-muted")}>{t.title}</span>
+        <span className={cx("clip-fade", big ? "text-body font-medium" : "text-small", t.done && "text-muted line-through decoration-muted")}>
+          {t.title}
+        </span>
         {detail && <span className="clip-fade text-small text-muted">{detail}</span>}
       </Link>
       {big && t.rolloverCount > 0 && <Tag tone={t.rolloverCount >= 3 ? "alert" : "muted"}>{copy.tasks.rolled(t.rolloverCount)}</Tag>}
@@ -333,6 +356,148 @@ function FocusTimer({ title }: { title: string }) {
   );
 }
 
+const BOXES = ["do_now", "schedule", "quick", "drop"] as const;
+
+/** Which box the two questions lead to. */
+function boxFor(urgent: boolean, important: boolean): string {
+  return urgent && important ? "do_now" : important ? "schedule" : urgent ? "quick" : "drop";
+}
+
+/** Four boxes in a two by two grid. Drop only sorts; deleting what is in it takes a confirm, and Undo brings it back. */
+function Boxes({ section, move }: { section: (key: string) => BoardSection; move: (t: TaskItem) => React.ReactNode }) {
+  const drop = section("drop");
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {BOXES.map((key) => (
+          <BoxArea key={key} id={`spot-${key}`} title={spotLabel("boxes", key)} section={section(key)} move={move} hot={key === "do_now"} />
+        ))}
+      </div>
+      {drop.tasks.length > 0 && <DropDelete tasks={drop.tasks} />}
+    </>
+  );
+}
+
+function BoxArea({ id, title, section, move, hot }: { id: string; title: string; section: BoardSection; move: (t: TaskItem) => React.ReactNode; hot: boolean }) {
+  const list = useTaskActions(section.tasks);
+  return (
+    <section aria-labelledby={id} className="flex min-h-40 min-w-0 flex-col gap-1.5 rounded-2xl border border-[#3a4349] bg-[#1b2125] p-1.5">
+      <h3 id={id} className="flex items-center justify-between gap-1 px-1 pt-1">
+        <span className="label text-muted">{title}</span>
+        <span className="text-small text-muted">{list.items.length}</span>
+      </h3>
+      <ul className="flex flex-col gap-1.5">
+        {list.items.map((t) => (
+          <li key={t.id} className="min-w-0">
+            <FormatCard t={t} compact wrap glow={hot && !t.done} onTick={() => list.setDone(t, !t.done)} extra={move(t)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DropDelete({ tasks }: { tasks: TaskItem[] }) {
+  const [asking, setAsking] = useState(false);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const ids = tasks.filter((t) => !t.saving).map((t) => t.id);
+  const n = ids.length;
+  if (n === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="prewrap text-small text-muted">{copy.formats.dropIntro}</p>
+      {asking ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="danger"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const r = await deleteDroppedAction(ids).catch(() => ({ error: copy.app.saveFailed }));
+                if (r.error) toast({ message: r.error, tone: "alert" });
+                setAsking(false);
+              })
+            }
+          >
+            {copy.formats.dropConfirm(n)}
+          </Button>
+          <Button variant="secondary" onClick={() => setAsking(false)}>
+            {copy.formats.cancel}
+          </Button>
+        </div>
+      ) : (
+        <Button variant="secondary" className="self-start" onClick={() => setAsking(true)}>
+          {copy.formats.dropDelete(n)}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Two plain questions that choose a box, and for Schedule, an offer to move the task to another day. */
+function BoxQuestions({ task, here, pending, onPlace, onDay }: { task: TaskItem; here: string; pending: boolean; onPlace: (box: string) => void; onDay: (date: string) => void }) {
+  const start: Record<string, [boolean, boolean]> = { do_now: [true, true], schedule: [false, true], quick: [true, false], drop: [false, false] };
+  const [urgent, setUrgent] = useState<boolean | null>(start[here]?.[0] ?? null);
+  const [important, setImportant] = useState<boolean | null>(start[here]?.[1] ?? null);
+  const [day, setDay] = useState("");
+  const box = urgent === null || important === null ? null : boxFor(urgent, important);
+  const toggle = (label: string, value: boolean | null, set: (v: boolean) => void) => (
+    <div role="group" aria-label={label} className="flex items-center justify-between gap-3">
+      <span className="font-medium">{label}</span>
+      <span className="flex gap-2">
+        {[true, false].map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={value === v}
+            onClick={() => set(v)}
+            className={cx("min-h-11 min-w-16 rounded-pill border px-4 text-small", value === v ? "border-accent bg-[#2a1209] text-text" : "border-line text-muted hover:border-muted")}
+          >
+            {v ? copy.formats.yes : copy.formats.no}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {toggle(copy.formats.urgent, urgent, setUrgent)}
+      {toggle(copy.formats.important, important, setImportant)}
+      <Button variant="primary" disabled={!box || pending} onClick={() => box && onPlace(box)}>
+        {copy.formats.putIn(box ? spotLabel("boxes", box) : copy.formats.names.boxes)}
+      </Button>
+      {(box === "schedule" || here === "schedule") && (
+        <form
+          className="flex flex-col gap-2 rounded-xl border border-line p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (day) onDay(day);
+          }}
+        >
+          <label htmlFor={`day-${task.id}`} className="text-small font-medium">
+            {copy.formats.otherDay}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={`day-${task.id}`}
+              type="date"
+              required
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+              className="min-h-11 flex-1 rounded-xl border border-line bg-bg px-3 text-text"
+            />
+            <Button type="submit" variant="secondary" disabled={!day || pending}>
+              {copy.formats.otherDayGo}
+            </Button>
+          </div>
+        </form>
+      )}
+      <p className="label text-muted">{copy.formats.orChoose}</p>
+    </div>
+  );
+}
+
 /** Choose a task's section for today. Full sections say so; the task itself never changes. */
 function MoveSheet({ format, task, sections, onClose }: { format: MarkedFormat; task: TaskItem; sections: BoardSection[]; onClose: () => void }) {
   const [pending, start] = useTransition();
@@ -349,6 +514,21 @@ function MoveSheet({ format, task, sections, onClose }: { format: MarkedFormat; 
   return (
     <Sheet title={copy.formats.moveTitle(task.title)} onClose={onClose}>
       <p className="prewrap text-small text-muted">{copy.formats.moveIntro}</p>
+      {format === "boxes" && (
+        <BoxQuestions
+          task={task}
+          here={here}
+          pending={pending}
+          onPlace={choose}
+          onDay={(date) =>
+            start(async () => {
+              const r = await rescheduleFromFormatAction(task.id, date).catch(() => ({ error: copy.app.saveFailed }));
+              if (r.error) toast({ message: r.error, tone: "alert" });
+              onClose();
+            })
+          }
+        />
+      )}
       <ul className="flex flex-col gap-2">
         {options.map((spot) => {
           const s = sections.find((x) => x.key === spot);

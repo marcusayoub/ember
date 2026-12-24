@@ -6,7 +6,8 @@ import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
 import { placeTask, rankSpot, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
-import { getTask, ServiceError } from "@/server/services/tasks";
+import { deleteTask, getTask, rescheduleTask, ServiceError } from "@/server/services/tasks";
+import { formatDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
 import { assertSession } from "@/server/session";
@@ -97,6 +98,38 @@ export async function rankSpotAction(format: string, spot: string, date: string,
     await undoable((c, w) => {
       rankSpot(c, f, sp, d, list, w);
       return copy.undo.spotRanked(spotName(f, sp));
+    });
+  });
+}
+
+const dayInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Deletes the tasks sorted into Drop, after the user confirmed, all in one change that Undo restores. */
+export async function deleteDroppedAction(ids: number[]): Promise<FormatActionResult> {
+  return run(async () => {
+    const list = z.array(taskId).min(1).max(100).parse(ids);
+    const ctx = makeCtx(getDb());
+    const live = list.filter((id) => {
+      const t = getTask(ctx, id);
+      return t && !t.deletedAt;
+    });
+    if (live.length === 0) return;
+    await undoable((c, w) => {
+      for (const id of live) deleteTask(c, id, w);
+      return copy.undo.tasksDeleted(live.length);
+    });
+  });
+}
+
+/** Moves a task to another day with the usual reschedule, from Schedule in Four boxes, with Undo. */
+export async function rescheduleFromFormatAction(id: number, date: string): Promise<FormatActionResult> {
+  return run(async () => {
+    const t = getTask(makeCtx(getDb()), taskId.parse(id));
+    if (!t || t.deletedAt) throw new ServiceError("task_not_found");
+    const d = dayInput.parse(date);
+    await undoable((c, w) => {
+      rescheduleTask(c, t.id, d, w);
+      return copy.undo.taskMovedDay(t.title, formatDate(d));
     });
   });
 }
