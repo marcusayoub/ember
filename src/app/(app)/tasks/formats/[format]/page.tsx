@@ -13,7 +13,7 @@ import { listCategories } from "@/server/services/taskCategories";
 export const dynamic = "force-dynamic";
 
 /** Formats whose view on the Tasks page is built; the others can be watched but not chosen yet. */
-const READY = new Set<string>(["simple", "big3", "o135", "six", "boxes"]);
+const READY = new Set<string>(["simple", "outcome", "big3", "o135", "six", "boxes"]);
 
 export default async function FormatTutorialPage({ params }: { params: Promise<{ format: string }> }) {
   const { format } = await params;

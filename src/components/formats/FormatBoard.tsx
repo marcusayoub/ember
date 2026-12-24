@@ -9,6 +9,7 @@ import { TickButton } from "@/components/ui/TickButton";
 import { useToast } from "@/components/ui/Toast";
 import { type TaskItem, TaskList, useTaskActions } from "@/components/tasks/TaskList";
 import { FORMAT_SPOTS, UNPLACED, type MarkedFormat } from "@/domain/listFormats";
+import { OutcomeView, type OutcomeData } from "./OutcomeView";
 import { deleteDroppedAction, placeTaskAction, rankSpotAction, rescheduleFromFormatAction, unplaceTaskAction } from "@/app/(app)/tasks/formats/actions";
 
 export interface BoardSection {
@@ -29,12 +30,15 @@ export function FormatBoard({
   date,
   sections,
   tomorrow,
+  outcome,
 }: {
   format: MarkedFormat;
   date: string;
   sections: BoardSection[];
   /** In the evening, Six in order also offers tomorrow's tasks, so the six can be chosen the night before. */
   tomorrow?: { date: string; sections: BoardSection[] };
+  /** For the Outcome list: today's result, and the active goals to choose it from. */
+  outcome?: OutcomeData;
 }) {
   const [moving, setMoving] = useState<{ task: TaskItem; sections: BoardSection[] } | null>(null);
   const moveIn = (list: BoardSection[]) =>
@@ -44,6 +48,16 @@ export function FormatBoard({
   const move = moveIn(sections);
   const section = (key: string) => sections.find((s) => s.key === key) ?? { key, tasks: [] };
   const unplaced = section(UNPLACED);
+  const sheet = moving && <MoveSheet format={format} task={moving.task} sections={moving.sections} onClose={() => setMoving(null)} />;
+
+  if (format === "outcome" && outcome) {
+    return (
+      <>
+        <OutcomeView data={outcome} actions={section("action")} rest={unplaced} move={move} />
+        {sheet}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -70,7 +84,7 @@ export function FormatBoard({
         <TaskList tasks={unplaced.tasks} rowExtra={move} emptyText={unplaced.tasks.length || sections.some((s) => s.tasks.length) ? "" : copy.home.noTasks} />
       </FormatSectionBlock>
       {format === "six" && tomorrow && <TomorrowSix tomorrow={tomorrow} moveIn={moveIn} />}
-      {moving && <MoveSheet format={format} task={moving.task} sections={moving.sections} onClose={() => setMoving(null)} />}
+      {sheet}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { copy } from "@/copy";
 import { LIST_FORMATS } from "@/domain/listFormats";
 import { undoable } from "@/server/actions/undoable";
-import { placeTask, rankSpot, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
+import { dayPlanInput, placeTask, rankSpot, setDayPlan, setListFormat, startTry, stopTry, unplaceTask } from "@/server/services/listFormats";
 import { deleteTask, getTask, rescheduleTask, ServiceError } from "@/server/services/tasks";
 import { formatDate } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
@@ -130,6 +130,17 @@ export async function rescheduleFromFormatAction(id: number, date: string): Prom
     await undoable((c, w) => {
       rescheduleTask(c, t.id, d, w);
       return copy.undo.taskMovedDay(t.title, formatDate(d));
+    });
+  });
+}
+
+/** Saves today's result and why for the Outcome list, with Undo. A chosen goal is only referred to, never changed. */
+export async function setOutcomeAction(input: { outcome: string; outcomeWhy: string; goalId: number | null }): Promise<FormatActionResult> {
+  return run(async () => {
+    const p = dayPlanInput.pick({ outcome: true, outcomeWhy: true, goalId: true }).parse(input);
+    await undoable((c, w) => {
+      setDayPlan(c, c.today, p, w);
+      return copy.undo.planSaved;
     });
   });
 }

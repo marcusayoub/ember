@@ -317,6 +317,17 @@
   transition: transform 1s linear;
 }
 
+/* The Outcome list's Result and Why cards, as in the tutorial. */
+.fmt-res-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #2a1209;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ember-word {
     animation: none !important;

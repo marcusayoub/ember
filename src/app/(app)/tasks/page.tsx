@@ -11,7 +11,8 @@ import { PageTitle, SectionHeading } from "@/components/ui";
 import { addDays, formatDate, localDate, localTime } from "@/domain/dates";
 import { makeCtx } from "@/server/clock";
 import { getDb } from "@/server/db";
-import { formatState, layoutForDate } from "@/server/services/listFormats";
+import { dayPlan, formatState, layoutForDate } from "@/server/services/listFormats";
+import { listGoals } from "@/server/services/goals";
 import { pendingProposals } from "@/server/services/proposals";
 import { listCategories } from "@/server/services/taskCategories";
 import { tasksForDate, upcomingTasks } from "@/server/services/tasks";
@@ -34,6 +35,7 @@ export default function TasksPage() {
   const sections = format === "simple" ? [] : board(ctx.today);
   // From 5 in the evening, Six in order offers tomorrow's six too.
   const evening = localTime(ctx.now, tz) >= "17:00";
+  const outcome = format === "outcome" ? outcomeData(ctx, todayRows) : undefined;
   const tomorrowSix = format === "six" && evening ? { date: tomorrow, sections: board(tomorrow) } : undefined;
   // Waiting time blocks, soonest first. Titles come from the user or Ember and are shown unchanged.
   const blocks = pendingProposals(ctx)
@@ -97,7 +99,7 @@ export default function TasksPage() {
         ) : (
           <>
             <p className="mb-3 text-small text-muted">{copy.formats.showing(copy.formats.names[format])}</p>
-            <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} />
+            <FormatBoard format={format} date={ctx.today} sections={sections} tomorrow={tomorrowSix} outcome={outcome} />
           </>
         )}
       </section>
@@ -122,4 +124,17 @@ export default function TasksPage() {
       <CalendarSection ctx={ctx} />
     </div>
   );
+}
+
+/** Today's result, and the active goals to pick it from; the suggestion is the goal with the most open tasks today. */
+function outcomeData(ctx: ReturnType<typeof makeCtx>, todayRows: ReturnType<typeof tasksForDate>) {
+  const plan = dayPlan(ctx, ctx.today);
+  const goals = listGoals(ctx, { status: "active" }).map((g) => ({ id: g.id, title: g.title, why: g.why }));
+  const open = (id: number) => todayRows.filter((t) => t.goalId === id && !t.completedAt).length;
+  const suggested = goals.reduce<{ id: number; n: number } | null>((best, g) => (open(g.id) > (best?.n ?? 0) ? { id: g.id, n: open(g.id) } : best), null);
+  return {
+    plan: plan ? { outcome: plan.outcome, why: plan.outcomeWhy, goalId: plan.goalId } : null,
+    goals,
+    suggestedGoalId: suggested?.id ?? goals[0]?.id ?? null,
+  };
 }
