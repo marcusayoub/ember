@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
-const PAGES = ["/habits", "/more", "/goals", "/tasks", "/tasks/categories", "/train", "/train/new", "/train/routines", "/train/routines/new", "/train/health", "/journal", "/library", "/library/new", "/activity", "/settings", "/ember"];
+const PAGES = ["/habits", "/more", "/goals", "/tasks", "/tasks/categories", "/tasks/formats", "/tasks/formats/simple", "/train", "/train/new", "/train/routines", "/train/routines/new", "/train/health", "/journal", "/library", "/library/new", "/activity", "/settings", "/ember"];
 
 test("main pages have no serious accessibility problems", async ({ page }) => {
   await signIn(page);

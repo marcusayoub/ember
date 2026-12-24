@@ -36,7 +36,15 @@ export default function TasksPage() {
     });
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>{copy.tasks.pageTitle}</PageTitle>
+      <PageTitle
+        action={
+          <Link href="/tasks/formats" className="label flex h-11 items-center rounded-pill border border-line px-4 text-text hover:border-muted">
+            {copy.formats.button}
+          </Link>
+        }
+      >
+        {copy.tasks.pageTitle}
+      </PageTitle>
       <PendingBlocks blocks={blocks} />
 
       <section aria-labelledby="tasks-heading">

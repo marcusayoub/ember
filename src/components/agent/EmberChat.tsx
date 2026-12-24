@@ -148,7 +148,10 @@ const post = (url: string, body: unknown) =>
 export function EmberChat({ status }: { status: EmberStatus }) {
   const { heat, onFire } = status;
   const router = useRouter();
-  const onEmberPage = usePathname() === EMBER_PAGE;
+  const pathname = usePathname();
+  const onEmberPage = pathname === EMBER_PAGE;
+  // A format tutorial has its own large Ember talking; a second one would cover its speech bubble.
+  const inTutorial = pathname.startsWith("/tasks/formats/");
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -507,8 +510,8 @@ export function EmberChat({ status }: { status: EmberStatus }) {
 
   return (
     <>
-      {/* Hidden on the Ember page, which has its own way in to the chat. */}
-      {!onEmberPage && (
+      {/* Hidden on the Ember page, which has its own way in to the chat, and in tutorials. */}
+      {!onEmberPage && !inTutorial && (
         <button
           ref={buttonRef}
           type="button"
